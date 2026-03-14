@@ -38,6 +38,15 @@ class GuardarGrupLac:
         texto = re.sub(r'[^\w\s\-.,;:()]', '', texto)
         return texto.strip()
     
+    def normalizar_texto(self, texto):
+        """Normaliza el texto para comparaciones (quita acentos, mayúsculas)"""
+        if pd.isna(texto) or texto is None:
+            return ""
+        texto = str(texto)
+        texto = unidecode(texto)
+        texto = texto.lower().strip()
+        return texto
+    
     def guardar_grupo_simple(self, datos_grupo):
         """
         Guarda SOLO los campos esenciales del grupo:
@@ -91,6 +100,7 @@ class GuardarGrupLac:
             print(f"    - Nombre: {datos_grupo.get('nombre_grupo', '')}")
             print(f"    - Director: {datos_grupo.get('director', 'SIN DIRECTOR')}")
             print(f"    - Clasificación: {datos_grupo.get('clasificacion', 'No reconocido')}")
+            print(f"    - Líneas: {datos_grupo.get('lineas_investigacion', 'SIN LINEAS')[:50]}...")
             return self.id_grupo_actual
             
         except Exception as e:
@@ -99,14 +109,18 @@ class GuardarGrupLac:
             return None
     
     def procesar_archivo_excel(self, ruta_archivo, url_index):
-        """
-        Procesa un archivo Excel y extrae SOLO la información básica del grupo
-        """
+        """Procesa un archivo Excel y extrae SOLO la información básica del grupo"""
         try:
             print(f"\nProcesando archivo: {os.path.basename(ruta_archivo)}")
             
+            # Verificar que el archivo existe
+            if not os.path.exists(ruta_archivo):
+                print(f"  ERROR: El archivo no existe: {ruta_archivo}")
+                return
+            
             # Cargar el libro de Excel
             excel_data = pd.ExcelFile(ruta_archivo)
+            print(f"  Hojas encontradas: {excel_data.sheet_names}")
             
             # Extraer nombre del grupo del nombre del archivo
             nombre_archivo = os.path.basename(ruta_archivo)
@@ -116,9 +130,12 @@ class GuardarGrupLac:
             except:
                 grupo = nombre_archivo.replace('.xlsx', '')
             
+            print(f"  Nombre del grupo extraído: {grupo}")
+            
             # Datos del grupo a llenar (solo campos esenciales)
             datos_grupo = {
                 'nombre_grupo': grupo,
+                'sigla': '',
                 'director': '',
                 'clasificacion': '',
                 'lineas_investigacion': ''
@@ -127,68 +144,162 @@ class GuardarGrupLac:
             # Procesar cada hoja del Excel para buscar información relevante
             for hoja in excel_data.sheet_names:
                 try:
-                    df = pd.read_excel(ruta_archivo, sheet_name=hoja, header=None)
+                    hoja_normalizada = self.normalizar_texto(hoja)
+                    print(f"  Procesando hoja: '{hoja}' (normalizada: '{hoja_normalizada}')")
                     
-                    # Identificar el tipo de datos por el título de la hoja
-                    if 'Datos básicos' in hoja:
+                    df = pd.read_excel(ruta_archivo, sheet_name=hoja, header=None)
+                    print(f"    Filas en hoja: {len(df)}")
+                    
+                    # Mostrar las primeras filas para depuración
+                    for i in range(min(3, len(df))):
+                        valor = df.iloc[i, 0] if pd.notna(df.iloc[i, 0]) else 'VACÍA'
+                        print(f"      Fila {i}: {str(valor)[:80]}...")
+                    
+                    # Identificar el tipo de datos por el título de la hoja (más flexible)
+                    if ('datos' in hoja_normalizada and 'basicos' in hoja_normalizada) or 'datos basicos' in hoja_normalizada:
+                        print(f"    → Procesando como DATOS BÁSICOS")
                         self.procesar_datos_basicos(df, datos_grupo)
-                    elif 'Líneas de investigación' in hoja:
+                    
+                    elif ('lineas' in hoja_normalizada and 'investigacion' in hoja_normalizada) or 'lineas de investigacion' in hoja_normalizada:
+                        print(f"    → Procesando como LÍNEAS DE INVESTIGACIÓN")
                         self.procesar_lineas_investigacion(df, datos_grupo)
+                    
+                    else:
+                        print(f"    → Hoja ignorada (no es Datos básicos ni Líneas)")
+                        
                 except Exception as e:
                     print(f"  Error procesando hoja {hoja}: {e}")
                     continue
             
-            # Guardar el grupo con la información recopilada
-            print(f"  Datos recopilados:")
-            print(f"    - Director: {datos_grupo.get('director', 'No encontrado')}")
-            print(f"    - Clasificación: {datos_grupo.get('clasificacion', 'No encontrado')}")
-            print(f"    - Líneas: {datos_grupo.get('lineas_investigacion', 'No encontrado')[:50]}...")
+            # Mostrar qué datos se recopilaron
+            print(f"  Datos recopilados FINALES:")
+            print(f"    - Director: '{datos_grupo.get('director', 'No encontrado')}'")
+            print(f"    - Clasificación: '{datos_grupo.get('clasificacion', 'No encontrado')}'")
+            print(f"    - Sigla: '{datos_grupo.get('sigla', 'No encontrado')}'")
+            print(f"    - Líneas: '{datos_grupo.get('lineas_investigacion', 'No encontrado')[:50]}...'")
             
+            # Guardar el grupo con la información recopilada
             self.guardar_grupo_simple(datos_grupo)
                 
         except Exception as e:
             print(f"Error procesando archivo Excel: {e}")
+            import traceback
+            traceback.print_exc()
     
     def procesar_datos_basicos(self, df, datos_grupo):
-        """Procesa la hoja de datos básicos para extraer director y clasificación"""
+        """Procesa la hoja de datos básicos para extraer director, clasificación y sigla"""
         try:
+            print(f"    Buscando datos en hoja de {len(df)} filas...")
+            
             for index, row in df.iterrows():
                 texto = str(row[0]) if pd.notna(row[0]) else ""
+                texto = texto.strip()
+                
+                if not texto:
+                    continue
+                
+                texto_normalizado = self.normalizar_texto(texto)
                 
                 # Buscar director (Líder)
-                if 'Líder' in texto and index + 1 < len(df):
-                    valor_director = df.iloc[index + 1, 0]
-                    if pd.notna(valor_director):
-                        datos_grupo['director'] = self.limpiar_texto(valor_director)
+                if 'lider' in texto_normalizado:
+                    print(f"      → Encontrado 'Líder' en fila {index}: '{texto[:50]}...'")
+                    if index + 1 < len(df):
+                        valor_director = df.iloc[index + 1, 0]
+                        if pd.notna(valor_director):
+                            datos_grupo['director'] = self.limpiar_texto(valor_director)
+                            print(f"        ✓ Director guardado: '{datos_grupo['director']}'")
                 
                 # Buscar clasificación
-                elif 'Clasificación' in texto and index + 1 < len(df):
-                    valor_clasificacion = df.iloc[index + 1, 0]
-                    if pd.notna(valor_clasificacion):
-                        clasificacion = self.limpiar_texto(valor_clasificacion)
-                        # Si es muy larga, probablemente no es la clasificación
-                        if len(clasificacion) < 10:
+                elif 'clasificacion' in texto_normalizado or 'clasificación' in texto_normalizado:
+                    print(f"      → Encontrado 'Clasificación' en fila {index}: '{texto[:50]}...'")
+                    if index + 1 < len(df):
+                        valor_clasificacion = df.iloc[index + 1, 0]
+                        if pd.notna(valor_clasificacion):
+                            clasificacion = self.limpiar_texto(valor_clasificacion)
                             datos_grupo['clasificacion'] = clasificacion
-                        else:
-                            datos_grupo['clasificacion'] = "No reconocido"
-                        
+                            print(f"        ✓ Clasificación guardada: '{clasificacion}'")
+                
+                # Buscar sigla
+                elif 'sigla' in texto_normalizado or 'acronimo' in texto_normalizado or 'acrónimo' in texto_normalizado:
+                    print(f"      → Encontrado 'Sigla/Acrónimo' en fila {index}: '{texto[:50]}...'")
+                    if index + 1 < len(df):
+                        valor_sigla = df.iloc[index + 1, 0]
+                        if pd.notna(valor_sigla):
+                            datos_grupo['sigla'] = self.limpiar_texto(valor_sigla)[:25]
+                            print(f"        ✓ Sigla guardada: '{datos_grupo['sigla']}'")
+                
+                # Si no hemos encontrado sigla, buscar en las primeras filas
+                if not datos_grupo.get('sigla') and index < 5:
+                    # A veces la sigla está en paréntesis después del nombre
+                    if '(' in texto and ')' in texto and len(texto) < 50:
+                        import re
+                        match = re.search(r'\(([^)]+)\)', texto)
+                        if match:
+                            posible_sigla = match.group(1)
+                            if len(posible_sigla) < 15:  # Probablemente es una sigla
+                                datos_grupo['sigla'] = self.limpiar_texto(posible_sigla)[:25]
+                                print(f"        ✓ Posible sigla encontrada en paréntesis: '{datos_grupo['sigla']}'")
+                                
         except Exception as e:
             print(f"Error procesando datos básicos: {e}")
     
     def procesar_lineas_investigacion(self, df, datos_grupo):
         """Procesa la hoja de líneas de investigación"""
         try:
+            print(f"    Buscando líneas de investigación...")
             lineas = []
+            inicio_procesamiento = False
+            
             for index, row in df.iterrows():
                 texto = str(row[0]) if pd.notna(row[0]) else ""
-                if texto and texto not in ['Líneas de investigación declaradas por el grupo', 'CHULO']:
-                    if len(texto) > 3:  # Ignorar textos muy cortos
-                        lineas.append(self.limpiar_texto(texto))
+                texto = texto.strip()
+                
+                if not texto:
+                    continue
+                
+                texto_normalizado = self.normalizar_texto(texto)
+                
+                # Empezar a procesar después del título
+                if 'lineas de investigacion declaradas' in texto_normalizado:
+                    print(f"      → Título encontrado, comenzando a procesar líneas...")
+                    inicio_procesamiento = True
+                    continue
+                
+                if inicio_procesamiento and texto and texto not in ['CHULO', '']:
+                    # Ignorar textos que parezcan títulos o encabezados
+                    if len(texto) > 3 and not texto.startswith('http'):
+                        linea_limpia = self.limpiar_texto(texto)
+                        # Eliminar números al inicio si los hay (ej: "1.- ")
+                        linea_limpia = re.sub(r'^\d+\.-\s*', '', linea_limpia)
+                        if linea_limpia and len(linea_limpia) > 2:
+                            lineas.append(linea_limpia)
+                            print(f"        Línea encontrada: '{linea_limpia[:50]}...'")
             
             if lineas:
-                datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:100]  # Limitar a 100 caracteres
+                datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:100]
+                print(f"      Total líneas encontradas: {len(lineas)}")
             else:
-                datos_grupo['lineas_investigacion'] = "SIN LINEAS REGISTRADAS"
+                # Si no encontramos líneas con el método anterior, intentar recolectar todo lo que no sea título
+                print(f"      No se encontraron líneas con el método principal, intentando método alternativo...")
+                for index, row in df.iterrows():
+                    texto = str(row[0]) if pd.notna(row[0]) else ""
+                    texto = texto.strip()
+                    texto_normalizado = self.normalizar_texto(texto)
+                    
+                    if (texto and 
+                        'lineas de investigacion' not in texto_normalizado and 
+                        'chulo' not in texto_normalizado and 
+                        len(texto) > 5):
+                        linea_limpia = self.limpiar_texto(texto)
+                        linea_limpia = re.sub(r'^\d+\.-\s*', '', linea_limpia)
+                        lineas.append(linea_limpia)
+                
+                if lineas:
+                    datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:100]
+                    print(f"      Líneas encontradas (método alternativo): {len(lineas)}")
+                else:
+                    datos_grupo['lineas_investigacion'] = "SIN LINEAS REGISTRADAS"
+                    print(f"      No se encontraron líneas de investigación")
             
         except Exception as e:
             print(f"Error procesando líneas de investigación: {e}")

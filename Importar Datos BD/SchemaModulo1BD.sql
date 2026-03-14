@@ -7,11 +7,11 @@ CREATE TABLE GRUPOINVESTIGACION(
      id_grupo INT PRIMARY KEY NOT NULL AUTO_INCREMENT, 
      id_proyecto INT, 
      cod_minciencias VARCHAR(30), 
-     nombre_grupo VARCHAR(25) NOT NULL, 
+     nombre_grupo VARCHAR(150) NOT NULL, 
      sigla VARCHAR(25) NOT NULL, 
      director VARCHAR(100) NOT NULL, 
      clasificacion VARCHAR(25) NOT NULL, 
-     lineas_investigacion VARCHAR(100) NOT NULL, 
+     lineas_investigacion VARCHAR(400) NOT NULL, 
      num_proyectos_recursos_internos INT, 
      estado int NOT NULL, 
 	FOREIGN KEY (id_proyecto) REFERENCES PROYECTOS_CURRICULARES(id_proyecto) 

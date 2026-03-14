@@ -199,17 +199,20 @@ async def main():
                         df = pd.DataFrame(re)
                         #Se guarda la información en excel
                         Base_Excel(df, urlc, grupo, ruta_excel)
-                        # Guardar en BD - SOLO UNA VEZ POR ARCHIVO, no por cada elemento
-                        if elem == 1:  # Solo la primera vez que se procesa este grupo
-                            try:
-                                from database.guardarGrupLac import guardar_datos_grupLac
-                                guardar_datos_grupLac(ruta_completa, urlc)
-                            except ImportError as e:
-                                print(f"  Error importando guardarGrupLac: {e}")
-                                print(f"  Asegúrate de que la estructura de carpetas sea correcta")
                     
                     elem = elem + 1 #Contador de elementos
             
+            # Después de procesar todas las hojas del grupo, guardar en BD
+            try:
+                from database.guardarGrupLac import guardar_datos_grupLac
+                print(f"  Guardando datos en base de datos...")
+                guardar_datos_grupLac(ruta_completa, urlc)
+            except ImportError as e:
+                print(f"  Error importando guardarGrupLac: {e}")
+                print(f"  Asegúrate de que la estructura de carpetas sea correcta")
+            except Exception as e:
+                print(f"  Error guardando en BD: {e}")
+                
             # Verificar que el archivo tenga al menos una hoja
             try:
                 if os.path.exists(ruta_completa):
