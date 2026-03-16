@@ -204,11 +204,12 @@ async def main():
             
             # Después de procesar todas las hojas del grupo, guardar en BD
             try:
-                from database.guardarGrupLac import guardar_datos_grupLac
+                # En extractor.py, después de generar el Excel
+                from database import mainBD
                 print(f"  Guardando datos en base de datos...")
-                guardar_datos_grupLac(ruta_completa, urlc)
+                mainBD.procesar_excel_completo(ruta_completa, urlc)
             except ImportError as e:
-                print(f"  Error importando guardarGrupLac: {e}")
+                print(f"  Error importando mainBD: {e}")
                 print(f"  Asegúrate de que la estructura de carpetas sea correcta")
             except Exception as e:
                 print(f"  Error guardando en BD: {e}")
