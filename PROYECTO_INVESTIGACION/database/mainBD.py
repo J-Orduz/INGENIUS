@@ -4,7 +4,7 @@ import sys
 from database import (
     guardar_grupo,
     guardar_articulo,
-    # guardar_capitulo,
+    guardar_cap_libro,
     # guardar_evento,
     # guardar_libro,
     # guardar_prototipo,
@@ -20,8 +20,8 @@ def procesar_excel_completo(ruta_archivo_excel, url_index):
     guardar_grupo.procesar(ruta_archivo_excel, url_index)
     
     # Luego todos los productos
-    guardar_articulo.procesar(ruta_archivo_excel, url_index)
-    #guardar_capitulo.procesar(ruta_archivo_excel, url_index)
+    #guardar_articulo.procesar(ruta_archivo_excel, url_index)
+    guardar_cap_libro.procesar(ruta_archivo_excel, url_index)
     # guardar_evento.procesar(ruta_archivo_excel, url_index)
     # guardar_libro.procesar(ruta_archivo_excel, url_index)
     # guardar_prototipo.procesar(ruta_archivo_excel, url_index)
