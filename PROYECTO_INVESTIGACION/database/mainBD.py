@@ -7,7 +7,7 @@ from database import (
     guardar_cap_libro,
     guardar_eventos_cientificos,
     guardar_libro,
-    # guardar_prototipo,
+    guardar_prototipo,
     # guardar_software,
     # guardar_trabajo_dirigido
 )
@@ -24,7 +24,7 @@ def procesar_excel_completo(ruta_archivo_excel, url_index):
     guardar_cap_libro.procesar(ruta_archivo_excel, url_index)
     guardar_eventos_cientificos.procesar(ruta_archivo_excel, url_index)
     guardar_libro.procesar(ruta_archivo_excel, url_index)
-    # guardar_prototipo.procesar(ruta_archivo_excel, url_index)
+    guardar_prototipo.procesar(ruta_archivo_excel, url_index)
     # guardar_software.procesar(ruta_archivo_excel, url_index)
     # guardar_trabajo_dirigido.procesar(ruta_archivo_excel, url_index)
     

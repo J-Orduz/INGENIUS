@@ -14,8 +14,7 @@ __all__ = [
     'guardar_grupo', 
     'guardar_articulo', 'guardar_cap_libro',
     'guardar_eventos_cientificos', 
-    'guardar_libro', 
-    # 'guardar_prototipo',
+    'guardar_libro', 'guardar_prototipo',
     # 'guardar_software', 'guardar_trabajo_dirigido', 
     'mainBD'
 ]
