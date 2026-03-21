@@ -8,7 +8,7 @@ from database import (
     guardar_eventos_cientificos,
     guardar_libro,
     guardar_prototipo,
-    # guardar_software,
+    guardar_software,
     # guardar_trabajo_dirigido
 )
 
@@ -25,7 +25,7 @@ def procesar_excel_completo(ruta_archivo_excel, url_index):
     guardar_eventos_cientificos.procesar(ruta_archivo_excel, url_index)
     guardar_libro.procesar(ruta_archivo_excel, url_index)
     guardar_prototipo.procesar(ruta_archivo_excel, url_index)
-    # guardar_software.procesar(ruta_archivo_excel, url_index)
+    guardar_software.procesar(ruta_archivo_excel, url_index)
     # guardar_trabajo_dirigido.procesar(ruta_archivo_excel, url_index)
     
     print(f"=== Procesamiento completado ===\n")
