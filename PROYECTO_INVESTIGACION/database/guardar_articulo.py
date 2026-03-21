@@ -47,6 +47,79 @@ class GuardarArticulo:
         texto = texto.lower().strip()
         return texto
     
+    def extraer_issn(self, texto):
+        """Extrae el ISSN de un texto (formato XXXX-XXXX)"""
+        texto = str(texto)
+        # Patrón ISSN: 4 dígitos - 4 dígitos (puede tener o sin guión)
+        match = re.search(r'\b(\d{4})-?(\d{3}[\dX])\b', texto, re.I)
+        if match:
+            # Normalizar a formato con guión
+            return f"{match.group(1)}-{match.group(2)}"
+        
+        # Buscar ISSN: después de la palabra ISSN
+        match = re.search(r'ISSN:?\s*(\d{4})-?(\d{3}[\dX])', texto, re.I)
+        if match:
+            return f"{match.group(1)}-{match.group(2)}"
+        
+        return None
+    
+    def determinar_tipo_revista(self, nombre_revista, texto_completo):
+        """
+        Determina si una revista es nacional (1) o internacional (2)
+        Primero busca por ISSN, luego por nombre
+        """
+        try:
+            # 1. Intentar con ISSN
+            issn = self.extraer_issn(texto_completo)
+            if issn:
+                # Limpiar ISSN (quitar guión para la búsqueda)
+                issn_limpio = issn.replace('-', '')
+                
+                # Buscar en la tabla issn
+                query = """
+                    SELECT 
+                        i.issn_normalizado,
+                        CASE 
+                            WHEN i.revista_nacional_id IS NOT NULL THEN 1
+                            WHEN i.revista_homologada_id IS NOT NULL THEN 2
+                            ELSE NULL
+                        END as tipo_revista
+                    FROM issn i
+                    WHERE i.issn_normalizado = %s
+                """
+                self.cursor.execute(query, (issn_limpio,))
+                resultado = self.cursor.fetchone()
+                
+                if resultado and resultado['tipo_revista']:
+                    print(f"      📌 ISSN {issn} encontrado: {'Nacional' if resultado['tipo_revista'] == 1 else 'Internacional'}")
+                    return resultado['tipo_revista']
+            
+            # 2. Si no se encontró por ISSN, intentar por nombre
+            if nombre_revista and len(nombre_revista) > 3:
+                nombre_normalizado = self.normalizar_texto(nombre_revista)
+                
+                # Buscar en revistas nacionales
+                query_nac = "SELECT revista_nacional_id FROM revista_nacional WHERE LOWER(nombre) LIKE %s"
+                self.cursor.execute(query_nac, (f'%{nombre_normalizado}%',))
+                if self.cursor.fetchone():
+                    print(f"      📌 Revista nacional encontrada por nombre: {nombre_revista}")
+                    return 1
+                
+                # Buscar en revistas homologadas (internacionales)
+                query_hom = "SELECT revista_homologada_id FROM revista_homologada WHERE LOWER(nombre) LIKE %s"
+                self.cursor.execute(query_hom, (f'%{nombre_normalizado}%',))
+                if self.cursor.fetchone():
+                    print(f"      📌 Revista internacional encontrada por nombre: {nombre_revista}")
+                    return 2
+            
+            # 3. Si no se encontró, devolver 2 (internacional) por defecto
+            #    ya que hay más revistas internacionales que nacionales
+            return 2
+            
+        except Exception as e:
+            print(f"      ⚠ Error determinando tipo de revista: {e}")
+            return 2  # Por defecto, internacional
+    
     def obtener_id_grupo(self, nombre_grupo):
         """Obtiene el ID del grupo por su nombre"""
         try:
@@ -63,6 +136,7 @@ class GuardarArticulo:
             return None
     
     def extraer_anio(self, texto):
+        """Extrae el año de un texto"""
         texto = str(texto)
         
         # Patrón 1: Año después de coma y espacio (", 2020")
@@ -82,7 +156,19 @@ class GuardarArticulo:
             if anio_match:
                 return anio_match.group(0)
         
-        # Patrón 4: Año como 4 dígitos rodeado de espacios o al final
+        # Patrón 4: Año después de "pags:" o "págs:"
+        match = re.search(r'pags:.*?,\s*(19|20)\d{2}', texto, re.I)
+        if match:
+            anio_match = re.search(r'(19|20)\d{2}', match.group(0))
+            if anio_match:
+                return anio_match.group(0)
+        
+        # Patrón 5: Año después de "año:" 
+        match = re.search(r'a[ñn]o:?\s*(19|20)\d{2}', texto, re.I)
+        if match:
+            return match.group(0).split(':')[-1].strip()
+        
+        # Patrón 6: Año como 4 dígitos rodeado de espacios o al final
         match = re.search(r'\b(19|20)\d{2}\b', texto)
         if match:
             return match.group(0)
@@ -91,32 +177,51 @@ class GuardarArticulo:
     
     def extraer_doi(self, texto):
         """Extrae el DOI de un texto"""
-        # Patrón típico de DOI: 10.xxxx/xxxxx
-        match = re.search(r'10\.\d{4,9}/[-._;()/:A-Z0-9]+', texto, re.I)
+        texto = str(texto)
+        
+        # Patrón 1: DOI después de "DOI:" 
+        match = re.search(r'DOI[:=]\s*(10\.\d{4,9}/[-._;()/:A-Z0-9]+)', texto, re.I)
         if match:
-            return match.group(0)
+            return match.group(1)
+        
+        # Patrón 2: DOI después de "doi:" 
+        match = re.search(r'doi[:=]\s*(10\.\d{4,9}/[-._;()/:A-Z0-9]+)', texto, re.I)
+        if match:
+            return match.group(1)
+        
+        # Patrón 3: Solo el DOI como número
+        match = re.search(r'(10\.\d{4,9}/[-._;()/:A-Z0-9]+)', texto, re.I)
+        if match:
+            return match.group(1)
+        
         return ''
     
     def extraer_revista(self, texto):
         """Extrae el nombre de la revista del texto"""
         texto = str(texto)
-        # Limpiar el texto
-        texto = texto.replace('Colombia,', '').replace('Mexico,', '').strip()
         
-        # Buscar patrones comunes
-        # Caso 1: "Revista, ISSN: ..."
-        match = re.search(r'^([^,]+),?\s+(?:ISSN|ISBN)', texto)
+        # Limpiar el texto
+        texto = texto.replace('Colombia,', '').replace('Mexico,', '').replace('India,', '').replace('Indonesia,', '').strip()
+        
+        # Patrón 1: Buscar antes de "ISSN:" o "ISBN:"
+        match = re.search(r'^(.*?)(?:,?\s*(?:ISSN|ISBN))', texto, re.I)
         if match:
             return self.limpiar_texto(match.group(1))
         
-        # Caso 2: Tomar la primera parte antes de la primera coma si parece un nombre
+        # Patrón 2: Buscar antes de la primera coma si parece nombre de revista
         partes = texto.split(',')
-        if len(partes) > 0:
+        if len(partes) > 1:
             posible_revista = partes[0].strip()
-            if len(posible_revista) > 3 and not any(x in posible_revista for x in ['http', 'www', '.com']):
+            # Verificar que no sea un país o palabra muy corta
+            if len(posible_revista) > 3 and not any(x in posible_revista.lower() for x in ['colombia', 'mexico', 'india', 'http', 'www']):
                 return self.limpiar_texto(posible_revista)
         
-        # Si no se encuentra, devolver el texto completo truncado
+        # Patrón 3: Buscar después de "Revista" o "Journal"
+        match = re.search(r'(Revista|Journal|Proceedings|Lecture Notes)[^,]+', texto, re.I)
+        if match:
+            return self.limpiar_texto(match.group(0))
+        
+        # Si nada funciona, tomar el texto completo truncado
         return self.limpiar_texto(texto)[:100]
     
     def guardar(self, datos_articulo, nombre_grupo):
@@ -124,6 +229,12 @@ class GuardarArticulo:
         try:
             # Verificar que tenemos los datos mínimos
             if not datos_articulo.get('titulo'):
+                return False
+            
+            # Verificar que tenemos año válido
+            anio = datos_articulo.get('anio')
+            if not anio:
+                print(f"    ⚠ Artículo sin año, omitiendo: {datos_articulo.get('titulo', '')[:50]}...")
                 return False
             
             # Obtener ID del grupo
@@ -139,13 +250,19 @@ class GuardarArticulo:
             self.cursor.execute(query_check, (
                 id_grupo,
                 datos_articulo.get('titulo', '')[:100],
-                datos_articulo.get('anio')
+                anio
             ))
             existente = self.cursor.fetchone()
             
             if existente:
                 print(f"    ⏩ Artículo ya existe (ID: {existente['id_articulo']})")
                 return True
+            
+            # Determinar tipo de revista (nacional/internacional)
+            tipo_revista = self.determinar_tipo_revista(
+                datos_articulo.get('nombre_revista', ''),
+                datos_articulo.get('texto_completo', '')
+            )
             
             # Insertar nuevo artículo
             query = """
@@ -159,18 +276,20 @@ class GuardarArticulo:
                 id_grupo,
                 1,  # tipo_produccion por defecto para artículos
                 self.limpiar_texto(datos_articulo.get('titulo', ''))[:120],
-                datos_articulo.get('anio'),
+                anio,
                 self.limpiar_texto(datos_articulo.get('doi', ''))[:50],
                 self.limpiar_texto(datos_articulo.get('autores', ''))[:150],
                 self.limpiar_texto(datos_articulo.get('nombre_revista', ''))[:200],
-                1,  # tipo_revista por defecto
+                tipo_revista,  # 1 = Nacional, 2 = Internacional
                 datos_articulo.get('verificacion', 0),
                 1   # estado activo
             )
             
             self.cursor.execute(query, valores)
             self.connection.commit()
-            print(f"    ✅ Artículo guardado: {datos_articulo.get('titulo', '')[:50]}...")
+            
+            tipo_revista_str = "Nacional" if tipo_revista == 1 else "Internacional"
+            print(f"    ✅ Artículo guardado [{tipo_revista_str}]: {datos_articulo.get('titulo', '')[:50]}...")
             return True
             
         except Exception as e:
@@ -291,7 +410,8 @@ class GuardarArticulo:
                                     'doi': doi,
                                     'autores': autores,
                                     'nombre_revista': nombre_revista,
-                                    'verificacion': 1
+                                    'verificacion': 1,
+                                    'texto_completo': revista_texto  # Guardar para buscar ISSN
                                 }
                                 
                                 if self.guardar(articulo, nombre_grupo):
@@ -331,7 +451,8 @@ class GuardarArticulo:
                                     'doi': doi,
                                     'autores': autores,
                                     'nombre_revista': nombre_revista,
-                                    'verificacion': 0
+                                    'verificacion': 0,
+                                    'texto_completo': revista_texto  # Guardar para buscar ISSN
                                 }
                                 
                                 if self.guardar(articulo, nombre_grupo):
@@ -407,7 +528,8 @@ class GuardarArticulo:
                                     'doi': '',
                                     'autores': autores,
                                     'nombre_revista': nombre_revista,
-                                    'verificacion': 1
+                                    'verificacion': 1,
+                                    'texto_completo': revista_texto  # Guardar para buscar ISSN
                                 }
                                 
                                 if self.guardar(articulo, nombre_grupo):
@@ -446,7 +568,8 @@ class GuardarArticulo:
                                     'doi': '',
                                     'autores': autores,
                                     'nombre_revista': nombre_revista,
-                                    'verificacion': 0
+                                    'verificacion': 0,
+                                    'texto_completo': revista_texto  # Guardar para buscar ISSN
                                 }
                                 
                                 if self.guardar(articulo, nombre_grupo):
