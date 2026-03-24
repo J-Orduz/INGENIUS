@@ -1,8 +1,9 @@
 import sys
 import os
 import cuadro_maestro
+import clasificador_issn
 
-def main():
+def pruebaCuadroMaestro():
     print("=== Generando Cuadro Maestro ===\n")
     
     # Probar obtención de datos
@@ -32,6 +33,35 @@ def main():
         print(f"\n✅ Cuadro Maestro exportado a: {ruta_salida}")
     else:
         print("No se encontraron datos")
+
+def pruebaClasificadorISSN(issn_prueba):
+    
+    print(f"Buscando información para ISSN: {issn_prueba}")
+    print("-" * 50)
+    
+    info = clasificador_issn.obtener_info_por_issn(issn_prueba)
+    
+    if info:
+        print(f"Revista: {info['nombre']}")
+        print(f"Tipo: {info['tipo']}")
+        print(f"Clasificación: {info['clasificacion']}")
+        if info['anio_vigencia']:
+            print(f"Año de vigencia: {info['anio_vigencia']}")
+        if info['fecha_vigencia']:
+            print(f"Vigencia: {info['fecha_vigencia']}")
+    else:
+        print("No se encontró información para este ISSN")
+
+def main():
+    #Prueba del cuadro maestro
+    pruebaCuadroMaestro()
+
+    #Prueba del clasificador issn
+    issn = "2323-0134"
+    pruebaClasificadorISSN(issn) #Obtiene toda la informaxión de la revista
+    print("\nSolo vigencia: "+clasificador_issn.obtener_clasificacion_por_issn(issn))
+    print("Solo nombre: "+clasificador_issn.obtener_nombre_por_issn(issn))
+
 
 if __name__ == "__main__":
     main()

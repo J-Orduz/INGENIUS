@@ -321,11 +321,3 @@ def procesar(ruta_archivo_excel, url_index):
         print(f"  Error en guardar_prototipo: {e}")
     finally:
         guardar.cerrar_conexion()
-
-
-# Para pruebas independientes
-if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        ruta_excel = sys.argv[1]
-        url_index = sys.argv[2] if len(sys.argv) > 2 else 1
-        procesar(ruta_excel, url_index)
