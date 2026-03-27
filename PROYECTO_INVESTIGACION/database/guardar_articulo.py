@@ -3,6 +3,7 @@ import os
 import sys
 from unidecode import unidecode
 import re
+from datetime import datetime
 
 # Importar la conexión
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -53,15 +54,256 @@ class GuardarArticulo:
         # Patrón ISSN: 4 dígitos - 4 dígitos (puede tener o sin guión)
         match = re.search(r'\b(\d{4})-?(\d{3}[\dX])\b', texto, re.I)
         if match:
-            # Normalizar a formato con guión
-            return f"{match.group(1)}-{match.group(2)}"
+            # Normalizar a formato sin guión para BD
+            return f"{match.group(1)}{match.group(2)}"
         
         # Buscar ISSN: después de la palabra ISSN
         match = re.search(r'ISSN:?\s*(\d{4})-?(\d{3}[\dX])', texto, re.I)
         if match:
-            return f"{match.group(1)}-{match.group(2)}"
+            return f"{match.group(1)}{match.group(2)}"
         
         return None
+    
+    def buscar_clasificacion_por_issn(self, issn_normalizado, anio_publicacion):
+        """
+        Busca la clasificación de una revista por su ISSN y año de publicación
+        
+        Retorna:
+            - La clasificación (A1, A2, B, C) si se encuentra
+            - None si no se encuentra
+        """
+        try:
+            if not issn_normalizado or not anio_publicacion:
+                return None
+            
+            # Convertir año a entero
+            try:
+                anio = int(anio_publicacion)
+            except:
+                return None
+            
+            # Buscar en la tabla ISSN para obtener el tipo de revista
+            query_issn = """
+                SELECT 
+                    revista_nacional_id,
+                    revista_homologada_id
+                FROM issn 
+                WHERE issn_normalizado = %s
+            """
+            self.cursor.execute(query_issn, (issn_normalizado,))
+            resultado_issn = self.cursor.fetchone()
+            
+            if not resultado_issn:
+                return None
+            
+            # Caso 1: Revista Nacional
+            if resultado_issn['revista_nacional_id'] is not None:
+                # Buscar en PUBLICACION por año
+                query_nacional = """
+                    SELECT clasificacion
+                    FROM publicacion
+                    WHERE revista_nacional_id = %s AND anio = %s
+                """
+                self.cursor.execute(query_nacional, (
+                    resultado_issn['revista_nacional_id'],
+                    anio
+                ))
+                resultado = self.cursor.fetchone()
+                
+                if resultado:
+                    print(f"      📌 Clasificación encontrada (Nacional, {anio}): {resultado['clasificacion']}")
+                    return resultado['clasificacion']
+                else:
+                    # Si no hay clasificación para ese año específico, buscar la más reciente anterior
+                    query_reciente = """
+                        SELECT clasificacion, anio
+                        FROM publicacion
+                        WHERE revista_nacional_id = %s AND anio <= %s
+                        ORDER BY anio DESC
+                        LIMIT 1
+                    """
+                    self.cursor.execute(query_reciente, (
+                        resultado_issn['revista_nacional_id'],
+                        anio
+                    ))
+                    resultado_reciente = self.cursor.fetchone()
+                    
+                    if resultado_reciente:
+                        print(f"      📌 Clasificación encontrada (Nacional, año {resultado_reciente['anio']}): {resultado_reciente['clasificacion']}")
+                        return resultado_reciente['clasificacion']
+                    else:
+                        print(f"      ⚠ No se encontró clasificación para la revista nacional en {anio}")
+                        return None
+            
+            # Caso 2: Revista Homologada (Internacional)
+            elif resultado_issn['revista_homologada_id'] is not None:
+                # Obtener fecha actual para comparar con vigencia
+                fecha_actual = datetime.now().date()
+                anio_actual = fecha_actual.year
+                
+                # Para revistas internacionales, debemos verificar la vigencia en la fecha
+                # Primero, crear una fecha aproximada del artículo (1 de enero del año de publicación)
+                fecha_articulo = datetime(anio, 1, 1).date()
+                
+                # Buscar en VIGENCIA si el año está dentro de algún período
+                query_internacional = """
+                    SELECT clasificacion, fecha_inicial, fecha_final
+                    FROM vigencia
+                    WHERE revista_homologada_id = %s 
+                    AND fecha_inicial <= %s 
+                    AND fecha_final >= %s
+                """
+                self.cursor.execute(query_internacional, (
+                    resultado_issn['revista_homologada_id'],
+                    fecha_articulo,
+                    fecha_articulo
+                ))
+                resultado = self.cursor.fetchone()
+                
+                if resultado:
+                    print(f"      📌 Clasificación encontrada (Internacional, {anio}): {resultado['clasificacion']}")
+                    return resultado['clasificacion']
+                else:
+                    # Si no hay vigencia exacta, buscar la vigencia más reciente que inició antes
+                    query_reciente = """
+                        SELECT clasificacion, fecha_inicial, fecha_final
+                        FROM vigencia
+                        WHERE revista_homologada_id = %s 
+                        AND fecha_inicial <= %s
+                        ORDER BY fecha_inicial DESC
+                        LIMIT 1
+                    """
+                    self.cursor.execute(query_reciente, (
+                        resultado_issn['revista_homologada_id'],
+                        fecha_articulo
+                    ))
+                    resultado_reciente = self.cursor.fetchone()
+                    
+                    if resultado_reciente:
+                        print(f"      📌 Clasificación encontrada (Internacional, vigente desde {resultado_reciente['fecha_inicial']}): {resultado_reciente['clasificacion']}")
+                        return resultado_reciente['clasificacion']
+                    else:
+                        print(f"      ⚠ No se encontró vigencia para la revista internacional en {anio}")
+                        return None
+            
+            return None
+            
+        except Exception as e:
+            print(f"      ⚠ Error buscando clasificación por ISSN: {e}")
+            return None
+    
+    def buscar_clasificacion_por_nombre(self, nombre_revista, anio_publicacion):
+        """
+        Busca la clasificación por nombre de revista (fallback cuando no hay ISSN)
+        """
+        try:
+            if not nombre_revista or not anio_publicacion:
+                return None
+            
+            nombre_normalizado = self.normalizar_texto(nombre_revista)
+            
+            # 1. Buscar en revistas nacionales
+            query_nac = """
+                SELECT rn.revista_nacional_id, p.clasificacion, p.anio
+                FROM revista_nacional rn
+                INNER JOIN publicacion p ON rn.revista_nacional_id = p.revista_nacional_id
+                WHERE LOWER(rn.nombre) LIKE %s AND p.anio = %s
+            """
+            self.cursor.execute(query_nac, (f'%{nombre_normalizado}%', int(anio_publicacion)))
+            resultado = self.cursor.fetchone()
+            
+            if resultado:
+                print(f"      📌 Clasificación encontrada por nombre (Nacional): {resultado['clasificacion']}")
+                return resultado['clasificacion']
+            
+            # 2. Si no se encuentra por año exacto, buscar la más reciente
+            query_nac_reciente = """
+                SELECT rn.revista_nacional_id, p.clasificacion, p.anio
+                FROM revista_nacional rn
+                INNER JOIN publicacion p ON rn.revista_nacional_id = p.revista_nacional_id
+                WHERE LOWER(rn.nombre) LIKE %s AND p.anio <= %s
+                ORDER BY p.anio DESC
+                LIMIT 1
+            """
+            self.cursor.execute(query_nac_reciente, (f'%{nombre_normalizado}%', int(anio_publicacion)))
+            resultado = self.cursor.fetchone()
+            
+            if resultado:
+                print(f"      📌 Clasificación encontrada por nombre (Nacional, año {resultado['anio']}): {resultado['clasificacion']}")
+                return resultado['clasificacion']
+            
+            # 3. Buscar en revistas homologadas (internacionales)
+            fecha_articulo = datetime(int(anio_publicacion), 1, 1).date()
+            
+            query_hom = """
+                SELECT rh.revista_homologada_id, v.clasificacion, v.fecha_inicial, v.fecha_final
+                FROM revista_homologada rh
+                INNER JOIN vigencia v ON rh.revista_homologada_id = v.revista_homologada_id
+                WHERE LOWER(rh.nombre) LIKE %s 
+                AND v.fecha_inicial <= %s 
+                AND v.fecha_final >= %s
+            """
+            self.cursor.execute(query_hom, (f'%{nombre_normalizado}%', fecha_articulo, fecha_articulo))
+            resultado = self.cursor.fetchone()
+            
+            if resultado:
+                print(f"      📌 Clasificación encontrada por nombre (Internacional): {resultado['clasificacion']}")
+                return resultado['clasificacion']
+            
+            # 4. Si no hay vigencia exacta, buscar la más reciente
+            query_hom_reciente = """
+                SELECT rh.revista_homologada_id, v.clasificacion, v.fecha_inicial
+                FROM revista_homologada rh
+                INNER JOIN vigencia v ON rh.revista_homologada_id = v.revista_homologada_id
+                WHERE LOWER(rh.nombre) LIKE %s 
+                AND v.fecha_inicial <= %s
+                ORDER BY v.fecha_inicial DESC
+                LIMIT 1
+            """
+            self.cursor.execute(query_hom_reciente, (f'%{nombre_normalizado}%', fecha_articulo))
+            resultado = self.cursor.fetchone()
+            
+            if resultado:
+                print(f"      📌 Clasificación encontrada por nombre (Internacional, vigente desde {resultado['fecha_inicial']}): {resultado['clasificacion']}")
+                return resultado['clasificacion']
+            
+            return None
+            
+        except Exception as e:
+            print(f"      ⚠ Error buscando clasificación por nombre: {e}")
+            return None
+    
+    def obtener_clasificacion_articulo(self, nombre_revista, texto_completo, anio_publicacion, tipo_revista):
+        """
+        Obtiene la clasificación de un artículo buscando primero por ISSN, luego por nombre
+        
+        Parámetros:
+            - tipo_revista: 1 = Nacional, 2 = Internacional
+        """
+        if not anio_publicacion:
+            # Si no hay año, asignar según tipo de revista
+            return 'RNNI' if tipo_revista == 1 else 'RINI'
+        
+        # 1. Intentar por ISSN
+        issn = self.extraer_issn(texto_completo)
+        if issn:
+            clasificacion = self.buscar_clasificacion_por_issn(issn, anio_publicacion)
+            if clasificacion:
+                return clasificacion
+        
+        # 2. Si no se encontró por ISSN, intentar por nombre
+        if nombre_revista and len(nombre_revista) > 3:
+            clasificacion = self.buscar_clasificacion_por_nombre(nombre_revista, anio_publicacion)
+            if clasificacion:
+                return clasificacion
+        
+        # 3. Si no se encontró clasificación, asignar según tipo de revista
+        if tipo_revista == 1:
+            print(f"      ⚠ No se encontró clasificación para revista nacional: {nombre_revista} ({anio_publicacion}) - Asignando RNNI")
+            return 'RNNI'
+        else:
+            print(f"      ⚠ No se encontró clasificación para revista internacional: {nombre_revista} ({anio_publicacion}) - Asignando RINI")
+            return 'RINI'
     
     def determinar_tipo_revista(self, nombre_revista, texto_completo):
         """
@@ -72,9 +314,6 @@ class GuardarArticulo:
             # 1. Intentar con ISSN
             issn = self.extraer_issn(texto_completo)
             if issn:
-                # Limpiar ISSN (quitar guión para la búsqueda)
-                issn_limpio = issn.replace('-', '')
-                
                 # Buscar en la tabla issn
                 query = """
                     SELECT 
@@ -87,7 +326,7 @@ class GuardarArticulo:
                     FROM issn i
                     WHERE i.issn_normalizado = %s
                 """
-                self.cursor.execute(query, (issn_limpio,))
+                self.cursor.execute(query, (issn,))
                 resultado = self.cursor.fetchone()
                 
                 if resultado and resultado['tipo_revista']:
@@ -113,7 +352,6 @@ class GuardarArticulo:
                     return 2
             
             # 3. Si no se encontró, devolver 2 (internacional) por defecto
-            #    ya que hay más revistas internacionales que nacionales
             return 2
             
         except Exception as e:
@@ -264,12 +502,20 @@ class GuardarArticulo:
                 datos_articulo.get('texto_completo', '')
             )
             
+            # Obtener clasificación del artículo (ahora pasamos tipo_revista)
+            clasificacion = self.obtener_clasificacion_articulo(
+                datos_articulo.get('nombre_revista', ''),
+                datos_articulo.get('texto_completo', ''),
+                anio,
+                tipo_revista  # Nuevo parámetro
+            )
+            
             # Insertar nuevo artículo
             query = """
                 INSERT INTO ARTICULOS 
                 (id_grupo, tipo_produccion, titulo, anio, doi, autores, 
-                 nombre_revista, tipo_revista, verificacion, estado)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                nombre_revista, tipo_revista, clasificacion, verificacion, estado)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             
             valores = (
@@ -281,6 +527,7 @@ class GuardarArticulo:
                 self.limpiar_texto(datos_articulo.get('autores', ''))[:150],
                 self.limpiar_texto(datos_articulo.get('nombre_revista', ''))[:200],
                 tipo_revista,  # 1 = Nacional, 2 = Internacional
+                clasificacion,  # A1, A2, B, C, RNNI o RINI
                 datos_articulo.get('verificacion', 0),
                 1   # estado activo
             )
@@ -289,7 +536,7 @@ class GuardarArticulo:
             self.connection.commit()
             
             tipo_revista_str = "Nacional" if tipo_revista == 1 else "Internacional"
-            print(f"    ✅ Artículo guardado [{tipo_revista_str}]: {datos_articulo.get('titulo', '')[:50]}...")
+            print(f"    ✅ Artículo guardado [{tipo_revista_str}, Clasificación: {clasificacion}]: {datos_articulo.get('titulo', '')[:50]}...")
             return True
             
         except Exception as e:
