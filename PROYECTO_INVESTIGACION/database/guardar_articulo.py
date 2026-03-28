@@ -92,7 +92,9 @@ class GuardarArticulo:
             """
             self.cursor.execute(query_issn, (issn_normalizado,))
             resultado_issn = self.cursor.fetchone()
-            
+            # Consumir resultados pendientes
+            while self.cursor.nextset():
+                pass
             if not resultado_issn:
                 return None
             
@@ -109,6 +111,9 @@ class GuardarArticulo:
                     anio
                 ))
                 resultado = self.cursor.fetchone()
+                # Consumir resultados pendientes
+                while self.cursor.nextset():
+                    pass
                 
                 if resultado:
                     print(f"      📌 Clasificación encontrada (Nacional, {anio}): {resultado['clasificacion']}")
@@ -127,6 +132,9 @@ class GuardarArticulo:
                         anio
                     ))
                     resultado_reciente = self.cursor.fetchone()
+                    # Consumir resultados pendientes
+                    while self.cursor.nextset():
+                        pass
                     
                     if resultado_reciente:
                         print(f"      📌 Clasificación encontrada (Nacional, año {resultado_reciente['anio']}): {resultado_reciente['clasificacion']}")
@@ -159,6 +167,9 @@ class GuardarArticulo:
                     fecha_articulo
                 ))
                 resultado = self.cursor.fetchone()
+                # Consumir resultados pendientes
+                while self.cursor.nextset():
+                    pass
                 
                 if resultado:
                     print(f"      📌 Clasificación encontrada (Internacional, {anio}): {resultado['clasificacion']}")
@@ -178,6 +189,9 @@ class GuardarArticulo:
                         fecha_articulo
                     ))
                     resultado_reciente = self.cursor.fetchone()
+                    # Consumir resultados pendientes
+                    while self.cursor.nextset():
+                        pass
                     
                     if resultado_reciente:
                         print(f"      📌 Clasificación encontrada (Internacional, vigente desde {resultado_reciente['fecha_inicial']}): {resultado_reciente['clasificacion']}")
@@ -211,6 +225,8 @@ class GuardarArticulo:
             """
             self.cursor.execute(query_nac, (f'%{nombre_normalizado}%', int(anio_publicacion)))
             resultado = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             
             if resultado:
                 print(f"      📌 Clasificación encontrada por nombre (Nacional): {resultado['clasificacion']}")
@@ -227,6 +243,8 @@ class GuardarArticulo:
             """
             self.cursor.execute(query_nac_reciente, (f'%{nombre_normalizado}%', int(anio_publicacion)))
             resultado = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             
             if resultado:
                 print(f"      📌 Clasificación encontrada por nombre (Nacional, año {resultado['anio']}): {resultado['clasificacion']}")
@@ -245,6 +263,8 @@ class GuardarArticulo:
             """
             self.cursor.execute(query_hom, (f'%{nombre_normalizado}%', fecha_articulo, fecha_articulo))
             resultado = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             
             if resultado:
                 print(f"      📌 Clasificación encontrada por nombre (Internacional): {resultado['clasificacion']}")
@@ -262,6 +282,8 @@ class GuardarArticulo:
             """
             self.cursor.execute(query_hom_reciente, (f'%{nombre_normalizado}%', fecha_articulo))
             resultado = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             
             if resultado:
                 print(f"      📌 Clasificación encontrada por nombre (Internacional, vigente desde {resultado['fecha_inicial']}): {resultado['clasificacion']}")
@@ -328,6 +350,12 @@ class GuardarArticulo:
                 """
                 self.cursor.execute(query, (issn,))
                 resultado = self.cursor.fetchone()
+                while self.cursor.nextset():
+                    pass
+
+                # Consumir resultados pendientes
+                while self.cursor.nextset():
+                    pass
                 
                 if resultado and resultado['tipo_revista']:
                     print(f"      📌 ISSN {issn} encontrado: {'Nacional' if resultado['tipo_revista'] == 1 else 'Internacional'}")
@@ -341,6 +369,9 @@ class GuardarArticulo:
                 query_nac = "SELECT revista_nacional_id FROM revista_nacional WHERE LOWER(nombre) LIKE %s"
                 self.cursor.execute(query_nac, (f'%{nombre_normalizado}%',))
                 if self.cursor.fetchone():
+                    # Consumir resultados pendientes
+                    while self.cursor.nextset():
+                        pass
                     print(f"      📌 Revista nacional encontrada por nombre: {nombre_revista}")
                     return 1
                 
@@ -348,6 +379,9 @@ class GuardarArticulo:
                 query_hom = "SELECT revista_homologada_id FROM revista_homologada WHERE LOWER(nombre) LIKE %s"
                 self.cursor.execute(query_hom, (f'%{nombre_normalizado}%',))
                 if self.cursor.fetchone():
+                    # Consumir resultados pendientes
+                    while self.cursor.nextset():
+                        pass
                     print(f"      📌 Revista internacional encontrada por nombre: {nombre_revista}")
                     return 2
             
@@ -364,6 +398,11 @@ class GuardarArticulo:
             query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
             self.cursor.execute(query, (nombre_grupo,))
             resultado = self.cursor.fetchone()
+
+            # CONSUMIR RESULTADOS PENDIENTES
+            while self.cursor.nextset():
+                pass
+
             if resultado:
                 return resultado['id_grupo']
             else:
@@ -480,19 +519,27 @@ class GuardarArticulo:
             if not id_grupo:
                 return False
             
+            # Limpiar los campos para guardar y comparar
+            titulo_normalizado  = (self.limpiar_texto(datos_articulo.get('titulo', ''))).lower()
+            autores_normalizado  = (self.limpiar_texto(datos_articulo.get('autores', ''))).lower()
+            
             # Verificar si el artículo ya existe (para no duplicar)
             query_check = """
                 SELECT id_articulo FROM ARTICULOS 
-                WHERE id_grupo = %s AND titulo = %s AND anio = %s AND autores = %s
+                WHERE id_grupo = %s AND LOWER(TRIM(titulo)) = %s AND anio = %s AND LOWER(TRIM(autores)) = %s
             """
             self.cursor.execute(query_check, (
                 id_grupo,
-                datos_articulo.get('titulo', '')[:100],
+                titulo_normalizado,
                 anio,
-                datos_articulo.get('autores', '')[:150]
+                autores_normalizado
             ))
             existente = self.cursor.fetchone()
-            
+
+            # Consumir cualquier resultado pendiente
+            while self.cursor.nextset():
+                pass
+                
             if existente:
                 print(f"    ⏩ Artículo ya existe (ID: {existente['id_articulo']})")
                 return True
@@ -522,7 +569,7 @@ class GuardarArticulo:
             valores = (
                 id_grupo,
                 1,  # tipo_produccion por defecto para artículos
-                self.limpiar_texto(datos_articulo.get('titulo', ''))[:120],
+                self.limpiar_texto(datos_articulo.get('titulo', ''))[:300],
                 anio,
                 self.limpiar_texto(datos_articulo.get('doi', ''))[:50],
                 self.limpiar_texto(datos_articulo.get('autores', ''))[:150],
@@ -535,6 +582,10 @@ class GuardarArticulo:
             
             self.cursor.execute(query, valores)
             self.connection.commit()
+
+            # Consumir cualquier resultado pendiente después del INSERT
+            while self.cursor.nextset():
+                pass
             
             tipo_revista_str = "Nacional" if tipo_revista == 1 else "Internacional"
             print(f"    ✅ Artículo guardado [{tipo_revista_str}, Clasificación: {clasificacion}]: {datos_articulo.get('titulo', '')[:50]}...")
@@ -848,6 +899,8 @@ def procesar(ruta_archivo_excel, url_index):
     try:
         if guardar.conectar_bd():
             guardar.procesar_excel(ruta_archivo_excel, url_index)
+            while guardar.cursor and guardar.cursor.nextset():
+                pass
         else:
             print("  Error: No se pudo conectar a la base de datos")
     except Exception as e:
