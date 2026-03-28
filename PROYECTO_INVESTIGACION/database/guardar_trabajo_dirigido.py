@@ -93,12 +93,29 @@ class GuardarTrabajoDirigido:
         if fecha_fin:
             # Extraer solo la fecha antes de la coma
             fecha_fin_limpia = fecha_fin.split(',')[0].strip()
-            fin_formateado = fecha_fin_limpia
-        
+
+            # Verificar si la fecha fin es válida (tiene mes y año)
+            # Patrón para mes y año (ej: "Julio 2025")
+            match_fin = re.search(r'([A-Za-z]+)\s+(\d{4})', fecha_fin_limpia, re.I)
+            if match_fin:
+                # Tiene mes y año completo
+                fin_formateado = fecha_fin_limpia
+            elif fecha_fin_limpia.lower() in ['actual', '']:
+                # Si es "Actual" o vacío, usar la fecha de inicio
+                fin_formateado = inicio_formateado
+            else:
+                # Si solo tiene mes o formato incompleto, usar la fecha de inicio
+                print(f"        ⚠ Fecha fin incompleta: '{fecha_fin_limpia}', usando fecha inicio")
+                fin_formateado = inicio_formateado
+        # Si no hay fecha_fin o está vacía, usar fecha_inicio
+        if not fecha_fin or fecha_fin.strip() == '':
+            fin_formateado = inicio_formateado
+        # Construir la duración final
         if inicio_formateado and fin_formateado:
             return f"{inicio_formateado} - {fin_formateado}"
         elif inicio_formateado:
-            return f"{inicio_formateado} - Actual"
+            # Si solo hay fecha inicio, usarla también como fin
+            return f"{inicio_formateado} - {inicio_formateado}"
         elif fin_formateado:
             return fin_formateado
         else:
