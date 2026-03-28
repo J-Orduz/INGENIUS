@@ -520,8 +520,8 @@ class GuardarArticulo:
                 return False
             
             # Limpiar los campos para guardar y comparar
-            titulo_normalizado  = (self.limpiar_texto(datos_articulo.get('titulo', ''))).lower()
-            autores_normalizado  = (self.limpiar_texto(datos_articulo.get('autores', ''))).lower()
+            titulo_normalizado  = (self.limpiar_texto(datos_articulo.get('titulo', ''))).lower()[:300]
+            autores_normalizado  = (self.limpiar_texto(datos_articulo.get('autores', ''))).lower()[:150]
             
             # Verificar si el artículo ya existe (para no duplicar)
             query_check = """

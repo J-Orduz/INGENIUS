@@ -201,9 +201,9 @@ class GuardarEvento:
                 return False
             
             # Limpiar los campos para guardar y comparar (USAR EL MISMO MÉTODO)
-            titulo_normalizado = (self.limpiar_texto(datos_evento.get('titulo', ''))).lower()
-            tipo_participacion_normalizado = (self.limpiar_texto(datos_evento.get('tipo_participacion', ''))).lower()
-            institucion_normalizada = (self.limpiar_texto(datos_evento.get('institucion', ''))).lower()
+            titulo_normalizado = (self.limpiar_texto(datos_evento.get('titulo', ''))).lower()[:300]
+            tipo_participacion_normalizado = (self.limpiar_texto(datos_evento.get('tipo_participacion', ''))).lower()[:200]
+            institucion_normalizada = (self.limpiar_texto(datos_evento.get('institucion', ''))).lower()[:500]
             
             # Verificar si el evento ya existe (para no duplicar)
             query_check = """

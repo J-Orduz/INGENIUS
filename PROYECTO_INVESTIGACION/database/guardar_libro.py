@@ -239,8 +239,8 @@ class GuardarLibro:
                 return False
             
             # Limpiar los campos para guardar y comparar
-            titulo_normalizado = (self.limpiar_texto(datos_libro.get('titulo', ''))).lower()
-            autores_normalizado  = (self.limpiar_texto(datos_libro.get('autores', ''))).lower()
+            titulo_normalizado = (self.limpiar_texto(datos_libro.get('titulo', ''))).lower()[:150]
+            autores_normalizado  = (self.limpiar_texto(datos_libro.get('autores', ''))).lower()[:150]
 
             # Verificar si el libro ya existe (para no duplicar)
             query_check = """

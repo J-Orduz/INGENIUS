@@ -177,9 +177,9 @@ class GuardarSoftware:
                 return False
             
             # Limpiar los campos para guardar y comparar
-            nombre_normalizado = (self.limpiar_texto(datos_software.get('nombre_software', ''))).lower()
-            autores_normalizado = (self.limpiar_texto(datos_software.get('autores', ''))).lower()
-            nombre_comercial_normalizado = (self.limpiar_texto(datos_software.get('nombre_comercial', ''))).lower()
+            nombre_normalizado = (self.limpiar_texto(datos_software.get('nombre_software', ''))).lower()[:250]
+            autores_normalizado = (self.limpiar_texto(datos_software.get('autores', ''))).lower()[:150]
+            nombre_comercial_normalizado = (self.limpiar_texto(datos_software.get('nombre_comercial', ''))).lower()[:150]
             
             # Verificar si el software ya existe (para no duplicar)
             query_check = """

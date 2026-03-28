@@ -133,8 +133,8 @@ class GuardarPrototipo:
                 return False
             
             # Limpiar los campos para guardar y comparar
-            nombre_normalizado = (self.limpiar_texto(datos_prototipo.get('nombre_prototipo', ''))).lower()
-            autores_normalizado  = (self.limpiar_texto(datos_prototipo.get('autores', ''))).lower()
+            nombre_normalizado = (self.limpiar_texto(datos_prototipo.get('nombre_prototipo', ''))).lower()[:200]
+            autores_normalizado  = (self.limpiar_texto(datos_prototipo.get('autores', ''))).lower()[:150]
             
             # Verificar si el prototipo ya existe (para no duplicar)
             query_check = """

@@ -54,6 +54,8 @@ class GuardarTrabajoDirigido:
             query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
             self.cursor.execute(query, (nombre_grupo,))
             resultado = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             if resultado:
                 return resultado['id_grupo']
             else:
@@ -175,17 +177,25 @@ class GuardarTrabajoDirigido:
             if not id_grupo:
                 return False
             
+            # Limpiar los campos para guardar y comparar
+            titulo_normalizado = (self.limpiar_texto(datos_trabajo.get('titulo', ''))).lower()[:400]
+            estudiantes_normalizado = (self.limpiar_texto(datos_trabajo.get('estudiantes', ''))).lower()[:200]
+            tipo_orientacion_normalizado = (self.limpiar_texto(datos_trabajo.get('tipo_orientacion', ''))).lower()[:50]
+            
             # Verificar si el trabajo ya existe (para no duplicar)
             query_check = """
                 SELECT id_trabajo FROM TRABAJOS_DIRIGIDOS 
-                WHERE id_grupo = %s AND titulo = %s AND estudiantes = %s
+                WHERE id_grupo = %s AND LOWER(TRIM(titulo)) = %s AND LOWER(TRIM(estudiantes)) = %s AND LOWER(TRIM(tipo_orientacion)) = %s
             """
             self.cursor.execute(query_check, (
                 id_grupo,
-                datos_trabajo.get('titulo', '')[:200],
-                datos_trabajo.get('estudiantes', '')[:200]
+                titulo_normalizado,
+                estudiantes_normalizado,
+                tipo_orientacion_normalizado
             ))
             existente = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             
             if existente:
                 print(f"    ⏩ Trabajo ya existe (ID: {existente['id_trabajo']})")
@@ -202,7 +212,7 @@ class GuardarTrabajoDirigido:
             valores = (
                 id_grupo,
                 4,  # tipo_produccion por defecto para trabajos dirigidos
-                self.limpiar_texto(datos_trabajo.get('titulo', ''))[:200],
+                self.limpiar_texto(datos_trabajo.get('titulo', ''))[:400],
                 self.limpiar_texto(datos_trabajo.get('duracion', ''))[:70],
                 self.limpiar_texto(datos_trabajo.get('tipo_orientacion', ''))[:50],
                 self.limpiar_texto(datos_trabajo.get('estudiantes', ''))[:200],
@@ -214,6 +224,8 @@ class GuardarTrabajoDirigido:
             
             self.cursor.execute(query, valores)
             self.connection.commit()
+            while self.cursor.nextset():
+                pass
             
             verificacion_str = "✓ Verificado" if datos_trabajo.get('verificacion', 0) else ""
             print(f"    ✅ Trabajo guardado: {datos_trabajo.get('titulo', '')[:50]}... {verificacion_str}")
@@ -392,6 +404,8 @@ def procesar(ruta_archivo_excel, url_index):
     try:
         if guardar.conectar_bd():
             guardar.procesar_excel(ruta_archivo_excel, url_index)
+            while guardar.cursor and guardar.cursor.nextset():
+                pass
         else:
             print("  Error: No se pudo conectar a la base de datos")
     except Exception as e:

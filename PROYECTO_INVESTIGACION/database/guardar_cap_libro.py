@@ -170,8 +170,8 @@ class GuardarCapituloLibro:
                 return False
             
             # Limpiar los campos para guardar y comparar (USAR EL MISMO MÉTODO)
-            titulo_normalizado = (self.limpiar_texto(datos_capitulo.get('titulo', ''))).lower()
-            autores_normalizado= (self.limpiar_texto(datos_capitulo.get('autores', ''))).lower()
+            titulo_normalizado = (self.limpiar_texto(datos_capitulo.get('titulo', ''))).lower()[:300]
+            autores_normalizado= (self.limpiar_texto(datos_capitulo.get('autores', ''))).lower()[:150]
             
             # Verificar si el capítulo ya existe (para no duplicar)
             query_check = """
