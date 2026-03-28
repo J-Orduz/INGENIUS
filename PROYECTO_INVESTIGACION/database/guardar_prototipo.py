@@ -54,6 +54,8 @@ class GuardarPrototipo:
             query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
             self.cursor.execute(query, (nombre_grupo,))
             resultado = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             if resultado:
                 return resultado['id_grupo']
             else:
@@ -130,17 +132,24 @@ class GuardarPrototipo:
             if not id_grupo:
                 return False
             
+            # Limpiar los campos para guardar y comparar
+            nombre_normalizado = (self.limpiar_texto(datos_prototipo.get('nombre_prototipo', ''))).lower()
+            autores_normalizado  = (self.limpiar_texto(datos_prototipo.get('autores', ''))).lower()
+            
             # Verificar si el prototipo ya existe (para no duplicar)
             query_check = """
                 SELECT id_prototipo FROM PROTOTIPOS 
-                WHERE id_grupo = %s AND nombre_prototipo = %s AND anio = %s
+                WHERE id_grupo = %s AND LOWER(TRIM(nombre_prototipo)) = %s AND anio = %s AND LOWER(TRIM(autores)) = %s
             """
             self.cursor.execute(query_check, (
                 id_grupo,
-                datos_prototipo.get('nombre_prototipo', '')[:200],
-                anio
+                nombre_normalizado,
+                anio,
+                autores_normalizado
             ))
             existente = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             
             if existente:
                 print(f"    ⏩ Prototipo ya existe (ID: {existente['id_prototipo']})")
@@ -164,6 +173,8 @@ class GuardarPrototipo:
             
             self.cursor.execute(query, valores)
             self.connection.commit()
+            while self.cursor.nextset():
+                pass
             
             print(f"    ✅ Prototipo guardado: {datos_prototipo.get('nombre_prototipo', '')[:50]}...")
             return True
@@ -315,6 +326,8 @@ def procesar(ruta_archivo_excel, url_index):
     try:
         if guardar.conectar_bd():
             guardar.procesar_excel(ruta_archivo_excel, url_index)
+            while guardar.cursor and guardar.cursor.nextset():
+                pass
         else:
             print("  Error: No se pudo conectar a la base de datos")
     except Exception as e:
