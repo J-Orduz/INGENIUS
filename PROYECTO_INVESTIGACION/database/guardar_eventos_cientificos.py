@@ -53,6 +53,11 @@ class GuardarEvento:
             query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
             self.cursor.execute(query, (nombre_grupo,))
             resultado = self.cursor.fetchone()
+
+            # CONSUMIR RESULTADOS PENDIENTES
+            while self.cursor.nextset():
+                pass
+
             if resultado:
                 return resultado['id_grupo']
             else:
@@ -195,17 +200,32 @@ class GuardarEvento:
             if not id_grupo:
                 return False
             
+            # Limpiar los campos para guardar y comparar (USAR EL MISMO MÉTODO)
+            titulo_normalizado = (self.limpiar_texto(datos_evento.get('titulo', ''))).lower()
+            tipo_participacion_normalizado = (self.limpiar_texto(datos_evento.get('tipo_participacion', ''))).lower()
+            institucion_normalizada = (self.limpiar_texto(datos_evento.get('institucion', ''))).lower()
+            
             # Verificar si el evento ya existe (para no duplicar)
             query_check = """
                 SELECT id_evento FROM EVENTOS_CIENTIFICOS 
-                WHERE id_grupo = %s AND titulo = %s AND tipo_participacion = %s
+                WHERE id_grupo = %s 
+                AND LOWER(TRIM(titulo)) = %s 
+                AND LOWER(TRIM(tipo_participacion)) = %s 
+                AND LOWER(TRIM(institucion)) = %s
             """
             self.cursor.execute(query_check, (
                 id_grupo,
-                datos_evento.get('titulo', '')[:100],
-                datos_evento.get('tipo_participacion', '')[:200]
+                titulo_normalizado,
+                tipo_participacion_normalizado,
+                institucion_normalizada
+
             ))
             existente = self.cursor.fetchone()
+
+            # Consumir cualquier resultado pendiente
+            while self.cursor.nextset():  
+                pass
+            
             
             if existente:
                 print(f"    ⏩ Evento ya existe (ID: {existente['id_evento']})")
@@ -239,6 +259,10 @@ class GuardarEvento:
             
             self.cursor.execute(query, valores)
             self.connection.commit()
+
+            # Consumir cualquier resultado pendiente después del INSERT
+            while self.cursor.nextset():
+                pass
             
             print(f"    ✅ Evento guardado: {datos_evento.get('tipo', '')} - {datos_evento.get('titulo', '')[:50]}...")
             return True
@@ -424,6 +448,10 @@ class GuardarEvento:
                         
                         if self.guardar(evento, nombre_grupo):
                             total_eventos += 1
+
+                        # Limpiar cualquier resultado pendiente después de guardar
+                        while self.cursor.nextset():
+                            pass
                         
                         i = nuevo_i
                         
@@ -449,6 +477,9 @@ def procesar(ruta_archivo_excel, url_index):
     try:
         if guardar.conectar_bd():
             guardar.procesar_excel(ruta_archivo_excel, url_index)
+            # Consumir cualquier resultado pendiente antes de cerrar
+            while guardar.cursor and guardar.cursor.nextset():
+                pass
         else:
             print("  Error: No se pudo conectar a la base de datos")
     except Exception as e:

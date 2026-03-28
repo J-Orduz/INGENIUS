@@ -483,12 +483,13 @@ class GuardarArticulo:
             # Verificar si el artículo ya existe (para no duplicar)
             query_check = """
                 SELECT id_articulo FROM ARTICULOS 
-                WHERE id_grupo = %s AND titulo = %s AND anio = %s
+                WHERE id_grupo = %s AND titulo = %s AND anio = %s AND autores = %s
             """
             self.cursor.execute(query_check, (
                 id_grupo,
                 datos_articulo.get('titulo', '')[:100],
-                anio
+                anio,
+                datos_articulo.get('autores', '')[:150]
             ))
             existente = self.cursor.fetchone()
             
