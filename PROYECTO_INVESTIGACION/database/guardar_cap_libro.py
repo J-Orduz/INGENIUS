@@ -53,6 +53,8 @@ class GuardarCapituloLibro:
             query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
             self.cursor.execute(query, (nombre_grupo,))
             resultado = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             if resultado:
                 return resultado['id_grupo']
             else:
@@ -167,18 +169,24 @@ class GuardarCapituloLibro:
             if not id_grupo:
                 return False
             
+            # Limpiar los campos para guardar y comparar (USAR EL MISMO MÉTODO)
+            titulo_normalizado = (self.limpiar_texto(datos_capitulo.get('titulo', ''))).lower()
+            autores_normalizado= (self.limpiar_texto(datos_capitulo.get('autores', ''))).lower()
+            
             # Verificar si el capítulo ya existe (para no duplicar)
             query_check = """
                 SELECT id_capitulo FROM CAPITULOS_LIBROS 
-                WHERE id_grupo = %s AND titulo = %s AND anio = %s AND autores = %s
+                WHERE id_grupo = %s AND LOWER(TRIM(titulo)) = %s AND anio = %s AND LOWER(TRIM(autores)) = %s
             """
             self.cursor.execute(query_check, (
                 id_grupo,
-                datos_capitulo.get('titulo', '')[:100],
+                titulo_normalizado,
                 anio,
-                datos_capitulo.get('autores', '')[:150]
+                autores_normalizado
             ))
             existente = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             
             if existente:
                 print(f"    ⏩ Capítulo ya existe (ID: {existente['id_capitulo']})")
@@ -197,9 +205,9 @@ class GuardarCapituloLibro:
             valores = (
                 id_grupo,
                 1,  # tipo_produccion por defecto para capítulos de libro
-                self.limpiar_texto(datos_capitulo.get('titulo', ''))[:80],
+                self.limpiar_texto(datos_capitulo.get('titulo', ''))[:300],
                 anio,
-                self.limpiar_texto(datos_capitulo.get('libro', ''))[:50],
+                self.limpiar_texto(datos_capitulo.get('libro', ''))[:120],
                 self.limpiar_texto(datos_capitulo.get('isbn', ''))[:20],
                 self.limpiar_texto(datos_capitulo.get('editorial', ''))[:50],
                 self.limpiar_texto(datos_capitulo.get('autores', ''))[:150],
@@ -209,7 +217,8 @@ class GuardarCapituloLibro:
             
             self.cursor.execute(query, valores)
             self.connection.commit()
-            
+            while self.cursor.nextset():
+                pass
             print(f"    ✅ Capítulo guardado: {datos_capitulo.get('titulo', '')[:50]}...")
             return True
             
@@ -408,6 +417,8 @@ def procesar(ruta_archivo_excel, url_index):
     try:
         if guardar.conectar_bd():
             guardar.procesar_excel(ruta_archivo_excel, url_index)
+            while guardar.cursor and guardar.cursor.nextset():
+                pass
         else:
             print("  Error: No se pudo conectar a la base de datos")
     except Exception as e:
