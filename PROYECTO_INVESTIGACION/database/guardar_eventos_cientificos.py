@@ -71,12 +71,16 @@ class GuardarEvento:
         if match:
             fecha_inicio = match.group(1)
             fecha_fin = match.group(2)
+            # Si fecha_fin es "Actual" o similar, usar la fecha_inicio
+            if fecha_fin.lower() in ['actual', 'presente']:
+                return f"{fecha_inicio} - {fecha_inicio}"
             return f"{fecha_inicio} - {fecha_fin}"
         
         # Si no hay fecha de fin, solo fecha de inicio
         match = re.search(r'desde\s+(\d{4}-\d{2}-\d{2})', texto, re.I)
         if match:
-            return f"{match.group(1)} - Actual"
+            fecha_inicio = match.group(1)
+            return f"{fecha_inicio} - {fecha_inicio}"
         
         return ''
     
@@ -356,11 +360,14 @@ class GuardarEvento:
                         fecha_fin_texto = str(df.iloc[i, 0]) if pd.notna(df.iloc[i, 0]) else ""
                         
                         # Extraer fecha final
-                        fecha_fin = 'Actual'
+                        fecha_fin = fecha_inicio  # Por defecto, usar la misma fecha inicial
                         if fecha_fin_texto and 'hasta' in fecha_fin_texto.lower():
                             match_fin = re.search(r'hasta\s+(\d{4}-\d{2}-\d{2})', fecha_fin_texto, re.I)
                             if match_fin:
                                 fecha_fin = match_fin.group(1)
+                            else:
+                                # Si dice "hasta" pero no hay fecha específica, mantener la fecha_inicio
+                                fecha_fin = fecha_inicio
                         
                         # Construir duración
                         if fecha_inicio:
