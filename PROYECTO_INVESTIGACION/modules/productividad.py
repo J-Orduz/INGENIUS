@@ -279,27 +279,54 @@ class Productividad:
         if not resultados:
             return {'tipo': 'sin_resultados', 'datos': [], 'total': 0}
         
-        # Caso 1: Solo mostrar grupos de investigación (sin filtros de productos)
+        # Verificar si hay filtros de año
+        tiene_filtro_anio = (filtros.get('anio') or filtros.get('anio_inicio') or filtros.get('anio_fin'))
+        
+        # Caso 1: Sin filtros de grupo, proyecto, tipo_producto, nombre_producto, año
+        # Debe mostrar los grupos y la cantidad de productos por tipo
         if (not filtros.get('nombre_grupo') and not filtros.get('nombre_proyecto') and 
             not filtros.get('tipo_producto') and not filtros.get('nombre_producto') and
-            not filtros.get('anio') and not filtros.get('anio_inicio') and not filtros.get('anio_fin')):
+            not tiene_filtro_anio):
             
-            grupos_unicos = {}
+            # Agrupar por grupo y tipo de producto
+            grupos = {}
             for r in resultados:
-                if r['id_grupo'] not in grupos_unicos:
-                    grupos_unicos[r['id_grupo']] = {
+                grupo_id = r['id_grupo']
+                if grupo_id not in grupos:
+                    grupos[grupo_id] = {
+                        'id_grupo': grupo_id,
                         'nombre_grupo': r['nombre_grupo'],
                         'cod_minciencias': r['cod_minciencias'],
-                        'proyecto': r['proyecto']
+                        'proyecto': r['proyecto'],
+                        'productos': {}
                     }
+                
+                tipo = r['tipo_producto']
+                if tipo not in grupos[grupo_id]['productos']:
+                    grupos[grupo_id]['productos'][tipo] = 0
+                grupos[grupo_id]['productos'][tipo] += 1
+            
+            # Convertir a formato de salida
+            datos = []
+            for grupo in grupos.values():
+                grupo_datos = {
+                    'nombre_grupo': grupo['nombre_grupo'],
+                    'cod_minciencias': grupo['cod_minciencias'],
+                    'proyecto': grupo['proyecto']
+                }
+                # Agregar cada tipo de producto como columna
+                for tipo, cantidad in grupo['productos'].items():
+                    grupo_datos[tipo] = cantidad
+                datos.append(grupo_datos)
             
             return {
-                'tipo': 'grupos',
-                'datos': list(grupos_unicos.values()),
-                'total': len(grupos_unicos)
+                'tipo': 'grupos_con_productos',
+                'datos': datos,
+                'total_grupos': len(grupos),
+                'total_productos': len(resultados)
             }
         
-        # Caso 2: Filtro por grupo o proyecto, sin filtro por tipo de producto
+        # Caso 2: Filtro por grupo o proyecto (con o sin año), sin filtro por tipo de producto
         if (filtros.get('nombre_grupo') or filtros.get('nombre_proyecto')) and not filtros.get('tipo_producto'):
             agrupados = {}
             for r in resultados:
@@ -394,6 +421,11 @@ class Productividad:
             if resultados['tipo'] == 'grupos':
                 df = pd.DataFrame(resultados['datos'])
                 nombre_hoja = 'Grupos_Investigacion'
+            
+            elif resultados['tipo'] == 'grupos_con_productos':
+                # Para grupos con sus productos agrupados
+                df = pd.DataFrame(resultados['datos'])
+                nombre_hoja = 'Grupos_Productos'
             
             elif resultados['tipo'] == 'agrupado_por_tipo':
                 # Crear DataFrame con resumen por tipo
