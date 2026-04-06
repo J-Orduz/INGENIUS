@@ -30,21 +30,25 @@ class Productividad:
             self.connection.close()
     
     def extraer_anio_duracion(self, duracion):
-        """Extrae el primer año de una cadena de duración"""
+        """Extrae el año final de una cadena de duración"""
         if not duracion:
             return None
         
         duracion = str(duracion)
         
-        # Formato: "Mayo 2024 - Enero 2025" o "Septiembre 2023 - Actual"
-        match = re.search(r'\b(19|20)\d{2}\b', duracion)
-        if match:
-            return int(match.group(0))
+        # Formato: "Mayo 2024 - Enero 2025"
+        # Buscar todos los años en el texto
+        años = re.findall(r'\b\d{4}\b', duracion)
+        if años:
+            # Tomar el último año encontrado (año final)
+            return int(años[-1])
         
         # Formato: "2020-06-16 - 2022-04-05"
-        match = re.search(r'^\d{4}-\d{2}-\d{2}', duracion)
-        if match:
-            return int(match.group(0)[:4])
+        # Buscar todas las fechas en formato YYYY-MM-DD
+        fechas = re.findall(r'\b(\d{4})-\d{2}-\d{2}\b', duracion)
+        if fechas:
+            # Tomar el último año encontrado (año final)
+            return int(fechas[-1])
         
         return None
     
