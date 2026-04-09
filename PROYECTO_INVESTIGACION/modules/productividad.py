@@ -149,14 +149,28 @@ class Productividad:
             # Permitir tanto 'proyecto' como 'nombre_proyecto' para compatibilidad
             nombre_proyecto = filtros.get('nombre_proyecto') or filtros.get('proyecto')
             nombre_grupo = filtros.get('nombre_grupo') or filtros.get('grupo')
-            clasificacion = filtros.get('clasificacion')  # Nuevo filtro para clasificación
+            clasificacion = filtros.get('clasificacion')
+            issn = filtros.get('issn')
+            tipo_producto = filtros.get('tipo_producto')
+
+            # Si hay filtro ISSN y NO hay tipo_producto o tipo_producto es ARTICULOS
+            # entonces obtener el nombre de la revista asociada al ISSN
+            nombre_revista_issn = None
+            if issn and (not tipo_producto or tipo_producto == 'ARTICULOS'):
+                nombre_revista_issn, _ = self.obtener_revista_por_issn(issn)
+                if not nombre_revista_issn:
+                    print(f"Advertencia: No se encontró revista para el ISSN {issn}")
             
             # Procesar cada tabla
             for tabla in tablas:
+                # Si hay filtro ISSN y NO es la tabla ARTICULOS, saltar esta tabla
+                if issn and tabla['nombre_tabla'] != 'ARTICULOS':
+                    continue
+
                 # Obtener el nombre del campo de autores según la tabla
                 campo_autores = tabla.get('autores', '')
                 
-                # Construir la consulta base - USAR campo_autores, no tabla['campo_autores']
+                # Construir la consulta base
                 query = f"""
                     SELECT 
                         g.id_grupo,
@@ -199,6 +213,10 @@ class Productividad:
                 if clasificacion and tabla['nombre_tabla'] == 'ARTICULOS':
                     where_conditions.append(f"t.clasificacion = '{clasificacion}'")
                 
+                 # Aplicar filtro de ISSN (nombre_revista) para la tabla ARTICULOS
+                if issn and nombre_revista_issn and tabla['nombre_tabla'] == 'ARTICULOS':
+                    where_conditions.append(f"t.nombre_revista = '{nombre_revista_issn}'")
+
                 if where_conditions:
                     query += " WHERE " + " AND ".join(where_conditions)
                 
@@ -276,6 +294,45 @@ class Productividad:
         finally:
             self.cerrar_conexion()
     
+    def obtener_revista_por_issn(self, issn):
+        """
+        Obtiene el nombre de la revista a partir de un ISSN
+        Retorna: (nombre_revista, tipo_revista) o (None, None) si no se encuentra
+        """
+        if not issn:
+            return None, None
+        
+        # Normalizar ISSN: eliminar guiones y espacios
+        issn_normalizado = issn.replace('-', '').replace(' ', '').strip()
+        
+        try:
+            if not self.conectar_bd():
+                return None, None
+            
+            query = """
+                SELECT 
+                    COALESCE(rn.nombre, rh.nombre) AS nombre_revista,
+                    CASE 
+                        WHEN rn.revista_nacional_id IS NOT NULL THEN 'NACIONAL'
+                        WHEN rh.revista_homologada_id IS NOT NULL THEN 'INTERNACIONAL'
+                        ELSE NULL
+                    END AS tipo_revista
+                FROM issn i
+                LEFT JOIN revista_nacional rn ON i.revista_nacional_id = rn.revista_nacional_id
+                LEFT JOIN revista_homologada rh ON i.revista_homologada_id = rh.revista_homologada_id
+                WHERE i.issn_normalizado = %s
+            """
+            self.cursor.execute(query, (issn_normalizado,))
+            resultado = self.cursor.fetchone()
+            
+            if resultado:
+                return resultado['nombre_revista'], resultado['tipo_revista']
+            return None, None
+            
+        except Exception as e:
+            print(f"Error buscando revista por ISSN: {e}")
+            return None, None
+
     def aplicar_agrupacion(self, resultados, filtros):
         """
         Aplica agrupación según los filtros y devuelve el resultado formateado
