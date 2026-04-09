@@ -53,6 +53,11 @@ class GuardarEvento:
             query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
             self.cursor.execute(query, (nombre_grupo,))
             resultado = self.cursor.fetchone()
+
+            # CONSUMIR RESULTADOS PENDIENTES
+            while self.cursor.nextset():
+                pass
+
             if resultado:
                 return resultado['id_grupo']
             else:
@@ -71,12 +76,16 @@ class GuardarEvento:
         if match:
             fecha_inicio = match.group(1)
             fecha_fin = match.group(2)
+            # Si fecha_fin es "Actual" o similar, usar la fecha_inicio
+            if fecha_fin.lower() in ['actual', 'presente']:
+                return f"{fecha_inicio} - {fecha_inicio}"
             return f"{fecha_inicio} - {fecha_fin}"
         
         # Si no hay fecha de fin, solo fecha de inicio
         match = re.search(r'desde\s+(\d{4}-\d{2}-\d{2})', texto, re.I)
         if match:
-            return f"{match.group(1)} - Actual"
+            fecha_inicio = match.group(1)
+            return f"{fecha_inicio} - {fecha_inicio}"
         
         return ''
     
@@ -191,17 +200,32 @@ class GuardarEvento:
             if not id_grupo:
                 return False
             
+            # Limpiar los campos para guardar y comparar (USAR EL MISMO MÉTODO)
+            titulo_normalizado = (self.limpiar_texto(datos_evento.get('titulo', ''))).lower()[:300]
+            tipo_participacion_normalizado = (self.limpiar_texto(datos_evento.get('tipo_participacion', ''))).lower()[:200]
+            institucion_normalizada = (self.limpiar_texto(datos_evento.get('institucion', ''))).lower()[:500]
+            
             # Verificar si el evento ya existe (para no duplicar)
             query_check = """
                 SELECT id_evento FROM EVENTOS_CIENTIFICOS 
-                WHERE id_grupo = %s AND titulo = %s AND tipo_participacion = %s
+                WHERE id_grupo = %s 
+                AND LOWER(TRIM(titulo)) = %s 
+                AND LOWER(TRIM(tipo_participacion)) = %s 
+                AND LOWER(TRIM(institucion)) = %s
             """
             self.cursor.execute(query_check, (
                 id_grupo,
-                datos_evento.get('titulo', '')[:100],
-                datos_evento.get('tipo_participacion', '')[:200]
+                titulo_normalizado,
+                tipo_participacion_normalizado,
+                institucion_normalizada
+
             ))
             existente = self.cursor.fetchone()
+
+            # Consumir cualquier resultado pendiente
+            while self.cursor.nextset():  
+                pass
+            
             
             if existente:
                 print(f"    ⏩ Evento ya existe (ID: {existente['id_evento']})")
@@ -235,6 +259,10 @@ class GuardarEvento:
             
             self.cursor.execute(query, valores)
             self.connection.commit()
+
+            # Consumir cualquier resultado pendiente después del INSERT
+            while self.cursor.nextset():
+                pass
             
             print(f"    ✅ Evento guardado: {datos_evento.get('tipo', '')} - {datos_evento.get('titulo', '')[:50]}...")
             return True
@@ -356,11 +384,14 @@ class GuardarEvento:
                         fecha_fin_texto = str(df.iloc[i, 0]) if pd.notna(df.iloc[i, 0]) else ""
                         
                         # Extraer fecha final
-                        fecha_fin = 'Actual'
+                        fecha_fin = fecha_inicio  # Por defecto, usar la misma fecha inicial
                         if fecha_fin_texto and 'hasta' in fecha_fin_texto.lower():
                             match_fin = re.search(r'hasta\s+(\d{4}-\d{2}-\d{2})', fecha_fin_texto, re.I)
                             if match_fin:
                                 fecha_fin = match_fin.group(1)
+                            else:
+                                # Si dice "hasta" pero no hay fecha específica, mantener la fecha_inicio
+                                fecha_fin = fecha_inicio
                         
                         # Construir duración
                         if fecha_inicio:
@@ -417,6 +448,10 @@ class GuardarEvento:
                         
                         if self.guardar(evento, nombre_grupo):
                             total_eventos += 1
+
+                        # Limpiar cualquier resultado pendiente después de guardar
+                        while self.cursor.nextset():
+                            pass
                         
                         i = nuevo_i
                         
@@ -442,17 +477,12 @@ def procesar(ruta_archivo_excel, url_index):
     try:
         if guardar.conectar_bd():
             guardar.procesar_excel(ruta_archivo_excel, url_index)
+            # Consumir cualquier resultado pendiente antes de cerrar
+            while guardar.cursor and guardar.cursor.nextset():
+                pass
         else:
             print("  Error: No se pudo conectar a la base de datos")
     except Exception as e:
         print(f"  Error en guardar_evento: {e}")
     finally:
         guardar.cerrar_conexion()
-
-
-# Para pruebas independientes
-if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        ruta_excel = sys.argv[1]
-        url_index = sys.argv[2] if len(sys.argv) > 2 else 1
-        procesar(ruta_excel, url_index)

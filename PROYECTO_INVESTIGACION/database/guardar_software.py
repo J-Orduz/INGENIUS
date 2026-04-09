@@ -54,6 +54,8 @@ class GuardarSoftware:
             query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
             self.cursor.execute(query, (nombre_grupo,))
             resultado = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             if resultado:
                 return resultado['id_grupo']
             else:
@@ -174,19 +176,26 @@ class GuardarSoftware:
             if not id_grupo:
                 return False
             
+            # Limpiar los campos para guardar y comparar
+            nombre_normalizado = (self.limpiar_texto(datos_software.get('nombre_software', ''))).lower()[:250]
+            autores_normalizado = (self.limpiar_texto(datos_software.get('autores', ''))).lower()[:150]
+            nombre_comercial_normalizado = (self.limpiar_texto(datos_software.get('nombre_comercial', ''))).lower()[:150]
+            
             # Verificar si el software ya existe (para no duplicar)
             query_check = """
                 SELECT id_software FROM SOFTWARE 
-                WHERE id_grupo = %s AND nombre_software = %s AND anio = %s AND autores = %s AND nombre_comercial = %s
+                WHERE id_grupo = %s AND LOWER(TRIM(nombre_software)) = %s AND anio = %s AND LOWER(TRIM(autores)) = %s AND LOWER(TRIM(nombre_comercial)) = %s
             """
             self.cursor.execute(query_check, (
                 id_grupo,
-                datos_software.get('nombre_software', '')[:100],
+                nombre_normalizado,
                 anio,
-                self.limpiar_texto(datos_software.get('autores', ''))[:150],
-                self.limpiar_texto(datos_software.get('nombre_comercial', ''))[:150]
+                autores_normalizado,
+                nombre_comercial_normalizado
             ))
             existente = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             
             if existente:
                 print(f"    ⏩ Software ya existe (ID: {existente['id_software']})")
@@ -217,6 +226,8 @@ class GuardarSoftware:
             
             self.cursor.execute(query, valores)
             self.connection.commit()
+            while self.cursor.nextset():
+                pass
             
             verificacion_str = "✓ Verificado" if datos_software.get('verificacion', 0) else ""
             print(f"    ✅ Software guardado: {datos_software.get('nombre_software', '')[:50]}... {verificacion_str}")
@@ -387,17 +398,11 @@ def procesar(ruta_archivo_excel, url_index):
     try:
         if guardar.conectar_bd():
             guardar.procesar_excel(ruta_archivo_excel, url_index)
+            while guardar.cursor and guardar.cursor.nextset():
+                pass
         else:
             print("  Error: No se pudo conectar a la base de datos")
     except Exception as e:
         print(f"  Error en guardar_software: {e}")
     finally:
         guardar.cerrar_conexion()
-
-
-# Para pruebas independientes
-if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        ruta_excel = sys.argv[1]
-        url_index = sys.argv[2] if len(sys.argv) > 2 else 1
-        procesar(ruta_excel, url_index)

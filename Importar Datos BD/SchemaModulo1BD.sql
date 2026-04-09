@@ -27,11 +27,12 @@ CREATE TABLE ARTICULOS(
      autores VARCHAR(150), 
      nombre_revista VARCHAR(200),
      tipo_revista INT, 
+     clasificacion VARCHAR(4),
      verificacion INT, 
      estado INT, 
      FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) 
 ); 
- 
+
 CREATE TABLE SOFTWARE( 
      id_software INT PRIMARY KEY AUTO_INCREMENT, 
      id_grupo INT, 
@@ -48,12 +49,12 @@ CREATE TABLE SOFTWARE(
      estado INT, 
      FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) 
 ); 
- 
+
 CREATE TABLE TRABAJOS_DIRIGIDOS( 
      id_trabajo INT PRIMARY KEY AUTO_INCREMENT, 
      id_grupo INT, 
      tipo_produccion INT DEFAULT 4, 
-     titulo VARCHAR(200), 
+     titulo VARCHAR(400), 
      duracion VARCHAR(70), 
      tipo_orientacion VARCHAR(50), 
      estudiantes VARCHAR(200), 
@@ -100,7 +101,7 @@ CREATE TABLE LIBROS(
      id_libro INT PRIMARY KEY AUTO_INCREMENT, 
      id_grupo INT, 
      tipo_produccion INT DEFAULT 1, 
-     titulo VARCHAR(80), 
+     titulo VARCHAR(150), 
      anio YEAR, 
      isbn VARCHAR(20), 
      editorial VARCHAR(50), 

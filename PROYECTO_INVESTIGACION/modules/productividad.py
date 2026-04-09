@@ -1,0 +1,570 @@
+import sys
+import os
+import pandas as pd
+from datetime import datetime
+import re
+
+# Importar la conexión
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from database.connection import get_connection
+
+
+class Productividad:
+    def __init__(self):
+        self.connection = None
+        self.cursor = None
+        
+    def conectar_bd(self):
+        """Establece la conexión con la base de datos"""
+        self.connection = get_connection()
+        if self.connection:
+            self.cursor = self.connection.cursor(dictionary=True)
+            return True
+        return False
+    
+    def cerrar_conexion(self):
+        """Cierra la conexión con la base de datos"""
+        if self.cursor:
+            self.cursor.close()
+        if self.connection:
+            self.connection.close()
+    
+    def extraer_anio_duracion(self, duracion):
+        """Extrae el año final de una cadena de duración"""
+        if not duracion:
+            return None
+        
+        duracion = str(duracion)
+        
+        # Formato: "Mayo 2024 - Enero 2025"
+        # Buscar todos los años en el texto
+        años = re.findall(r'\b\d{4}\b', duracion)
+        if años:
+            # Tomar el último año encontrado (año final)
+            return int(años[-1])
+        
+        # Formato: "2020-06-16 - 2022-04-05"
+        # Buscar todas las fechas en formato YYYY-MM-DD
+        fechas = re.findall(r'\b(\d{4})-\d{2}-\d{2}\b', duracion)
+        if fechas:
+            # Tomar el último año encontrado (año final)
+            return int(fechas[-1])
+        
+        return None
+    
+    def obtener_tablas_productos(self):
+        """Devuelve la lista de tablas de productos con su información"""
+        return [
+            {
+                'nombre_tabla': 'ARTICULOS',
+                'nombre_producto': 'Artículo',
+                'campo_nombre': 'titulo',
+                'campo_fecha': 'anio',
+                'es_fecha_directa': True,
+                'autores': 'autores',
+                'campos_adicionales': ['clasificacion']  # Nuevo campo para artículos
+            },
+            {
+                'nombre_tabla': 'LIBROS',
+                'nombre_producto': 'Libro',
+                'campo_nombre': 'titulo',
+                'campo_fecha': 'anio',
+                'es_fecha_directa': True,
+                'autores': 'autores'
+            },
+            {
+                'nombre_tabla': 'CAPITULOS_LIBROS',
+                'nombre_producto': 'Capítulo de libro',
+                'campo_nombre': 'titulo',
+                'campo_fecha': 'anio',
+                'es_fecha_directa': True,
+                'autores': 'autores'
+            },
+            {
+                'nombre_tabla': 'SOFTWARE',
+                'nombre_producto': 'Software',
+                'campo_nombre': 'nombre_software',
+                'campo_fecha': 'anio',
+                'es_fecha_directa': True,
+                'autores': 'autores'
+            },
+            {
+                'nombre_tabla': 'PROTOTIPOS',
+                'nombre_producto': 'Prototipo',
+                'campo_nombre': 'nombre_prototipo',
+                'campo_fecha': 'anio',
+                'es_fecha_directa': True,
+                'autores': 'autores'
+            },
+            {
+                'nombre_tabla': 'TRABAJOS_DIRIGIDOS',
+                'nombre_producto': 'Trabajo dirigido',
+                'campo_nombre': 'titulo',
+                'campo_fecha': 'duracion',
+                'es_fecha_directa': False,
+                'autores': 'estudiantes'
+            },
+            {
+                'nombre_tabla': 'EVENTOS_CIENTIFICOS',
+                'nombre_producto': 'Evento científico',
+                'campo_nombre': 'titulo',
+                'campo_fecha': 'duracion',
+                'es_fecha_directa': False,
+                'autores': 'institucion'
+            }
+        ]
+    
+    def construir_filtro_fechas(self, anio=None, anio_inicio=None, anio_fin=None):
+        """Construye la condición WHERE para filtro de fechas"""
+        condiciones = []
+        
+        if anio:
+            condiciones.append(f"fecha_anio = {anio}")
+        
+        if anio_inicio is not None and anio_fin is not None:
+            condiciones.append(f"fecha_anio BETWEEN {anio_inicio} AND {anio_fin}")
+        elif anio_inicio is not None:
+            condiciones.append(f"fecha_anio >= {anio_inicio}")
+        elif anio_fin is not None:
+            condiciones.append(f"fecha_anio <= {anio_fin}")
+        
+        return " AND ".join(condiciones) if condiciones else None
+    
+    def consultar_productos(self, filtros):
+        """
+        Consulta productos según los filtros aplicados
+        """
+        try:
+            if not self.conectar_bd():
+                print("Error: No se pudo conectar a la base de datos")
+                return None
+            
+            resultados = []
+            tablas = self.obtener_tablas_productos()
+            
+            # Filtrar tablas si se especificó un tipo de producto
+            if filtros.get('tipo_producto'):
+                tablas = [t for t in tablas if t['nombre_tabla'] == filtros['tipo_producto']]
+            
+            # Permitir tanto 'proyecto' como 'nombre_proyecto' para compatibilidad
+            nombre_proyecto = filtros.get('nombre_proyecto') or filtros.get('proyecto')
+            nombre_grupo = filtros.get('nombre_grupo') or filtros.get('grupo')
+            clasificacion = filtros.get('clasificacion')
+            issn = filtros.get('issn')
+            tipo_producto = filtros.get('tipo_producto')
+
+            # Si hay filtro ISSN y NO hay tipo_producto o tipo_producto es ARTICULOS
+            # entonces obtener el nombre de la revista asociada al ISSN
+            nombre_revista_issn = None
+            if issn and (not tipo_producto or tipo_producto == 'ARTICULOS'):
+                nombre_revista_issn, _ = self.obtener_revista_por_issn(issn)
+                if not nombre_revista_issn:
+                    print(f"Advertencia: No se encontró revista para el ISSN {issn}")
+            
+            # Procesar cada tabla
+            for tabla in tablas:
+                # Si hay filtro ISSN y NO es la tabla ARTICULOS, saltar esta tabla
+                if issn and tabla['nombre_tabla'] != 'ARTICULOS':
+                    continue
+
+                # Obtener el nombre del campo de autores según la tabla
+                campo_autores = tabla.get('autores', '')
+                
+                # Construir la consulta base
+                query = f"""
+                    SELECT 
+                        g.id_grupo,
+                        g.nombre_grupo,
+                        g.cod_minciencias,
+                        p.nombre_proyecto AS proyecto,
+                        '{tabla['nombre_producto']}' AS tipo_producto,
+                        t.{tabla['campo_nombre']} AS nombre_producto,
+                        t.{tabla['campo_fecha']} AS fecha_original
+                """
+                
+                # Agregar campos adicionales si existen (como clasificacion para artículos)
+                if tabla.get('campos_adicionales'):
+                    for campo in tabla['campos_adicionales']:
+                        query += f", t.{campo} AS {campo}"
+                else:
+                    query += ", '' AS campo_adicional"
+                
+                # Agregar el campo de autores SOLO si existe
+                if campo_autores:
+                    query += f", t.{campo_autores} AS autores"
+                else:
+                    query += ", '' AS autores"
+                
+                query += f"""
+                    FROM {tabla['nombre_tabla']} t
+                    JOIN GRUPOINVESTIGACION g ON t.id_grupo = g.id_grupo
+                    LEFT JOIN PROYECTOS_CURRICULARES p ON g.id_proyecto = p.id_proyecto
+                """
+                
+                # Agregar WHERE según los filtros
+                where_conditions = []
+                
+                if nombre_grupo:
+                    where_conditions.append(f"g.nombre_grupo = '{nombre_grupo}'")
+                elif nombre_proyecto:
+                    where_conditions.append(f"p.nombre_proyecto = '{nombre_proyecto}'")
+                
+                # Aplicar filtro de clasificación si existe y es la tabla de artículos
+                if clasificacion and tabla['nombre_tabla'] == 'ARTICULOS':
+                    where_conditions.append(f"t.clasificacion = '{clasificacion}'")
+                
+                 # Aplicar filtro de ISSN (nombre_revista) para la tabla ARTICULOS
+                if issn and nombre_revista_issn and tabla['nombre_tabla'] == 'ARTICULOS':
+                    where_conditions.append(f"t.nombre_revista = '{nombre_revista_issn}'")
+
+                if where_conditions:
+                    query += " WHERE " + " AND ".join(where_conditions)
+                
+                self.cursor.execute(query)
+                registros = self.cursor.fetchall()
+                
+                # Procesar cada registro para extraer año y aplicar filtros adicionales
+                for reg in registros:
+                    # Extraer año según el tipo de campo
+                    if tabla['es_fecha_directa']:
+                        fecha_anio = reg['fecha_original']
+                    else:
+                        fecha_anio = self.extraer_anio_duracion(reg['fecha_original'])
+                    
+                    # Aplicar filtro de nombre del producto
+                    if filtros.get('nombre_producto'):
+                        nombre_producto = reg['nombre_producto'] or ""
+                        if filtros['nombre_producto'].lower() not in nombre_producto.lower():
+                            continue
+                    
+                    # Aplicar filtro de año
+                    if fecha_anio:
+                        anio_cumple = True
+                        if filtros.get('anio') and fecha_anio != filtros['anio']:
+                            anio_cumple = False
+                        if filtros.get('anio_inicio') and fecha_anio < filtros['anio_inicio']:
+                            anio_cumple = False
+                        if filtros.get('anio_fin') and fecha_anio > filtros['anio_fin']:
+                            anio_cumple = False
+                        
+                        if not anio_cumple:
+                            continue
+                    elif filtros.get('anio') or filtros.get('anio_inicio') or filtros.get('anio_fin'):
+                        # Si hay filtro de año pero el producto no tiene año, omitir
+                        continue
+                    
+                    # Obtener autores, asegurándose de que no sea None
+                    autores = reg.get('autores', '') or ''
+                    
+                    # Limpiar autores si contiene palabras clave
+                    if autores and 'Autores:' in autores:
+                        autores = autores.split('Autores:')[-1].strip()
+                    elif autores and 'Nombre del estudiante:' in autores:
+                        autores = autores.split('Nombre del estudiante:')[-1].strip()
+                    elif autores and 'Nombre del estudiante' in autores:
+                        autores = autores.split('Nombre del estudiante')[-1].strip()
+                    
+                    # Crear el registro base
+                    registro = {
+                        'id_grupo': reg['id_grupo'],
+                        'nombre_grupo': reg['nombre_grupo'],
+                        'cod_minciencias': reg['cod_minciencias'],
+                        'proyecto': reg['proyecto'],
+                        'tipo_producto': reg['tipo_producto'],
+                        'nombre_producto': reg['nombre_producto'],
+                        'anio': fecha_anio,
+                        'fecha_original': reg['fecha_original'],
+                        'autores': autores
+                    }
+                    
+                    # Agregar clasificación si existe
+                    if tabla.get('campos_adicionales') and 'clasificacion' in reg:
+                        registro['clasificacion'] = reg['clasificacion']
+                    
+                    resultados.append(registro)
+            
+            # Aplicar agrupación si es necesario
+            return self.aplicar_agrupacion(resultados, filtros)
+            
+        except Exception as e:
+            print(f"Error consultando productos: {e}")
+            import traceback
+            traceback.print_exc()
+            return None
+        finally:
+            self.cerrar_conexion()
+    
+    def obtener_revista_por_issn(self, issn):
+        """
+        Obtiene el nombre de la revista a partir de un ISSN
+        Retorna: (nombre_revista, tipo_revista) o (None, None) si no se encuentra
+        """
+        if not issn:
+            return None, None
+        
+        # Normalizar ISSN: eliminar guiones y espacios
+        issn_normalizado = issn.replace('-', '').replace(' ', '').strip()
+        
+        try:
+            if not self.conectar_bd():
+                return None, None
+            
+            query = """
+                SELECT 
+                    COALESCE(rn.nombre, rh.nombre) AS nombre_revista,
+                    CASE 
+                        WHEN rn.revista_nacional_id IS NOT NULL THEN 'NACIONAL'
+                        WHEN rh.revista_homologada_id IS NOT NULL THEN 'INTERNACIONAL'
+                        ELSE NULL
+                    END AS tipo_revista
+                FROM issn i
+                LEFT JOIN revista_nacional rn ON i.revista_nacional_id = rn.revista_nacional_id
+                LEFT JOIN revista_homologada rh ON i.revista_homologada_id = rh.revista_homologada_id
+                WHERE i.issn_normalizado = %s
+            """
+            self.cursor.execute(query, (issn_normalizado,))
+            resultado = self.cursor.fetchone()
+            
+            if resultado:
+                return resultado['nombre_revista'], resultado['tipo_revista']
+            return None, None
+            
+        except Exception as e:
+            print(f"Error buscando revista por ISSN: {e}")
+            return None, None
+
+    def aplicar_agrupacion(self, resultados, filtros):
+        """
+        Aplica agrupación según los filtros y devuelve el resultado formateado
+        """
+        if not resultados:
+            return {'tipo': 'sin_resultados', 'datos': [], 'total': 0}
+        
+        # Verificar si hay filtros de año
+        tiene_filtro_anio = (filtros.get('anio') or filtros.get('anio_inicio') or filtros.get('anio_fin'))
+        
+        # Caso 1: Sin filtros de grupo, proyecto, tipo_producto, nombre_producto, año
+        # Debe mostrar los grupos y la cantidad de productos por tipo
+        if (not filtros.get('nombre_grupo') and not filtros.get('nombre_proyecto') and 
+            not filtros.get('tipo_producto') and not filtros.get('nombre_producto') and
+            not tiene_filtro_anio):
+            
+            # Agrupar por grupo y tipo de producto
+            grupos = {}
+            for r in resultados:
+                grupo_id = r['id_grupo']
+                if grupo_id not in grupos:
+                    grupos[grupo_id] = {
+                        'id_grupo': grupo_id,
+                        'nombre_grupo': r['nombre_grupo'],
+                        'cod_minciencias': r['cod_minciencias'],
+                        'proyecto': r['proyecto'],
+                        'productos': {}
+                    }
+                
+                tipo = r['tipo_producto']
+                if tipo not in grupos[grupo_id]['productos']:
+                    grupos[grupo_id]['productos'][tipo] = 0
+                grupos[grupo_id]['productos'][tipo] += 1
+            
+            # Convertir a formato de salida
+            datos = []
+            for grupo in grupos.values():
+                grupo_datos = {
+                    'nombre_grupo': grupo['nombre_grupo'],
+                    'cod_minciencias': grupo['cod_minciencias'],
+                    'proyecto': grupo['proyecto']
+                }
+                # Agregar cada tipo de producto como columna
+                for tipo, cantidad in grupo['productos'].items():
+                    grupo_datos[tipo] = cantidad
+                datos.append(grupo_datos)
+            
+            return {
+                'tipo': 'grupos_con_productos',
+                'datos': datos,
+                'total_grupos': len(grupos),
+                'total_productos': len(resultados)
+            }
+        
+        # Caso 2: Filtro por grupo o proyecto (con o sin año), sin filtro por tipo de producto
+        if (filtros.get('nombre_grupo') or filtros.get('nombre_proyecto')) and not filtros.get('tipo_producto'):
+            agrupados = {}
+            for r in resultados:
+                tipo = r['tipo_producto']
+                if tipo not in agrupados:
+                    agrupados[tipo] = {
+                        'tipo_producto': tipo,
+                        'cantidad': 0,
+                        'productos': []
+                    }
+                agrupados[tipo]['cantidad'] += 1
+                producto = {
+                    'nombre': r['nombre_producto'],
+                    'anio': r['anio'],
+                    'autores': r['autores']
+                }
+                # Agregar clasificación si existe
+                if 'clasificacion' in r:
+                    producto['clasificacion'] = r['clasificacion']
+                agrupados[tipo]['productos'].append(producto)
+            
+            return {
+                'tipo': 'agrupado_por_tipo',
+                'grupo': filtros.get('nombre_grupo'),
+                'proyecto': filtros.get('nombre_proyecto'),
+                'datos': list(agrupados.values()),
+                'total_productos': len(resultados)
+            }
+        
+        # Caso 3: Consulta con filtros que devuelve lista de productos
+        return {
+            'tipo': 'lista_productos',
+            'filtros_aplicados': filtros,
+            'datos': resultados,
+            'total': len(resultados)
+        }
+    
+    def consultar_grupos(self):
+        """Consulta todos los grupos de investigación"""
+        try:
+            if not self.conectar_bd():
+                return []
+            
+            query = """
+                SELECT 
+                    g.id_grupo, 
+                    g.nombre_grupo, 
+                    g.cod_minciencias, 
+                    g.sigla, 
+                    g.director, 
+                    g.clasificacion,
+                    p.nombre_proyecto AS proyecto
+                FROM GRUPOINVESTIGACION g
+                LEFT JOIN PROYECTOS_CURRICULARES p ON g.id_proyecto = p.id_proyecto
+                ORDER BY g.nombre_grupo
+            """
+            self.cursor.execute(query)
+            return self.cursor.fetchall()
+        except Exception as e:
+            print(f"Error consultando grupos: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+    
+    def consultar_proyectos(self):
+        """Consulta todos los proyectos curriculares"""
+        try:
+            if not self.conectar_bd():
+                return []
+            
+            query = """
+                SELECT id_proyecto, nombre_proyecto
+                FROM PROYECTOS_CURRICULARES
+                ORDER BY nombre_proyecto
+            """
+            self.cursor.execute(query)
+            return self.cursor.fetchall()
+        except Exception as e:
+            print(f"Error consultando proyectos: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+    
+    def exportar_a_excel(self, resultados, ruta_destino):
+        """Exporta los resultados a un archivo Excel"""
+        try:
+            if not resultados or not resultados.get('datos'):
+                print("No hay datos para exportar")
+                return False
+            
+            # Crear DataFrame según el tipo de resultado
+            if resultados['tipo'] == 'grupos':
+                df = pd.DataFrame(resultados['datos'])
+                nombre_hoja = 'Grupos_Investigacion'
+            
+            elif resultados['tipo'] == 'grupos_con_productos':
+                # Para grupos con sus productos agrupados
+                df = pd.DataFrame(resultados['datos'])
+                nombre_hoja = 'Grupos_Productos'
+            
+            elif resultados['tipo'] == 'agrupado_por_tipo':
+                # Crear DataFrame con resumen por tipo
+                resumen = []
+                for item in resultados['datos']:
+                    resumen.append({
+                        'Tipo de Producto': item['tipo_producto'],
+                        'Cantidad': item['cantidad']
+                    })
+                df_resumen = pd.DataFrame(resumen)
+                
+                # Crear hoja de detalle
+                detalle = []
+                for item in resultados['datos']:
+                    for prod in item['productos']:
+                        detalle_item = {
+                            'Tipo de Producto': item['tipo_producto'],
+                            'Nombre': prod['nombre'],
+                            'Año': prod['anio'],
+                            'Autores': prod['autores']
+                        }
+                        # Agregar clasificación si existe
+                        if 'clasificacion' in prod:
+                            detalle_item['Clasificación'] = prod['clasificacion']
+                        detalle.append(detalle_item)
+                df_detalle = pd.DataFrame(detalle)
+                
+                # Guardar en Excel con múltiples hojas
+                with pd.ExcelWriter(ruta_destino, engine='openpyxl') as writer:
+                    df_resumen.to_excel(writer, sheet_name='Resumen', index=False)
+                    df_detalle.to_excel(writer, sheet_name='Detalle', index=False)
+                
+                print(f"✅ Exportado exitosamente a: {ruta_destino}")
+                return True
+            
+            else:  # lista_productos
+                df = pd.DataFrame(resultados['datos'])
+                nombre_hoja = 'Productos'
+                
+                # Seleccionar columnas relevantes
+                columnas = ['nombre_grupo', 'proyecto', 'tipo_producto', 'nombre_producto', 'anio', 'autores']
+                # Agregar clasificación si existe en los datos
+                if resultados['datos'] and 'clasificacion' in resultados['datos'][0]:
+                    columnas.append('clasificacion')
+                df = df[[c for c in columnas if c in df.columns]]
+            
+            if df is not None:
+                df.to_excel(ruta_destino, index=False, sheet_name=nombre_hoja)
+                print(f"✅ Exportado exitosamente a: {ruta_destino}")
+                return True
+            
+            return False
+            
+        except Exception as e:
+            print(f"Error exportando a Excel: {e}")
+            return False
+
+
+# Funciones globales para uso desde la interfaz gráfica
+def consultar_productividad(filtros):
+    """Función global para consultar productividad con filtros"""
+    prod = Productividad()
+    return prod.consultar_productos(filtros)
+
+
+def obtener_grupos():
+    """Función global para obtener lista de grupos"""
+    prod = Productividad()
+    return prod.consultar_grupos()
+
+
+def obtener_proyectos():
+    """Función global para obtener lista de proyectos"""
+    prod = Productividad()
+    return prod.consultar_proyectos()
+
+
+def exportar_resultados(resultados, ruta_destino):
+    """Función global para exportar resultados a Excel"""
+    prod = Productividad()
+    return prod.exportar_a_excel(resultados, ruta_destino)

@@ -54,6 +54,8 @@ class GuardarTrabajoDirigido:
             query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
             self.cursor.execute(query, (nombre_grupo,))
             resultado = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             if resultado:
                 return resultado['id_grupo']
             else:
@@ -93,12 +95,29 @@ class GuardarTrabajoDirigido:
         if fecha_fin:
             # Extraer solo la fecha antes de la coma
             fecha_fin_limpia = fecha_fin.split(',')[0].strip()
-            fin_formateado = fecha_fin_limpia
-        
+
+            # Verificar si la fecha fin es válida (tiene mes y año)
+            # Patrón para mes y año (ej: "Julio 2025")
+            match_fin = re.search(r'([A-Za-z]+)\s+(\d{4})', fecha_fin_limpia, re.I)
+            if match_fin:
+                # Tiene mes y año completo
+                fin_formateado = fecha_fin_limpia
+            elif fecha_fin_limpia.lower() in ['actual', '']:
+                # Si es "Actual" o vacío, usar la fecha de inicio
+                fin_formateado = inicio_formateado
+            else:
+                # Si solo tiene mes o formato incompleto, usar la fecha de inicio
+                print(f"        ⚠ Fecha fin incompleta: '{fecha_fin_limpia}', usando fecha inicio")
+                fin_formateado = inicio_formateado
+        # Si no hay fecha_fin o está vacía, usar fecha_inicio
+        if not fecha_fin or fecha_fin.strip() == '':
+            fin_formateado = inicio_formateado
+        # Construir la duración final
         if inicio_formateado and fin_formateado:
             return f"{inicio_formateado} - {fin_formateado}"
         elif inicio_formateado:
-            return f"{inicio_formateado} - Actual"
+            # Si solo hay fecha inicio, usarla también como fin
+            return f"{inicio_formateado} - {inicio_formateado}"
         elif fin_formateado:
             return fin_formateado
         else:
@@ -158,17 +177,25 @@ class GuardarTrabajoDirigido:
             if not id_grupo:
                 return False
             
+            # Limpiar los campos para guardar y comparar
+            titulo_normalizado = (self.limpiar_texto(datos_trabajo.get('titulo', ''))).lower()[:400]
+            estudiantes_normalizado = (self.limpiar_texto(datos_trabajo.get('estudiantes', ''))).lower()[:200]
+            tipo_orientacion_normalizado = (self.limpiar_texto(datos_trabajo.get('tipo_orientacion', ''))).lower()[:50]
+            
             # Verificar si el trabajo ya existe (para no duplicar)
             query_check = """
                 SELECT id_trabajo FROM TRABAJOS_DIRIGIDOS 
-                WHERE id_grupo = %s AND titulo = %s AND estudiantes = %s
+                WHERE id_grupo = %s AND LOWER(TRIM(titulo)) = %s AND LOWER(TRIM(estudiantes)) = %s AND LOWER(TRIM(tipo_orientacion)) = %s
             """
             self.cursor.execute(query_check, (
                 id_grupo,
-                datos_trabajo.get('titulo', '')[:200],
-                datos_trabajo.get('estudiantes', '')[:200]
+                titulo_normalizado,
+                estudiantes_normalizado,
+                tipo_orientacion_normalizado
             ))
             existente = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             
             if existente:
                 print(f"    ⏩ Trabajo ya existe (ID: {existente['id_trabajo']})")
@@ -185,7 +212,7 @@ class GuardarTrabajoDirigido:
             valores = (
                 id_grupo,
                 4,  # tipo_produccion por defecto para trabajos dirigidos
-                self.limpiar_texto(datos_trabajo.get('titulo', ''))[:200],
+                self.limpiar_texto(datos_trabajo.get('titulo', ''))[:400],
                 self.limpiar_texto(datos_trabajo.get('duracion', ''))[:70],
                 self.limpiar_texto(datos_trabajo.get('tipo_orientacion', ''))[:50],
                 self.limpiar_texto(datos_trabajo.get('estudiantes', ''))[:200],
@@ -197,6 +224,8 @@ class GuardarTrabajoDirigido:
             
             self.cursor.execute(query, valores)
             self.connection.commit()
+            while self.cursor.nextset():
+                pass
             
             verificacion_str = "✓ Verificado" if datos_trabajo.get('verificacion', 0) else ""
             print(f"    ✅ Trabajo guardado: {datos_trabajo.get('titulo', '')[:50]}... {verificacion_str}")
@@ -375,17 +404,11 @@ def procesar(ruta_archivo_excel, url_index):
     try:
         if guardar.conectar_bd():
             guardar.procesar_excel(ruta_archivo_excel, url_index)
+            while guardar.cursor and guardar.cursor.nextset():
+                pass
         else:
             print("  Error: No se pudo conectar a la base de datos")
     except Exception as e:
         print(f"  Error en guardar_trabajo_dirigido: {e}")
     finally:
         guardar.cerrar_conexion()
-
-
-# Para pruebas independientes
-if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        ruta_excel = sys.argv[1]
-        url_index = sys.argv[2] if len(sys.argv) > 2 else 1
-        procesar(ruta_excel, url_index)

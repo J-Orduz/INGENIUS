@@ -54,6 +54,8 @@ class GuardarLibro:
             query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
             self.cursor.execute(query, (nombre_grupo,))
             resultado = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             if resultado:
                 return resultado['id_grupo']
             else:
@@ -236,17 +238,24 @@ class GuardarLibro:
             if not id_grupo:
                 return False
             
+            # Limpiar los campos para guardar y comparar
+            titulo_normalizado = (self.limpiar_texto(datos_libro.get('titulo', ''))).lower()[:150]
+            autores_normalizado  = (self.limpiar_texto(datos_libro.get('autores', ''))).lower()[:150]
+
             # Verificar si el libro ya existe (para no duplicar)
             query_check = """
                 SELECT id_libro FROM LIBROS 
-                WHERE id_grupo = %s AND titulo = %s AND anio = %s
+                WHERE id_grupo = %s AND LOWER(TRIM(titulo)) = %s AND anio = %s AND LOWER(TRIM(autores)) = %s
             """
             self.cursor.execute(query_check, (
                 id_grupo,
-                datos_libro.get('titulo', '')[:80],
-                anio
+                titulo_normalizado,
+                anio,
+                autores_normalizado
             ))
             existente = self.cursor.fetchone()
+            while self.cursor.nextset():
+                pass
             
             if existente:
                 print(f"    ⏩ Libro ya existe (ID: {existente['id_libro']})")
@@ -265,7 +274,7 @@ class GuardarLibro:
             valores = (
                 id_grupo,
                 1,  # tipo_produccion por defecto para libros
-                self.limpiar_texto(datos_libro.get('titulo', ''))[:80],
+                self.limpiar_texto(datos_libro.get('titulo', ''))[:150],
                 anio,
                 self.limpiar_texto(datos_libro.get('isbn', ''))[:20],
                 self.limpiar_texto(datos_libro.get('editorial', ''))[:50],
@@ -276,6 +285,8 @@ class GuardarLibro:
             
             self.cursor.execute(query, valores)
             self.connection.commit()
+            while self.cursor.nextset():
+                pass
             
             print(f"    ✅ Libro guardado: {datos_libro.get('titulo', '')[:50]}...")
             return True
@@ -552,17 +563,11 @@ def procesar(ruta_archivo_excel, url_index):
     try:
         if guardar.conectar_bd():
             guardar.procesar_excel(ruta_archivo_excel, url_index)
+            while guardar.cursor and guardar.cursor.nextset():
+                pass
         else:
             print("  Error: No se pudo conectar a la base de datos")
     except Exception as e:
         print(f"  Error en guardar_libro: {e}")
     finally:
         guardar.cerrar_conexion()
-
-
-# Para pruebas independientes
-if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        ruta_excel = sys.argv[1]
-        url_index = sys.argv[2] if len(sys.argv) > 2 else 1
-        procesar(ruta_excel, url_index)

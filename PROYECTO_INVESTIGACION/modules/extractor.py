@@ -9,9 +9,6 @@ import numpy as np
 import os
 import sys
 
-#Bibliotecas de Mysql (comentadas por ahora)
-# import mysql.connector
-
 # Ruta del proyecto al PYTHONPATH
 ruta_proyecto = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ruta_proyecto not in sys.path:
@@ -208,9 +205,10 @@ async def main():
                 from database import mainBD
                 print(f"  Guardando datos en base de datos...")
                 mainBD.procesar_excel_completo(ruta_completa, urlc)
+                # Importar la función de limpieza
+                from database.connection import clear_cursor_results
             except ImportError as e:
                 print(f"  Error importando mainBD: {e}")
-                print(f"  Asegúrate de que la estructura de carpetas sea correcta")
             except Exception as e:
                 print(f"  Error guardando en BD: {e}")
                 

@@ -61,6 +61,14 @@ class GuardarGrupo:
             query_check = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
             self.cursor.execute(query_check, (datos_grupo['nombre_grupo'],))
             existente = self.cursor.fetchone()
+
+            # CONSUMIR RESULTADOS PENDIENTES
+            while self.cursor.nextset():
+                pass
+
+            # IMPORTANTE: Consumir cualquier resultado pendiente
+            while self.cursor.nextset():
+                pass
             
             if existente:
                 print(f"  El grupo '{datos_grupo['nombre_grupo']}' ya existe con ID: {existente['id_grupo']}")
@@ -91,6 +99,11 @@ class GuardarGrupo:
             self.cursor.execute(query, valores)
             self.connection.commit()
             self.id_grupo_actual = self.cursor.lastrowid
+
+            # Consumir cualquier resultado pendiente después del INSERT
+            while self.cursor.nextset():
+                pass
+
             print(f"  Grupo guardado correctamente con ID: {self.id_grupo_actual}")
             print(f"    - Nombre: {datos_grupo.get('nombre_grupo', '')}")
             print(f"    - Director: {datos_grupo.get('director', 'SIN DIRECTOR')}")
@@ -308,6 +321,9 @@ def procesar(ruta_archivo_excel, url_index):
     try:
         if guardar.conectar_bd():
             guardar.procesar_excel(ruta_archivo_excel, url_index)
+            # Consumir cualquier resultado pendiente antes de cerrar
+            while guardar.cursor and guardar.cursor.nextset():
+                pass
         else:
             print("  Error: No se pudo conectar a la base de datos")
     except Exception as e:
