@@ -1,0 +1,542 @@
+# api.py
+from fastapi import FastAPI, Body, Query, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from typing import Optional, List, Dict, Any
+import pandas as pd
+from datetime import datetime
+import os
+
+# Importar los módulos existentes
+from modules import clasificador_issn
+from modules import cuadro_maestro
+from modules import productividad
+
+# Crear la aplicación FastAPI
+app = FastAPI(
+    title="API del Proyecto de Investigación",
+    description="API para la gestión de productividad, cuadro maestro y clasificación de revistas científicas",
+    version="1.0.0",
+    docs_url="/docs",  # Documentación Swagger UI
+    redoc_url="/redoc"  # Documentación ReDoc
+)
+
+# --- Configuración CORS ---
+# Permite que React (u otros frontends) puedan comunicarse con esta API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # En producción, específica los orígenes permitidos
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ==================== ENDPOINTS DE PRUEBA ====================
+
+@app.get("/")
+async def root():
+    """Endpoint raíz para verificar que la API está funcionando"""
+    return {
+        "mensaje": "API del Proyecto de Investigación funcionando correctamente",
+        "version": "1.0.0",
+        "endpoints_disponibles": {
+            "productividad": "/api/productividad/consultar",
+            "cuadro_maestro": "/api/cuadro-maestro",
+            "cuadro_maestro_grupo": "/api/cuadro-maestro/grupo/{id_grupo}",
+            "clasificador_issn": "/api/clasificador-issn/{issn}",
+            "grupos": "/api/grupos",
+            "proyectos": "/api/proyectos"
+        }
+    }
+
+@app.get("/health")
+async def health_check():
+    """Endpoint para verificar el estado de la API y conexión a BD"""
+    return {
+        "status": "healthy",
+        "timestamp": datetime.now().isoformat()
+    }
+
+# ==================== ENDPOINTS DEL CLASIFICADOR ISSN ====================
+
+@app.get("/api/clasificador-issn/{issn}")
+async def obtener_info_issn(issn: str):
+    """
+    Obtiene toda la información de una revista a partir de su ISSN
+    
+    - **issn**: Número ISSN de la revista (formato: 0123-4567 o 01234567)
+    
+    Retorna: nombre, tipo (Nacional/Internacional), clasificación, vigencia
+    """
+    try:
+        # Validar formato básico del ISSN
+        issn_limpio = issn.replace('-', '').replace(' ', '').strip()
+        if len(issn_limpio) != 8:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"ISSN inválido: debe tener 8 caracteres. Recibido: {issn}"
+            )
+        
+        # Obtener información usando el módulo existente
+        info = clasificador_issn.obtener_info_por_issn(issn)
+        
+        if not info:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No se encontró información para el ISSN: {issn}"
+            )
+        
+        return {
+            "status": "success",
+            "data": info
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al consultar el ISSN: {str(e)}"
+        )
+
+
+@app.get("/api/clasificador-issn/{issn}/clasificacion")
+async def obtener_clasificacion_issn(issn: str):
+    """
+    Obtiene SOLO la clasificación de una revista a partir de su ISSN
+    
+    - **issn**: Número ISSN de la revista
+    
+    Retorna: clasificación (A1, A2, B, C, etc.)
+    """
+    try:
+        clasificacion = clasificador_issn.obtener_clasificacion_por_issn(issn)
+        
+        if not clasificacion:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No se encontró clasificación para el ISSN: {issn}"
+            )
+        
+        return {
+            "status": "success",
+            "issn": issn,
+            "clasificacion": clasificacion
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al consultar la clasificación: {str(e)}"
+        )
+
+
+@app.get("/api/clasificador-issn/{issn}/nombre")
+async def obtener_nombre_issn(issn: str):
+    """
+    Obtiene SOLO el nombre de una revista a partir de su ISSN
+    
+    - **issn**: Número ISSN de la revista
+    """
+    try:
+        nombre = clasificador_issn.obtener_nombre_por_issn(issn)
+        
+        if not nombre:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No se encontró nombre para el ISSN: {issn}"
+            )
+        
+        return {
+            "status": "success",
+            "issn": issn,
+            "nombre": nombre
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al consultar el nombre: {str(e)}"
+        )
+
+
+@app.post("/api/clasificador-issn/clasificar-articulo")
+async def clasificar_articulo(
+    issn: str = Body(..., description="ISSN de la revista"),
+    nombre_revista: Optional[str] = Body(None, description="Nombre de la revista (búsqueda secundaria)")
+):
+    """
+    Clasifica un artículo por ISSN y opcionalmente por nombre
+    
+    - **issn**: ISSN de la revista donde se publicó el artículo
+    - **nombre_revista**: (opcional) Nombre de la revista para búsqueda aproximada
+    """
+    try:
+        resultado = clasificador_issn.clasificar_articulo(issn, nombre_revista)
+        
+        return {
+            "status": "success",
+            "data": resultado
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al clasificar el artículo: {str(e)}"
+        )
+
+
+# ==================== ENDPOINTS DEL CUADRO MAESTRO ====================
+
+@app.get("/api/cuadro-maestro")
+async def obtener_cuadro_maestro():
+    """
+    Obtiene el cuadro maestro completo con todos los grupos de investigación
+    
+    Retorna para cada grupo:
+    - nombre_grupo
+    - cod_minciencias
+    - clasificacion
+    - artículos nacionales e internacionales
+    - libros y capítulos
+    - software
+    - total de productos
+    """
+    try:
+        cm = cuadro_maestro.CuadroMaestro()
+        datos = cm.obtener_cuadro_maestro()
+        
+        if not datos:
+            return {
+                "status": "success",
+                "data": [],
+                "message": "No se encontraron datos de grupos de investigación"
+            }
+        
+        return {
+            "status": "success",
+            "total_grupos": len(datos),
+            "data": datos
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener el cuadro maestro: {str(e)}"
+        )
+
+
+@app.get("/api/cuadro-maestro/grupo/{id_grupo}")
+async def obtener_cuadro_maestro_por_grupo(id_grupo: int):
+    """
+    Obtiene el cuadro maestro para un grupo específico
+    
+    - **id_grupo**: ID del grupo de investigación
+    """
+    try:
+        cm = cuadro_maestro.CuadroMaestro()
+        datos = cm.obtener_cuadro_maestro_grupo(id_grupo)
+        
+        if not datos:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No se encontró el grupo con ID: {id_grupo}"
+            )
+        
+        return {
+            "status": "success",
+            "data": datos
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener el cuadro maestro del grupo: {str(e)}"
+        )
+
+
+@app.post("/api/cuadro-maestro/exportar/excel")
+async def exportar_cuadro_maestro_excel(
+        ruta: str = Body(..., description="Ruta de la carpeta donde se guardará"),
+        nombre_excel: str = Body(..., description="Nombre del archivo sin extensión")
+    ):
+    """
+     Exporta el cuadro maestro a una ubicación y nombre definidos por el front-end
+    """
+    try:
+        # Limpiar y preparar el nombre del archivo
+        if not nombre_excel.endswith('.xlsx'):
+            nombre_excel += '.xlsx'
+            
+        # Construir la ruta completa
+        ruta_destino = os.path.join(ruta, nombre_excel)
+        
+        # Asegurar que el directorio existe (si la ruta no existe, la crea)
+        os.makedirs(ruta, exist_ok=True)
+        
+        # Lógica de exportación
+        cm = cuadro_maestro.CuadroMaestro()
+        exito = cm.exportar_a_excel(ruta_destino)
+        
+        if exito:
+            return {
+                "status": "success",
+                "message": "Archivo exportado correctamente",
+                "ruta_final": ruta_destino
+            }
+        else:
+            raise HTTPException(status_code=500, detail="Error al generar el Excel")
+            
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al exportar: {str(e)}")
+
+
+# ==================== ENDPOINTS DE PRODUCTIVIDAD ====================
+
+@app.post("/api/productividad/consultar")
+async def consultar_productividad(
+    # Filtros de grupo/proyecto
+    nombre_grupo: Optional[str] = Body(None, description="Nombre del grupo de investigación"),
+    proyecto: Optional[str] = Body(None, description="Nombre del proyecto curricular"),
+    
+    # Filtros de producto
+    tipo_producto: Optional[str] = Body(
+        None, 
+        description="Tipo de producto (ARTICULOS, LIBROS, CAPITULOS_LIBROS, SOFTWARE, PROTOTIPOS, TRABAJOS_DIRIGIDOS, EVENTOS_CIENTIFICOS)"
+    ),
+    nombre_producto: Optional[str] = Body(None, description="Palabra clave en el nombre/título del producto"),
+    
+    # Filtros de fecha
+    anio: Optional[int] = Body(None, description="Año específico"),
+    anio_inicio: Optional[int] = Body(None, description="Año de inicio del rango"),
+    anio_fin: Optional[int] = Body(None, description="Año de fin del rango"),
+    
+    # Filtros específicos de artículos
+    clasificacion: Optional[str] = Body(None, description="Clasificación de la revista (A1, A2, B, C, RINI, RNNI)"),
+    issn: Optional[str] = Body(None, description="ISSN de la revista (para artículos)")
+):
+    """
+    Consulta productos de investigación con múltiples filtros
+    
+    **Filtros disponibles:**
+    - Por grupo: `nombre_grupo`
+    - Por proyecto: `proyecto`
+    - Por producto: `tipo_producto`, `nombre_producto`
+    - Por año: `anio`, `anio_inicio`, `anio_fin`
+    - Por artículo: `clasificacion`, `issn`
+    """
+    try:
+        # Construir diccionario de filtros
+        filtros = {}
+
+        if proyecto:
+                    filtros['proyecto'] = proyecto
+        if nombre_grupo:
+            filtros['nombre_grupo'] = nombre_grupo
+        if tipo_producto:
+            filtros['tipo_producto'] = tipo_producto
+        if nombre_producto:
+            filtros['nombre_producto'] = nombre_producto
+        if anio:
+            filtros['anio'] = anio
+        if anio_inicio:
+            filtros['anio_inicio'] = anio_inicio
+        if anio_fin:
+            filtros['anio_fin'] = anio_fin
+        if clasificacion:
+            filtros['clasificacion'] = clasificacion
+        if issn:
+            filtros['issn'] = issn
+        
+        # Realizar la consulta
+        resultados = productividad.consultar_productividad(filtros)
+        
+        if not resultados:
+            return {
+                "status": "success",
+                "data": None,
+                "message": "No se encontraron resultados con los filtros aplicados"
+            }
+        
+        return {
+            "status": "success",
+            "data": resultados
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al consultar productividad: {str(e)}"
+        )
+
+@app.post("/api/productividad/exportar")
+async def exportar_productividad_excel(
+    filtros: Dict[str, Any],  # Recibe los mismos filtros que en consultar_productividad
+    ruta: str = Body(..., description="Ruta de la carpeta destino"),
+    nombre_excel: str = Body(..., description="Nombre del archivo sin extensión")
+):
+    """
+    Exporta los resultados de productividad a un archivo Excel
+    En el body de la petición, enviar los mismos filtros que se usarían en /api/productividad/consultar, además de la ruta y nombre del archivo para guardar el Excel generado.
+    """
+    try:
+        # Realizar la consulta con los filtros
+        resultados = productividad.consultar_productividad(filtros)
+        
+        if not resultados or not resultados.get('datos'):
+            raise HTTPException(
+                status_code=404,
+                detail="No hay datos para exportar con los filtros proporcionados"
+            )
+        
+         # Preparar el nombre y ruta del archivo
+        if not nombre_excel.endswith('.xlsx'):
+            nombre_excel += '.xlsx'
+
+        ruta_destino = os.path.join(ruta, nombre_excel)
+
+        # Asegurar que existe el directorio
+        os.makedirs(ruta, exist_ok=True)
+        
+        # Exportar
+        prod = productividad.Productividad()
+        exito = prod.exportar_a_excel(resultados, ruta_destino)
+        
+        if exito:
+            return {
+                "status": "success",
+                "message": "Productividad exportada exitosamente",
+                "ruta_archivo": ruta_destino,
+                "nombre_archivo": nombre_excel
+            }
+        else:
+            raise HTTPException(
+                status_code=500,
+                detail="Error al exportar los resultados a Excel"
+            )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al exportar: {str(e)}"
+        )
+
+
+# ==================== ENDPOINTS DE DATOS AUXILIARES ====================
+
+@app.get("/api/grupos")
+async def obtener_lista_grupos():
+    """
+    Obtiene la lista completa de grupos de investigación
+    Útil para poblar dropdowns en el frontend
+    """
+    try:
+        prod = productividad.Productividad()
+        grupos = prod.consultar_grupos()
+        
+        return {
+            "status": "success",
+            "total": len(grupos),
+            "data": grupos
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener la lista de grupos: {str(e)}"
+        )
+
+
+@app.get("/api/proyectos")
+async def obtener_lista_proyectos():
+    """
+    Obtiene la lista completa de proyectos curriculares
+    Útil para poblar dropdowns en el frontend
+    """
+    try:
+        prod = productividad.Productividad()
+        proyectos = prod.consultar_proyectos()
+        
+        return {
+            "status": "success",
+            "total": len(proyectos),
+            "data": proyectos
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener la lista de proyectos: {str(e)}"
+        )
+
+
+@app.get("/api/tipos-producto")
+async def obtener_tipos_producto():
+    """
+    Obtiene la lista de tipos de producto disponibles
+    Útil para poblar dropdowns en el frontend
+    """
+    try:
+        prod = productividad.Productividad()
+        tablas = prod.obtener_tablas_productos()
+        
+        tipos = [
+            {
+                "valor": tabla['nombre_tabla'],
+                "label": tabla['nombre_producto']
+            }
+            for tabla in tablas
+        ]
+        
+        return {
+            "status": "success",
+            "data": tipos
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener tipos de producto: {str(e)}"
+        )
+
+
+@app.get("/api/clasificaciones")
+async def obtener_clasificaciones():
+    """
+    Obtiene la lista de clasificaciones posibles para artículos
+    """
+    clasificaciones = ["A1", "A2", "B", "C", "RINI", "RNNI"]
+    
+    return {
+        "status": "success",
+        "data": clasificaciones
+    }
+
+
+# ==================== EJECUCIÓN DE LA API ====================
+
+if __name__ == "__main__":
+    import uvicorn
+    
+    print("=" * 60)
+    print("🚀 Iniciando API del Proyecto de Investigación")
+    print("=" * 60)
+    print(f"📚 Documentación Swagger UI: http://localhost:8000/docs")
+    print(f"📖 Documentación ReDoc: http://localhost:8000/redoc")
+    print(f"🏥 Health check: http://localhost:8000/health")
+    print("=" * 60)
+    print("\nPresiona Ctrl+C para detener el servidor\n")
+    
+    uvicorn.run(
+        app,
+        host="0.0.0.0",  # Escucha en todas las interfaces de red
+        port=8000,
+        # reload=True  # Modo desarrollo: recarga automática al detectar cambios
+    )
