@@ -87,3 +87,30 @@ export async function exportarCuadroMaestroExcel(request: ExportarRequest): Prom
     throw error;
   }
 }
+
+export interface Grupo {
+  id_grupo: number;
+  nombre_grupo: string;
+  cod_minciencias: string;
+  sigla: string;
+  director: string;
+  clasificacion: string;
+  proyecto: string;
+}
+
+// Obtener lista de grupos para la vista "Por Grupo"
+export async function obtenerGrupos(): Promise<ApiResponse<Grupo[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/grupos`);
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo grupos:', error);
+    throw error;
+  }
+}
