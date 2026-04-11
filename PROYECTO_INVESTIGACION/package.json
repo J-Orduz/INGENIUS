@@ -1,0 +1,9 @@
+{
+  "name": "proyecto-investigacion",
+  "version": "1.0.0",
+  "description": "Sistema de gestión de investigación",
+  "scripts": {
+    "start": "node start_all.js"
+  },
+  "devDependencies": {}
+}
