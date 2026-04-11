@@ -1,13 +1,16 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
 
+let mainWindow = null;
+
 const createWindow = () => {
-  const win = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      preload: path.join(__dirname, 'preload.cjs') // <-- IMPORTANTE: cargar el preload
     },
   });
 
@@ -15,13 +18,20 @@ const createWindow = () => {
   const isDev = process.env.NODE_ENV === 'development';
   
   if (isDev) {
-    // En desarrollo, carga el servidor de Vite
-    win.loadURL('http://localhost:5173');
+    mainWindow.loadURL('http://localhost:5173');
   } else {
-    // En producción, carga el archivo HTML compilado
-    win.loadFile(path.join(__dirname, '../dist/index.html'));
+    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   }
 };
+
+// Manejador para el diálogo de selección de carpeta
+ipcMain.handle('dialog:select-folder', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openDirectory'],
+    title: 'Seleccionar carpeta de destino'
+  });
+  return result;
+});
 
 app.whenReady().then(() => {
   createWindow();
