@@ -42,6 +42,8 @@ async def root():
             "productividad": "/api/productividad/consultar",
             "cuadro_maestro": "/api/cuadro-maestro",
             "cuadro_maestro_grupo": "/api/cuadro-maestro/grupo/{id_grupo}",
+            "cuadro_maestro_proyecto": "/api/cuadro-maestro/proyecto",
+            "exportar_cuadro_maestro_proyecto": "/api/cuadro-maestro/proyecto/exportar",
             "clasificador_issn": "/api/clasificador-issn/{issn}",
             "grupos": "/api/grupos",
             "proyectos": "/api/proyectos"
@@ -190,6 +192,97 @@ async def clasificar_articulo(
 
 
 # ==================== ENDPOINTS DEL CUADRO MAESTRO ====================
+
+@app.post("/api/cuadro-maestro/proyecto")
+async def obtener_cuadro_maestro_por_proyecto(
+    id_proyecto: int = Body(..., embed=True, description="ID del proyecto curricular")
+):
+    """
+    Obtiene el cuadro maestro para un proyecto curricular específico con todos sus grupos
+    
+    - **id_proyecto**: ID del proyecto curricular
+    
+    Retorna:
+    - id_proyecto
+    - nombre_proyecto
+    - total_grupos
+    - grupos: lista de grupos con sus indicadores
+    - totales: sumatorias del proyecto
+    """
+    try:
+        from modules import cuadro_maestro as cm_mod
+        datos = cm_mod.obtener_cuadro_maestro_por_proyecto(id_proyecto)
+        
+        if not datos:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No se encontró el proyecto con ID: {id_proyecto}"
+            )
+        
+        return {
+            "status": "success",
+            "data": datos
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener el cuadro maestro del proyecto: {str(e)}"
+        )
+
+@app.post("/api/cuadro-maestro/proyecto/exportar")
+async def exportar_cuadro_maestro_proyecto_excel(
+    id_proyecto: int = Body(..., description="ID del proyecto curricular"),
+    ruta: str = Body(..., description="Ruta de la carpeta donde se guardará"),
+    nombre_excel: str = Body(..., description="Nombre del archivo sin extensión")
+):
+    """
+    Exporta el cuadro maestro de un proyecto específico a un archivo Excel
+    Incluye todos los grupos del proyecto con sus indicadores
+    
+    - **id_proyecto**: ID del proyecto curricular
+    - **ruta**: Carpeta de destino
+    - **nombre_excel**: Nombre del archivo sin extensión
+    """
+    try:
+        from modules import cuadro_maestro as cm_mod
+        
+        # Limpiar y preparar el nombre del archivo
+        if not nombre_excel.endswith('.xlsx'):
+            nombre_excel += '.xlsx'
+        
+        # Construir la ruta completa
+        ruta_destino = os.path.join(ruta, nombre_excel)
+        
+        # Asegurar que el directorio existe
+        os.makedirs(ruta, exist_ok=True)
+        
+        # Exportar
+        exito = cm_mod.exportar_cuadro_maestro_proyecto_a_excel(id_proyecto, ruta_destino)
+        
+        if exito:
+            return {
+                "status": "success",
+                "message": "Cuadro maestro del proyecto exportado exitosamente",
+                "ruta_archivo": ruta_destino,
+                "nombre_archivo": nombre_excel
+            }
+        else:
+            raise HTTPException(
+                status_code=500,
+                detail="Error al exportar el cuadro maestro del proyecto a Excel"
+            )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al exportar: {str(e)}"
+        )
+    
 
 @app.get("/api/cuadro-maestro")
 async def obtener_cuadro_maestro():

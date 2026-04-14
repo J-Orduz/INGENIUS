@@ -27,6 +27,136 @@ class CuadroMaestro:
         if self.connection:
             self.connection.close()
     
+    def obtener_cuadro_maestro_por_proyecto(self, id_proyecto: int):
+        """
+        Obtiene el cuadro maestro para todos los grupos de un proyecto curricular específico
+        Retorna una lista de diccionarios con los datos de cada grupo del proyecto
+        """
+        try:
+            if not self.conectar_bd():
+                print("Error: No se pudo conectar a la base de datos")
+                return None
+            
+            # Primero obtener el nombre del proyecto
+            query_proyecto = """
+                SELECT nombre_proyecto
+                FROM PROYECTOS_CURRICULARES
+                WHERE id_proyecto = %s
+            """
+            self.cursor.execute(query_proyecto, (id_proyecto,))
+            proyecto_info = self.cursor.fetchone()
+            
+            if not proyecto_info:
+                print(f"No se encontró el proyecto con ID: {id_proyecto}")
+                return None
+            
+            # Consulta para obtener los datos de cada grupo del proyecto
+            query = """
+                SELECT 
+                    g.id_grupo,
+                    g.nombre_grupo,
+                    g.cod_minciencias,
+                    g.clasificacion,
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM ARTICULOS a 
+                        WHERE a.id_grupo = g.id_grupo 
+                        AND a.tipo_revista = 1
+                    ), 0) AS articulos_nacionales,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM ARTICULOS a 
+                        WHERE a.id_grupo = g.id_grupo 
+                        AND a.tipo_revista = 2
+                    ), 0) AS articulos_internacionales,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM LIBROS l 
+                        WHERE l.id_grupo = g.id_grupo
+                    ), 0) AS libros,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM CAPITULOS_LIBROS cl 
+                        WHERE cl.id_grupo = g.id_grupo 
+                    ), 0) AS capitulos,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM SOFTWARE s 
+                        WHERE s.id_grupo = g.id_grupo 
+                    ), 0) AS software
+                    
+                FROM GRUPOINVESTIGACION g
+                WHERE g.id_proyecto = %s
+                ORDER BY g.nombre_grupo
+            """
+            
+            self.cursor.execute(query, (id_proyecto,))
+            resultados = self.cursor.fetchall()
+            
+            if not resultados:
+                return {
+                    'id_proyecto': id_proyecto,
+                    'nombre_proyecto': proyecto_info['nombre_proyecto'],
+                    'total_grupos': 0,
+                    'grupos': []
+                }
+            
+            # Procesar los resultados para cada grupo
+            grupos = []
+            totales = {
+                'articulos_nacionales': 0,
+                'articulos_internacionales': 0,
+                'libros_capitulos': 0,
+                'software': 0,
+                'total_productos': 0
+            }
+            
+            for row in resultados:
+                libros_capitulos = row['libros'] + row['capitulos']
+                total_productos = (row['articulos_nacionales'] + 
+                                row['articulos_internacionales'] + 
+                                libros_capitulos + 
+                                row['software'])
+                
+                grupo_data = {
+                    'id_grupo': row['id_grupo'],
+                    'nombre_grupo': row['nombre_grupo'],
+                    'cod_minciencias': row['cod_minciencias'] or '',
+                    'clasificacion': row['clasificacion'],
+                    'num_proyectos_recursos_internos': 0,  # Pendiente
+                    'articulos_nacionales': row['articulos_nacionales'],
+                    'articulos_internacionales': row['articulos_internacionales'],
+                    'libros_capitulos': libros_capitulos,
+                    'software': row['software'],
+                    'total_productos': total_productos
+                }
+                grupos.append(grupo_data)
+                
+                # Acumular totales
+                totales['articulos_nacionales'] += row['articulos_nacionales']
+                totales['articulos_internacionales'] += row['articulos_internacionales']
+                totales['libros_capitulos'] += libros_capitulos
+                totales['software'] += row['software']
+                totales['total_productos'] += total_productos
+            
+            return {
+                'id_proyecto': id_proyecto,
+                'nombre_proyecto': proyecto_info['nombre_proyecto'],
+                'total_grupos': len(grupos),
+                'grupos': grupos,
+                'totales': totales
+            }
+            
+        except Exception as e:
+            print(f"Error obteniendo cuadro maestro por proyecto {id_proyecto}: {e}")
+            return None
+        finally:
+            self.cerrar_conexion()
+
     def obtener_cuadro_maestro(self):
         """
         Obtiene los datos del cuadro maestro para todos los grupos
@@ -215,6 +345,64 @@ class CuadroMaestro:
             return df
         return pd.DataFrame()
     
+
+    def exportar_cuadro_maestro_proyecto_a_excel(self, id_proyecto: int, ruta_destino: str):
+        """
+        Exporta el cuadro maestro de un proyecto específico a un archivo Excel
+        Incluye todos los grupos del proyecto con sus indicadores
+        """
+        try:
+            datos = self.obtener_cuadro_maestro_por_proyecto(id_proyecto)
+            
+            if not datos or datos['total_grupos'] == 0:
+                print(f"No hay datos para exportar del proyecto {id_proyecto}")
+                return False
+            
+            # Crear DataFrame con los datos de los grupos
+            df_grupos = pd.DataFrame(datos['grupos'])
+
+            # ELIMINAR la columna 'id_grupo' si existe
+            if 'id_grupo' in df_grupos.columns:
+                df_grupos = df_grupos.drop(columns=['id_grupo'])
+            
+            # Renombrar columnas para mejor presentación
+            df_grupos = df_grupos.rename(columns={
+                'nombre_grupo': 'NOMBRE DEL GRUPO DE INVESTIGACIÓN',
+                'cod_minciencias': 'CÓDIGO DEL GRUPO (MINCIENCIAS)',
+                'clasificacion': 'CLASIFICACIÓN EN MINCIENCIAS',
+                'num_proyectos_recursos_internos': 'NÚMERO DE PROYECTOS CON RECURSOS INTERNOS',
+                'articulos_nacionales': 'NÚMERO DE ARTICULOS EN REVISTAS INDEXADAS NACIONALES',
+                'articulos_internacionales': 'NÚMERO DE ARTICULOS EN REVISTAS INDEXADAS INTERNACIONALES',
+                'libros_capitulos': 'NÚMERO DE LIBROS O CAPITULOS DE LIBROS DE INVESTIGACION',
+                'software': 'NÚMERO DE PATENTES, DISEÑOS INDUSTRIALES O REGISTROS DE SOFTWARE',
+                'total_productos': 'NÚMERO DE PRODUCTOS DE INVESTIGACIÓN TOTALES'
+            })
+            
+            # Exportar a Excel con múltiples hojas
+            with pd.ExcelWriter(ruta_destino, engine='openpyxl') as writer:
+                # Hoja de resumen del proyecto
+                df_resumen = pd.DataFrame([{
+                    'PROYECTO': datos['nombre_proyecto'],
+                    'TOTAL GRUPOS': datos['total_grupos'],
+                    'TOTAL ARTÍCULOS NACIONALES': datos['totales']['articulos_nacionales'],
+                    'TOTAL ARTÍCULOS INTERNACIONALES': datos['totales']['articulos_internacionales'],
+                    'TOTAL LIBROS Y CAPÍTULOS': datos['totales']['libros_capitulos'],
+                    'TOTAL SOFTWARE Y PATENTES': datos['totales']['software'],
+                    'TOTAL PRODUCTOS': datos['totales']['total_productos']
+                }])
+                df_resumen.to_excel(writer, sheet_name='Resumen', index=False)
+                
+                # Hoja de grupos
+                df_grupos.to_excel(writer, sheet_name='Grupos', index=False)
+                
+            
+            print(f"Cuadro maestro del proyecto exportado exitosamente a: {ruta_destino}")
+            return True
+            
+        except Exception as e:
+            print(f"Error exportando cuadro maestro del proyecto a Excel: {e}")
+            return False
+    
     def exportar_a_excel(self, ruta_destino):
         """
         Exporta el cuadro maestro a un archivo Excel
@@ -233,7 +421,17 @@ class CuadroMaestro:
             return False
 
 
-# Función principal para ser llamada desde la interfaz o desde pruebas
+# Función principal para ser llamada desde la interfaz
+def obtener_cuadro_maestro_por_proyecto(id_proyecto: int):
+    """Función global para obtener el cuadro maestro de un proyecto con todos sus grupos"""
+    cm = CuadroMaestro()
+    return cm.obtener_cuadro_maestro_por_proyecto(id_proyecto)
+
+def exportar_cuadro_maestro_proyecto_a_excel(id_proyecto: int, ruta_destino: str):
+    """Función global para exportar el cuadro maestro de un proyecto a Excel"""
+    cm = CuadroMaestro()
+    return cm.exportar_cuadro_maestro_proyecto_a_excel(id_proyecto, ruta_destino)
+
 def obtener_cuadro_maestro():
     """
     Función de alto nivel para obtener el cuadro maestro
