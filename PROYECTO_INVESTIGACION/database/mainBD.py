@@ -1,4 +1,3 @@
-# mainBD.py
 import os
 import sys
 from database import (
@@ -12,12 +11,15 @@ from database import (
     guardar_trabajo_dirigido
 )
 
-def procesar_excel_completo(ruta_archivo_excel, url_index):
+def procesar_excel_completo(ruta_archivo_excel, url_index, info_adicional_grupo=None):
     """Función principal que orquesta el guardado de todos los datos"""
     print(f"\n=== Procesando todos los datos del grupo ===")
+
+    if info_adicional_grupo is None:
+        info_adicional_grupo = {}
     
     # Primero el grupo (necesario para obtener el ID que usarán los demás)
-    guardar_grupo.procesar(ruta_archivo_excel, url_index)
+    guardar_grupo.procesar(ruta_archivo_excel, url_index, info_adicional_grupo)
     
     # Luego todos los productos
     guardar_articulo.procesar(ruta_archivo_excel, url_index)
