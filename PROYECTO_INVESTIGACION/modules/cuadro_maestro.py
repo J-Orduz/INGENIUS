@@ -420,6 +420,46 @@ class CuadroMaestro:
             print(f"Error exportando a Excel: {e}")
             return False
 
+    def obtener_proyectos_con_total_grupos(self):
+        """
+        Obtiene todos los proyectos curriculares con el total de grupos asociados a cada uno
+        Retorna una lista de diccionarios con id_proyecto, nombre_proyecto y total_grupos
+        """
+        try:
+            if not self.conectar_bd():
+                print("Error: No se pudo conectar a la base de datos")
+                return []
+            
+            query = """
+                SELECT 
+                    p.id_proyecto,
+                    p.nombre_proyecto,
+                    COUNT(g.id_grupo) AS total_grupos
+                FROM PROYECTOS_CURRICULARES p
+                LEFT JOIN GRUPOINVESTIGACION g ON g.id_proyecto = p.id_proyecto
+                GROUP BY p.id_proyecto, p.nombre_proyecto
+                ORDER BY p.nombre_proyecto
+            """
+            
+            self.cursor.execute(query)
+            resultados = self.cursor.fetchall()
+            
+            proyectos = []
+            for row in resultados:
+                proyectos.append({
+                    'id_proyecto': row['id_proyecto'],
+                    'nombre_proyecto': row['nombre_proyecto'],
+                    'total_grupos': row['total_grupos']
+                })
+            
+            return proyectos
+            
+        except Exception as e:
+            print(f"Error obteniendo proyectos con total de grupos: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
 
 # Función principal para ser llamada desde la interfaz
 def obtener_cuadro_maestro_por_proyecto(id_proyecto: int):
@@ -455,3 +495,8 @@ def exportar_cuadro_maestro(ruta_destino):
     """
     cm = CuadroMaestro()
     return cm.exportar_a_excel(ruta_destino)
+
+def obtener_proyectos_con_total_grupos():
+    """Función global para obtener proyectos con su total de grupos"""
+    cm = CuadroMaestro()
+    return cm.obtener_proyectos_con_total_grupos()

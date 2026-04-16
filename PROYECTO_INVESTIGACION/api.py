@@ -387,6 +387,40 @@ async def exportar_cuadro_maestro_excel(
             
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al exportar: {str(e)}")
+    
+    
+@app.get("/api/proyectos-con-grupos")
+async def obtener_proyectos_con_grupos():
+    """
+    Obtiene la lista de proyectos curriculares con el total de grupos asociados a cada uno
+    
+    Retorna para cada proyecto:
+    - id_proyecto
+    - nombre_proyecto
+    - total_grupos
+    """
+    try:
+        from modules import cuadro_maestro as cm_mod
+        proyectos = cm_mod.obtener_proyectos_con_total_grupos()
+        
+        if not proyectos:
+            return {
+                "status": "success",
+                "data": [],
+                "message": "No se encontraron proyectos"
+            }
+        
+        return {
+            "status": "success",
+            "total": len(proyectos),
+            "data": proyectos
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener proyectos con grupos: {str(e)}"
+        )
 
 
 # ==================== ENDPOINTS DE PRODUCTIVIDAD ====================
