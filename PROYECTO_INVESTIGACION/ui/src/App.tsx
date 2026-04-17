@@ -7,6 +7,7 @@ import CuadroMaestroPrincipal from './pages/CuadroMaestro';
 import CuadroMaestroProyecto from './pages/CuadroMaestroProyecto';
 import Clasificador from './pages/Clasificador';
 import Actualiza from './pages/Actualiza';
+import GruposInvestigacion from './pages/GruposInvestigacion';
 import './styles/variables.css';
 
 function App() {
@@ -34,6 +35,8 @@ function App() {
         return <Clasificador onNavigate={handleNavigate} />;
       case 'actualiza':
         return <Actualiza onNavigate={handleNavigate} />;
+      case 'grupos-investigacion':
+        return <GruposInvestigacion onNavigate={handleNavigate} />;
       default:
         return <Home onNavigate={handleNavigate} />;
     }

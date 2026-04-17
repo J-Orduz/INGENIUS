@@ -1,30 +1,36 @@
 import React from 'react';
-import ModuleCard from '../components/ModuleCard';
+import LinkCard from '../components/LinkCard';
 import '../styles/Home.css';
 
 interface HomeProps {
   onNavigate: (page: string) => void;
 }
 
-const Home: React.FC<HomeProps> = ({ onNavigate }) => {
-  const modules = [
+const Home: React.FC<HomeProps> = () => {
+  const links = [
     {
-      id: 'clasificador',
-      title: 'CLASIFICADOR',
-      description: 'Clasificación avanzada de revistas científicas por ISSN. Consulta la categorización de publicaciones nacionales e internacionales según Minciencias.',
-      icon: '📚'
+      id: 'unidad',
+      title: 'Unidad de Investigación',
+      description: 'Sitio web oficial de la Unidad de Investigación de la Facultad de Ingeniería. Conoce nuestros proyectos, investigadores y líneas de trabajo.',
+      url: 'https://pi.udistrital.edu.co/Unidad-Ingenieria/',
+      icon: '🏛️',
+      buttonText: 'Visitar sitio web →'
     },
     {
-      id: 'cuadro-maestro',
-      title: 'CUADRO MAESTRO',
-      description: 'Gestión centralizada de proyectos y datos maestros. Visualiza indicadores clave de producción científica por grupo de investigación.',
-      icon: '📊'
+      id: 'sigud',
+      title: 'SIGUD',
+      description: 'Sistema de Información para la Gestión Universitaria Distrital. Accede a documentos, trámites y servicios administrativos.',
+      url: 'https://udistrital.darumasoftware.com/app.php/staff/document/viewPublic?index=938',
+      icon: '📋',
+      buttonText: 'Ingresar a SIGUD →'
     },
     {
-      id: 'productividad',
-      title: 'PRODUCTIVIDAD',
-      description: 'Análisis y reportes de indicadores de productividad académica. Filtra y exporta resultados por año, grupo y tipo de producto.',
-      icon: '📈'
+      id: 'siciud',
+      title: 'SICIUD',
+      description: 'Sistema de Investigación Científica de la Universidad Distrital. Consulta convocatorias, grupos de investigación y producción científica.',
+      url: 'https://siciud.udistrital.edu.co/',
+      icon: '🔬',
+      buttonText: 'Ingresar a SICIUD →'
     }
   ];
 
@@ -34,25 +40,26 @@ const Home: React.FC<HomeProps> = ({ onNavigate }) => {
         {/* Banner de bienvenida */}
         <div className="welcome-banner">
           <h1>
-            Módulos de Investigación de la Unidad
+            Unidad de Investigación
           </h1>
           <p className="welcome-subtitle">
-            Bienvenido al Módulo de Investigación de la Unidad de Investigación de la Facultad de Ingeniería
+            Bienvenido a la plataforma de gestión de la Unidad de Investigación de la Facultad de Ingeniería
           </p>
           <p className="welcome-text">
-            Seleccione un módulo para comenzar.
+            Acceda a los sistemas y recursos disponibles
           </p>
         </div>
 
-        {/* Grid de módulos */}
+        {/* Grid de enlaces */}
         <div className="modules-grid">
-          {modules.map(module => (
-            <ModuleCard
-              key={module.id}
-              title={module.title}
-              description={module.description}
-              icon={module.icon}
-              onClick={() => onNavigate(module.id)}
+          {links.map(link => (
+            <LinkCard
+              key={link.id}
+              title={link.title}
+              description={link.description}
+              url={link.url}
+              icon={link.icon}
+              buttonText={link.buttonText}
             />
           ))}
         </div>

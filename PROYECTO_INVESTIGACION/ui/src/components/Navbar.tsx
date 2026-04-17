@@ -11,6 +11,7 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange }) => {
     { id: 'productividad', label: 'Productividad' },
     { id: 'cuadro-maestro', label: 'Cuadro Maestro' },
     { id: 'clasificador', label: 'Clasificador' },
+    { id: 'grupos-investigacion', label: 'Grupos Investigación' },
     { id: 'actualiza', label: 'Actualizar' }
   ];
 

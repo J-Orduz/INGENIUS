@@ -646,6 +646,153 @@ async def obtener_clasificaciones():
         "data": clasificaciones
     }
 
+@app.get("/api/grupos/todos")
+async def obtener_todos_los_grupos():
+    """
+    Obtiene toda la información de todos los grupos de investigación
+    
+    Retorna para cada grupo:
+    - id_grupo
+    - id_proyecto
+    - proyecto_curricular
+    - cod_minciencias
+    - nombre_grupo
+    - sigla
+    - director
+    - clasificacion
+    - lineas_investigacion
+    - num_proyectos_recursos_internos
+    - correo
+    - areas_conocimiento
+    - link_gruplac
+    - link_pagina_web
+    - estado
+    """
+    try:
+        from modules import grupos as grupos_mod
+        datos = grupos_mod.obtener_todos_los_grupos()
+        
+        if not datos:
+            return {
+                "status": "success",
+                "data": [],
+                "message": "No se encontraron grupos de investigación"
+            }
+        
+        return {
+            "status": "success",
+            "total": len(datos),
+            "data": datos
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener los grupos: {str(e)}"
+        )
+
+
+@app.post("/api/grupos/id")
+async def obtener_grupo_por_id(
+    id_grupo: int = Body(..., embed=True, description="ID del grupo de investigación")
+):
+    """
+    Obtiene toda la información de un grupo específico por su ID
+    """
+    try:
+        from modules import grupos as grupos_mod
+        datos = grupos_mod.obtener_grupo_por_id(id_grupo)
+        
+        if not datos:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No se encontró el grupo con ID: {id_grupo}"
+            )
+        
+        return {
+            "status": "success",
+            "data": datos
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener el grupo: {str(e)}"
+        )
+
+
+@app.post("/api/grupos/proyecto")
+async def obtener_grupos_por_proyecto(
+    id_proyecto: int = Body(..., embed=True, description="ID del proyecto curricular")
+):
+    """
+    Obtiene todos los grupos que pertenecen a un proyecto curricular específico
+    """
+    try:
+        from modules import grupos as grupos_mod
+        datos = grupos_mod.obtener_grupos_por_proyecto(id_proyecto)
+        
+        if not datos:
+            return {
+                "status": "success",
+                "data": [],
+                "message": f"No se encontraron grupos para el proyecto con ID: {id_proyecto}"
+            }
+        
+        return {
+            "status": "success",
+            "total": len(datos),
+            "data": datos
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener grupos por proyecto: {str(e)}"
+        )
+
+@app.post("/api/grupos/productos")
+async def obtener_productos_por_grupo(
+    id_grupo: int = Body(..., embed=True, description="ID del grupo de investigación")
+):
+    """
+    Obtiene la cantidad de cada tipo de producto para un grupo específico
+    
+    Retorna:
+    - articulos_nacionales
+    - articulos_internacionales
+    - eventos_cientificos
+    - capitulos_libros
+    - libros
+    - prototipos
+    - software
+    - trabajos_dirigidos
+    - total_productos
+    """
+    try:
+        from modules import grupos as grupos_mod
+        datos = grupos_mod.obtener_productos_por_grupo(id_grupo)
+        
+        if not datos:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No se encontraron productos para el grupo con ID: {id_grupo}"
+            )
+        
+        return {
+            "status": "success",
+            "data": datos
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener productos del grupo: {str(e)}"
+        )
 
 # ==================== EJECUCIÓN DE LA API ====================
 

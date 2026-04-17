@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 
 let mainWindow = null;
@@ -10,7 +10,7 @@ const createWindow = () => {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      preload: path.join(__dirname, 'preload.cjs') // <-- IMPORTANTE: cargar el preload
+      preload: path.join(__dirname, 'preload.cjs')
     },
   });
 
@@ -22,6 +22,28 @@ const createWindow = () => {
   } else {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   }
+
+  // Prevenir que los enlaces externos se abran dentro de Electron
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    // Abrir enlaces externos en el navegador predeterminado
+    shell.openExternal(url);
+    // Retornar { action: 'deny' } para evitar que Electron abra la ventana
+    return { action: 'deny' };
+  });
+
+  // También manejar clics en enlaces que no usan target="_blank"
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    // Permitir navegación dentro de la misma aplicación solo para rutas locales
+    if (url.startsWith('http://localhost:5173') || 
+        url.startsWith('file://') ||
+        url.includes('localhost')) {
+      return;
+    }
+    
+    // Para cualquier otro enlace (externo), abrir en navegador
+    event.preventDefault();
+    shell.openExternal(url);
+  });
 };
 
 // Manejador para el diálogo de selección de carpeta

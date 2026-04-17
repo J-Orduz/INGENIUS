@@ -223,3 +223,119 @@ export async function obtenerProyectosConGrupos(): Promise<ApiResponse<ProyectoC
     throw error;
   }
 }
+
+export interface GrupoCompleto {
+  id_grupo: number;
+  id_proyecto: number;
+  proyecto_curricular: string;
+  cod_minciencias: string;
+  nombre_grupo: string;
+  sigla: string;
+  director: string;
+  clasificacion: string;
+  lineas_investigacion: string;
+  num_proyectos_recursos_internos: number;
+  correo: string;
+  areas_conocimiento: string;
+  link_gruplac: string;
+  link_pagina_web: string;
+  estado: number;
+}
+
+export interface ProductosGrupo {
+  articulos_nacionales: number;
+  articulos_internacionales: number;
+  eventos_cientificos: number;
+  capitulos_libros: number;
+  libros: number;
+  prototipos: number;
+  software: number;
+  trabajos_dirigidos: number;
+  total_productos: number;
+}
+
+// Obtener todos los grupos con información completa
+export async function obtenerTodosLosGrupos(): Promise<ApiResponse<GrupoCompleto[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/grupos/todos`);
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo todos los grupos:', error);
+    throw error;
+  }
+}
+
+// Obtener productos de un grupo específico (para las cards laterales)
+export async function obtenerProductosPorGrupo(idGrupo: number): Promise<ApiResponse<ProductosGrupo>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/cuadro-maestro/grupo/${idGrupo}`);
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    
+    // Transformar la respuesta al formato esperado
+    if (data.status === 'success' && data.data) {
+      const productos: ProductosGrupo = {
+        articulos_nacionales: data.data.articulos_nacionales,
+        articulos_internacionales: data.data.articulos_internacionales,
+        eventos_cientificos: 0, // Pendiente
+        capitulos_libros: data.data.libros_capitulos || 0,
+        libros: 0, // Pendiente
+        prototipos: 0, // Pendiente
+        software: data.data.software,
+        trabajos_dirigidos: 0, // Pendiente
+        total_productos: data.data.total_productos
+      };
+      return { status: 'success', data: productos };
+    }
+    
+    return { status: 'error', data: null as any };
+  } catch (error) {
+    console.error('Error obteniendo productos del grupo:', error);
+    throw error;
+  }
+}
+
+export interface ProductosGrupoDetallado {
+  articulos_nacionales: number;
+  articulos_internacionales: number;
+  eventos_cientificos: number;
+  capitulos_libros: number;
+  libros: number;
+  prototipos: number;
+  software: number;
+  trabajos_dirigidos: number;
+  total_productos: number;
+}
+
+// Obtener productos detallados de un grupo específico
+export async function obtenerProductosPorGrupoDetallado(idGrupo: number): Promise<ApiResponse<ProductosGrupoDetallado>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/grupos/productos`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ id_grupo: idGrupo }),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo productos del grupo:', error);
+    throw error;
+  }
+}
