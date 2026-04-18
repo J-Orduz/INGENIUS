@@ -43,6 +43,8 @@ async def root():
             "cuadro_maestro": "/api/cuadro-maestro",
             "cuadro_maestro_grupo": "/api/cuadro-maestro/grupo/{id_grupo}",
             "cuadro_maestro_proyecto": "/api/cuadro-maestro/proyecto",
+            "cuadro_maestro_proyecto_con_fechas": "/api/cuadro-maestro/proyecto/fechas (POST)",
+            "exportar_cuadro_maestro_proyecto_con_fechas": "/api/cuadro-maestro/proyecto/fechas/exportar",
             "exportar_cuadro_maestro_proyecto": "/api/cuadro-maestro/proyecto/exportar",
             "clasificador_issn": "/api/clasificador-issn/{issn}",
             "grupos": "/api/grupos",
@@ -661,7 +663,7 @@ async def obtener_todos_los_grupos():
     - director
     - clasificacion
     - lineas_investigacion
-    - num_proyectos_recursos_internos
+    - num_proyectos_recursos_especie
     - correo
     - areas_conocimiento
     - link_gruplac
@@ -792,6 +794,103 @@ async def obtener_productos_por_grupo(
         raise HTTPException(
             status_code=500,
             detail=f"Error al obtener productos del grupo: {str(e)}"
+        )
+
+@app.post("/api/cuadro-maestro/proyecto/fechas")
+async def obtener_cuadro_maestro_por_proyecto_con_fechas(
+    id_proyecto: int = Body(..., embed=True, description="ID del proyecto curricular"),
+    anio_inicio: Optional[int] = Body(None, description="Año de inicio del rango"),
+    anio_fin: Optional[int] = Body(None, description="Año de fin del rango")
+):
+    """
+    Obtiene el cuadro maestro para un proyecto curricular específico con todos sus grupos
+    Permite filtrar por rango de años
+    """
+    try:
+        from modules import cuadro_maestro as cm_mod
+        datos = cm_mod.obtener_cuadro_maestro_por_proyecto_con_fechas(id_proyecto, anio_inicio, anio_fin)
+        
+        if not datos:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No se encontró el proyecto con ID: {id_proyecto}"
+            )
+        
+        return {
+            "status": "success",
+            "data": datos
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error en endpoint: {e}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener el cuadro maestro del proyecto con fechas: {str(e)}"
+        )
+
+@app.post("/api/cuadro-maestro/proyecto/fechas/exportar")
+async def exportar_cuadro_maestro_proyecto_con_fechas_excel(
+    id_proyecto: int = Body(..., description="ID del proyecto curricular"),
+    ruta: str = Body(..., description="Ruta de la carpeta donde se guardará"),
+    nombre_excel: str = Body(..., description="Nombre del archivo sin extensión"),
+    anio_inicio: Optional[int] = Body(None, description="Año de inicio del rango"),
+    anio_fin: Optional[int] = Body(None, description="Año de fin del rango")
+):
+    """
+    Exporta el cuadro maestro de un proyecto específico a un archivo Excel
+    Permite filtrar por rango de años
+    
+    - **id_proyecto**: ID del proyecto curricular
+    - **ruta**: Carpeta de destino
+    - **nombre_excel**: Nombre del archivo sin extensión
+    - **anio_inicio**: Año de inicio (opcional)
+    - **anio_fin**: Año de fin (opcional)
+    """
+    try:
+        from modules import cuadro_maestro as cm_mod
+        
+        # Limpiar y preparar el nombre del archivo
+        if not nombre_excel.endswith('.xlsx'):
+            nombre_excel += '.xlsx'
+        
+        # Construir la ruta completa
+        ruta_destino = os.path.join(ruta, nombre_excel)
+        
+        # Asegurar que el directorio existe
+        os.makedirs(ruta, exist_ok=True)
+        
+        # Exportar con filtros de fecha
+        exito = cm_mod.exportar_cuadro_maestro_proyecto_con_fechas_a_excel(
+            id_proyecto, ruta_destino, anio_inicio, anio_fin
+        )
+        
+        if exito:
+            return {
+                "status": "success",
+                "message": "Cuadro maestro del proyecto exportado exitosamente",
+                "ruta_archivo": ruta_destino,
+                "nombre_archivo": nombre_excel,
+                "filtros": {
+                    "anio_inicio": anio_inicio,
+                    "anio_fin": anio_fin
+                }
+            }
+        else:
+            raise HTTPException(
+                status_code=500,
+                detail="Error al exportar el cuadro maestro del proyecto a Excel"
+            )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al exportar: {str(e)}"
         )
 
 # ==================== EJECUCIÓN DE LA API ====================

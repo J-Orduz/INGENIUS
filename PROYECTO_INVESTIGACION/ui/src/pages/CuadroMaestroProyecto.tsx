@@ -214,7 +214,7 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
                 <th>NOMBRE DEL GRUPO DE INVESTIGACIÓN</th>
                 <th>CÓDIGO DEL GRUPO (MINCIENCIAS)</th>
                 <th>CLASIFICACIÓN EN MINCIENCIAS</th>
-                <th>NÚMERO DE PROYECTOS CON RECURSOS INTERNOS</th>
+                <th>NÚMERO DE PROYECTOS CON RECURSOS EN ESPECIE</th>
                 <th>NÚMERO DE ARTICULOS EN REVISTAS INDEXADAS NACIONALES</th>
                 <th>NÚMERO DE ARTICULOS EN REVISTAS INDEXADAS INTERNACIONALES</th>
                 <th>NÚMERO DE LIBROS O CAPITULOS DE LIBROS DE INVESTIGACION</th>
@@ -228,7 +228,7 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
                   <td className="group-name">{grupo.nombre_grupo}</td>
                   <td>{grupo.cod_minciencias}</td>
                   <td><span className={`clasificacion-badge ${getClasificacionClass(grupo.clasificacion)}`}>{grupo.clasificacion}</span></td>
-                  <td className="number-cell">{formatNumber(grupo.num_proyectos_recursos_internos)}</td>
+                  <td className="number-cell">{formatNumber(grupo.num_proyectos_recursos_especie)}</td>
                   <td className="number-cell">{formatNumber(grupo.articulos_nacionales)}</td>
                   <td className="number-cell">{formatNumber(grupo.articulos_internacionales)}</td>
                   <td className="number-cell">{formatNumber(grupo.libros_capitulos)}</td>

@@ -4,7 +4,7 @@ export interface GrupoCuadroMaestro {
   nombre_grupo: string;
   cod_minciencias: string;
   clasificacion: string;
-  num_proyectos_recursos_internos: number;
+  num_proyectos_recursos_especie: number;
   articulos_nacionales: number;
   articulos_internacionales: number;
   libros_capitulos: number;
@@ -234,7 +234,7 @@ export interface GrupoCompleto {
   director: string;
   clasificacion: string;
   lineas_investigacion: string;
-  num_proyectos_recursos_internos: number;
+  num_proyectos_recursos_especie: number;
   correo: string;
   areas_conocimiento: string;
   link_gruplac: string;
