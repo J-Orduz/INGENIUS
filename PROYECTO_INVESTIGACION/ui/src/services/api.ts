@@ -339,3 +339,85 @@ export async function obtenerProductosPorGrupoDetallado(idGrupo: number): Promis
     throw error;
   }
 }
+
+export interface CuadroMaestroFechasResponse {
+  id_proyecto: number;
+  nombre_proyecto: string;
+  total_grupos: number;
+  grupos: GrupoCuadroMaestro[];
+  totales: {
+    articulos_nacionales: number;
+    articulos_internacionales: number;
+    libros_capitulos: number;
+    software: number;
+    total_productos: number;
+  };
+  filtros: {
+    anio_inicio: number | null;
+    anio_fin: number | null;
+  };
+}
+
+// Obtener cuadro maestro por proyecto con filtro de fechas
+export async function obtenerCuadroMaestroPorProyectoConFechas(
+  id_proyecto: number,
+  anio_inicio?: number,
+  anio_fin?: number
+): Promise<ApiResponse<CuadroMaestroFechasResponse>> {
+  try {
+    const body: any = { id_proyecto };
+    if (anio_inicio !== undefined) body.anio_inicio = anio_inicio;
+    if (anio_fin !== undefined) body.anio_fin = anio_fin;
+    
+    const response = await fetch(`${API_BASE_URL}/api/cuadro-maestro/proyecto/fechas`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo cuadro maestro con fechas:', error);
+    throw error;
+  }
+}
+
+// Exportar cuadro maestro por proyecto con filtro de fechas
+export async function exportarCuadroMaestroProyectoConFechasExcel(
+  id_proyecto: number,
+  ruta: string,
+  nombre_excel: string,
+  anio_inicio?: number,
+  anio_fin?: number
+): Promise<any> {
+  try {
+    const body: any = { id_proyecto, ruta, nombre_excel };
+    if (anio_inicio !== undefined) body.anio_inicio = anio_inicio;
+    if (anio_fin !== undefined) body.anio_fin = anio_fin;
+    
+    const response = await fetch(`${API_BASE_URL}/api/cuadro-maestro/proyecto/fechas/exportar`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error exportando cuadro maestro con fechas:', error);
+    throw error;
+  }
+}

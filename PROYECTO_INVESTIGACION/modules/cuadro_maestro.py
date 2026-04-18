@@ -713,8 +713,8 @@ class CuadroMaestro:
                     'ID Proyecto': id_proyecto,
                     'Nombre Proyecto': datos['nombre_proyecto'],
                     'Año Inicio': anio_inicio if anio_inicio else 'Sin límite',
-                    'Año Fin': anio_fin if anio_fin else 'Sin límite',
-                    'Fecha Exportación': pd.Timestamp.now().strftime('%Y-%m-%d %H:%M:%S')
+                    'Año Fin': anio_fin if anio_fin else pd.Timestamp.now().year,
+                    'Fecha Exportación': pd.Timestamp.now().strftime('%Y-%m-%d %H:%M')
                 }])
                 df_filtros.to_excel(writer, sheet_name='Información Exportación', index=False)
             

@@ -5,6 +5,7 @@ import Home from './pages/Home';
 import Productividad from './pages/Productividad';
 import CuadroMaestroPrincipal from './pages/CuadroMaestro';
 import CuadroMaestroProyecto from './pages/CuadroMaestroProyecto';
+import CuadroMaestroFechas from './pages/CuadroMaestroFechas';
 import Clasificador from './pages/Clasificador';
 import Actualiza from './pages/Actualiza';
 import GruposInvestigacion from './pages/GruposInvestigacion';
@@ -13,12 +14,28 @@ import './styles/variables.css';
 function App() {
   const [currentPage, setCurrentPage] = useState('home');
   const [selectedProyectoId, setSelectedProyectoId] = useState<number | undefined>();
+  const [selectedAnioInicio, setSelectedAnioInicio] = useState<number | undefined>();
+  const [selectedAnioFin, setSelectedAnioFin] = useState<number | undefined>();
 
-  const handleNavigate = (page: string, id?: number) => {
+ const handleNavigate = (page: string, id?: number, anioInicio?: number, anioFin?: number) => {
     setCurrentPage(page);
-    if (id) {
+    
+    // Actualizar ID del proyecto
+    if (id !== undefined) {
       setSelectedProyectoId(id);
     }
+    
+    // Actualizar años (permitir undefined explícitamente)
+    setSelectedAnioInicio(anioInicio);
+    setSelectedAnioFin(anioFin);
+  };
+
+  // Función específica para volver al proyecto (reinicia los filtros)
+  const volverAlProyecto = (idProyecto: number) => {
+    setCurrentPage('cuadro-maestro-proyecto');
+    setSelectedProyectoId(idProyecto);
+    setSelectedAnioInicio(undefined);
+    setSelectedAnioFin(undefined);
   };
 
   const renderPage = () => {
@@ -31,6 +48,15 @@ function App() {
         return <CuadroMaestroPrincipal onNavigate={handleNavigate} />;
       case 'cuadro-maestro-proyecto':
         return <CuadroMaestroProyecto onNavigate={handleNavigate} idProyecto={selectedProyectoId!} />;
+      case 'cuadro-maestro-fechas':
+        return (
+          <CuadroMaestroFechas 
+            onNavigate={handleNavigate} 
+            idProyecto={selectedProyectoId!} 
+            anioInicio={selectedAnioInicio!}
+            anioFin={selectedAnioFin}
+          />
+        );
       case 'clasificador':
         return <Clasificador onNavigate={handleNavigate} />;
       case 'actualiza':

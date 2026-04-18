@@ -4,10 +4,9 @@ import type { ProyectoConGrupos } from '../services/api';
 import '../styles/CuadroMaestro.css';
 
 interface CuadroMaestroProyectoProps {
-  onNavigate: (page: string) => void;
+  onNavigate: (page: string, idProyecto?: number, anioInicio?: number, anioFin?: number) => void;
   idProyecto: number;
 }
-
 const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigate, idProyecto }) => {
   const [data, setData] = useState<ProyectoConGrupos | null>(null);
   const [loading, setLoading] = useState(true);
@@ -16,6 +15,11 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [exportPath, setExportPath] = useState('');
   const [exportFileName, setExportFileName] = useState('');
+  
+  // Estados para el filtro de fechas
+  const [anioInicio, setAnioInicio] = useState<string>('');
+  const [anioFin, setAnioFin] = useState<string>('');
+  const [consultando, setConsultando] = useState(false);
 
   useEffect(() => {
     cargarCuadroMaestroProyecto();
@@ -42,6 +46,41 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleConsultarFechas = () => {
+    const inicio = parseInt(anioInicio);
+    
+    // Validar que el año de inicio es obligatorio
+    if (!anioInicio || isNaN(inicio)) {
+      alert('Por favor ingrese un año de inicio válido');
+      return;
+    }
+    
+    // Validar que el año de inicio sea razonable (entre 1950 y el año actual + 10)
+    const anioActual = new Date().getFullYear();
+    if (inicio < 1950 || inicio > anioActual + 10) {
+      alert(`Por favor ingrese un año de inicio válido (entre 1950 y ${anioActual + 10})`);
+      return;
+    }
+    
+    
+    let fin: number | undefined = undefined;
+    if (anioFin && !isNaN(parseInt(anioFin))) {
+      fin = parseInt(anioFin);
+      // Validar que el año de fin sea mayor o igual al de inicio
+      if(fin > anioActual + 10){
+        alert(`Por favor ingrese un año de fin válido y menor a ${anioActual + 10}`);
+        return;
+      }
+      if (fin < inicio) {
+        alert('El año de fin debe ser mayor o igual al año de inicio');
+        return;
+      }
+    }
+    
+    // Navegar a la página de resultados con fechas
+    onNavigate('cuadro-maestro-fechas', idProyecto, inicio, fin);
   };
 
   const seleccionarCarpeta = async () => {
@@ -164,6 +203,43 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
           <button onClick={() => setShowExportDialog(true)} className="btn-export">
             📊 Exportar a Excel
           </button>
+        </div>
+
+        {/* Filtro de fechas */}
+        <div className="filtro-fechas-card">
+          <h3>Filtrar por rango de años</h3>
+          <div className="filtro-fechas-container">
+            <div className="filtro-grupo">
+              <label>Año de inicio *</label>
+              <input
+                type="number"
+                className="filtro-input"
+                placeholder="Ej: 2020"
+                value={anioInicio}
+                onChange={(e) => setAnioInicio(e.target.value)}
+                min="1950"
+                max={new Date().getFullYear() + 10}
+              />
+            </div>
+            <div className="filtro-grupo">
+              <label>Año de fin</label>
+              <input
+                type="number"
+                className="filtro-input"
+                placeholder="Ej: 2024"
+                value={anioFin}
+                onChange={(e) => setAnioFin(e.target.value)}
+                min="1950"
+                max={new Date().getFullYear() + 10}
+              />
+            </div>
+            <div className="filtro-boton">
+              <button onClick={handleConsultarFechas} className="btn-consultar">
+                🔍 Consultar por rango
+              </button>
+            </div>
+          </div>
+          <small className="filtro-nota">* El año de inicio es obligatorio. Si no ingresa año de fin, se tomará el año actual.</small>
         </div>
 
         <div className="summary-card">
