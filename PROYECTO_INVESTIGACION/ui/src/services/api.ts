@@ -421,3 +421,35 @@ export async function exportarCuadroMaestroProyectoConFechasExcel(
     throw error;
   }
 }
+
+export interface RevistaInfo {
+  nombre: string;
+  tipo: string;  // 'Nacional' o 'Internacional'
+  clasificacion: string;
+  anio_vigencia?: number | null;
+  fecha_vigencia?: string | null;
+  revista_id?: number;
+}
+
+// Obtener información de una revista por ISSN
+export async function obtenerInfoRevistaPorISSN(issn: string): Promise<ApiResponse<RevistaInfo>> {
+  try {
+    // Limpiar el ISSN (eliminar guiones y espacios)
+    const issnLimpio = issn.replace(/-/g, '').replace(/\s/g, '');
+    
+    const response = await fetch(`${API_BASE_URL}/api/clasificador-issn/${issnLimpio}`);
+    
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error('No se encontró información para este ISSN');
+      }
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo información de la revista:', error);
+    throw error;
+  }
+}
