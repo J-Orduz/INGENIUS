@@ -1,0 +1,764 @@
+/* ui/src/styles/GruposInvestigacion.css */
+
+.grupos-investigacion-container {
+  padding: var(--spacing-xl) 0;
+  width: 100%;
+  min-height: calc(100vh - 140px);
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-xl);
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+}
+
+.page-header h1 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  color: var(--primary-color);
+  margin: 0;
+}
+
+.stats-badge {
+  background-color: var(--secondary-color);
+  color: var(--text-white);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: 20px;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+.btn-back {
+  padding: var(--spacing-xs) var(--spacing-md);
+  background-color: var(--bg-gray);
+  color: var(--text-dark);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 1rem;
+}
+
+.btn-back:hover {
+  background-color: var(--secondary-color);
+  color: var(--text-white);
+  transform: translateX(-3px);
+}
+
+/* Barra de búsqueda */
+.search-bar-container {
+  margin-bottom: var(--spacing-xl);
+}
+
+.search-input-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.search-icon {
+  position: absolute;
+  left: var(--spacing-md);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.2rem;
+  color: var(--text-light);
+}
+
+.search-input {
+  width: 100%;
+  padding: var(--spacing-md) var(--spacing-md) var(--spacing-md) calc(var(--spacing-md) * 2.5);
+  border: 2px solid var(--bg-gray);
+  border-radius: 50px;
+  font-size: 1rem;
+  transition: var(--transition);
+  background-color: var(--bg-white);
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px rgba(255, 102, 0, 0.1);
+}
+
+.search-clear {
+  position: absolute;
+  right: var(--spacing-md);
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: var(--text-light);
+  padding: 4px 8px;
+  border-radius: 50%;
+}
+
+.search-clear:hover {
+  background-color: var(--bg-gray);
+  color: var(--text-dark);
+}
+
+/* Grid de cards simples */
+.grupos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: var(--spacing-lg);
+  margin-top: var(--spacing-lg);
+}
+
+.group-card-simple {
+  background-color: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: var(--transition);
+  cursor: pointer;
+  border: 1px solid var(--bg-gray);
+}
+
+.group-card-simple:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--secondary-color);
+}
+
+.card-header-simple {
+  background: linear-gradient(135deg, var(--primary-color) 0%, #0055a0 100%);
+  color: var(--text-white);
+  padding: var(--spacing-md);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.card-header-simple h3 {
+  font-size: 1rem;
+  margin: 0;
+  flex: 1;
+  line-height: 1.4;
+}
+
+.badge-simple {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.card-content-simple {
+  padding: var(--spacing-md);
+}
+
+.card-content-simple p {
+  margin-bottom: var(--spacing-xs);
+  font-size: 0.9rem;
+  color: var(--text-dark);
+}
+
+.card-content-simple strong {
+  color: var(--primary-color);
+}
+
+.card-footer-simple {
+  padding: var(--spacing-md);
+  border-top: 1px solid var(--bg-gray);
+  text-align: center;
+}
+
+.btn-ver-detalles {
+  padding: var(--spacing-xs) var(--spacing-md);
+  background-color: transparent;
+  color: var(--primary-color);
+  border: 1px solid var(--primary-color);
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 0.85rem;
+}
+
+.btn-ver-detalles:hover {
+  background-color: var(--primary-color);
+  color: var(--text-white);
+}
+
+/* Layout de dos columnas */
+.two-column-layout {
+  display: flex;
+  gap: var(--spacing-xl);
+  margin-top: var(--spacing-lg);
+}
+
+.left-column {
+  flex: 1;
+  min-width: 250px;
+  background-color: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.left-column h3 {
+  color: var(--primary-color);
+  margin-bottom: var(--spacing-lg);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 2px solid var(--secondary-color);
+  display: inline-block;
+}
+
+.right-column {
+  flex: 2;
+  background-color: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Productos list */
+.productos-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.producto-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm);
+  background-color: var(--bg-light);
+  border-radius: var(--border-radius-sm);
+  transition: var(--transition);
+}
+
+.producto-item:hover {
+  background-color: var(--accent-color);
+  transform: translateX(5px);
+}
+
+.producto-icon {
+  font-size: 1.8rem;
+  min-width: 50px;
+  text-align: center;
+}
+
+.producto-info {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.producto-cantidad {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: var(--primary-color);
+}
+
+.producto-label {
+  font-size: 0.85rem;
+  color: var(--text-light);
+}
+
+.total-item {
+  background: linear-gradient(135deg, var(--secondary-color) 0%, #ff8533 100%);
+  margin-top: var(--spacing-sm);
+}
+
+.total-item .producto-cantidad,
+.total-item .producto-label {
+  color: var(--text-white);
+}
+
+/* Info section */
+.info-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.info-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) 0;
+  border-bottom: 1px solid var(--bg-gray);
+}
+
+.info-label {
+  font-weight: 600;
+  color: var(--primary-color);
+  min-width: 180px;
+}
+
+.info-value {
+  color: var(--text-dark);
+  flex: 1;
+}
+
+.info-value-list {
+  flex: 1;
+}
+
+.info-value-list ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.info-value-list li {
+  margin-bottom: var(--spacing-xs);
+  color: var(--text-dark);
+}
+
+.email-link {
+  color: var(--secondary-color);
+  text-decoration: none;
+}
+
+.email-link:hover {
+  text-decoration: underline;
+}
+
+.buttons-row {
+  border-bottom: none;
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-sm);
+}
+
+.btn-link {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-radius: var(--border-radius-sm);
+  text-decoration: none;
+  font-weight: 500;
+  transition: var(--transition);
+  display: inline-block;
+  text-align: center;
+}
+
+.btn-gruplac {
+  background-color: #2e7d32;
+  color: white;
+}
+
+.btn-gruplac:hover {
+  background-color: #1b5e20;
+  transform: translateY(-2px);
+}
+
+.btn-web {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.btn-web:hover {
+  background-color: #002244;
+  transform: translateY(-2px);
+}
+
+/* Clasificación badges grandes */
+.clasificacion-badge-large {
+  padding: 6px 14px;
+  border-radius: 25px;
+  font-size: 0.9rem;
+  font-weight: bold;
+}
+
+/* Loading pequeño */
+.loading-small {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-xl);
+  gap: var(--spacing-sm);
+}
+
+.spinner-small {
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--bg-gray);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.no-data {
+  text-align: center;
+  color: var(--text-light);
+  padding: var(--spacing-xl);
+}
+
+/* No results */
+.no-results {
+  text-align: center;
+  padding: var(--spacing-xl);
+  background-color: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  margin-top: var(--spacing-xl);
+}
+
+.no-results p {
+  margin-bottom: var(--spacing-md);
+  color: var(--text-light);
+}
+
+.btn-clear-search {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background-color: var(--primary-color);
+  color: var(--text-white);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn-clear-search:hover {
+  background-color: var(--secondary-color);
+}
+
+/* Loading y error */
+.loading-container, .error-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+  gap: var(--spacing-md);
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid var(--bg-gray);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error-container {
+  text-align: center;
+  padding: var(--spacing-xl);
+  background-color: #f8d7da;
+  border-radius: var(--border-radius-lg);
+  margin: var(--spacing-xl) auto;
+  max-width: 500px;
+}
+
+.error-container h2 {
+  color: #721c24;
+  margin-bottom: var(--spacing-md);
+}
+
+.error-container p {
+  color: #721c24;
+  margin-bottom: var(--spacing-lg);
+}
+
+.btn-retry, .btn-home {
+  padding: var(--spacing-xs) var(--spacing-md);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  margin: 0 var(--spacing-sm);
+}
+
+.btn-retry {
+  background-color: #dc3545;
+  color: white;
+}
+
+.btn-home {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .two-column-layout {
+    flex-direction: column;
+  }
+  
+  .left-column, .right-column {
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .grupos-grid {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-md);
+  }
+  
+  .page-header {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .search-input-wrapper {
+    max-width: 100%;
+  }
+  
+  .info-row {
+    flex-direction: column;
+    gap: var(--spacing-xs);
+  }
+  
+  .info-label {
+    min-width: auto;
+  }
+  
+  .producto-info {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Contenedor del título y clasificación en página de detalle */
+.title-container {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+  flex-wrap: wrap;
+}
+
+.title-container h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  color: var(--primary-color);
+}
+
+/* Contenedor de clasificación - Versión mejorada */
+.clasificacion-container {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-radius: 50px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.clasificacion-label {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  letter-spacing: 0.5px;
+}
+
+/* Badge de clasificación - Versión mejorada */
+.clasificacion-badge-large {
+  padding: 6px 18px;
+  border-radius: 40px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease;
+}
+
+.clasificacion-badge-large:hover {
+  transform: scale(1.02);
+}
+
+/* Colores específicos para cada clasificación */
+.clasificacion-a1 {
+  background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+  color: #1a1a2e;
+  border: 1px solid #e6c200;
+}
+
+.clasificacion-a2 {
+  background: linear-gradient(135deg, #c0c0c0 0%, #e0e0e0 100%);
+  color: #1a1a2e;
+  border: 1px solid #a0a0a0;
+}
+
+.clasificacion-b {
+  background: linear-gradient(135deg, #cd7f32 0%, #e8954a 100%);
+  color: #ffffff;
+  border: 1px solid #b5651e;
+}
+
+.clasificacion-c {
+  background: linear-gradient(135deg, #2e7d32 0%, #43a047 100%);
+  color: #ffffff;
+  border: 1px solid #1b5e20;
+}
+
+.clasificacion-default {
+  background: linear-gradient(135deg, #6c757d 0%, #8c959f 100%);
+  color: #ffffff;
+  border: 1px solid #5a6268;
+}
+
+/* Para las cards simples - Versión mejorada */
+.card-header-simple {
+  background: linear-gradient(135deg, var(--primary-color) 0%, #0055a0 100%);
+  color: var(--text-white);
+  padding: var(--spacing-md);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.card-header-simple h3 {
+  font-size: 1rem;
+  margin: 0;
+  flex: 1;
+  line-height: 1.4;
+}
+
+.clasificacion-simple-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: rgba(255, 255, 255, 0.15);
+  padding: 4px 12px;
+  border-radius: 30px;
+}
+
+.clasificacion-simple-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-white);
+  opacity: 0.9;
+  letter-spacing: 0.5px;
+}
+
+/* Badge simple - Versión mejorada */
+.badge-simple {
+  padding: 4px 12px;
+  border-radius: 25px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* Colores para badges simples */
+.badge-simple.clasificacion-a1 {
+  background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+  color: #1a1a2e;
+}
+
+.badge-simple.clasificacion-a2 {
+  background: linear-gradient(135deg, #c0c0c0 0%, #e0e0e0 100%);
+  color: #1a1a2e;
+}
+
+.badge-simple.clasificacion-b {
+  background: linear-gradient(135deg, #cd7f32 0%, #e8954a 100%);
+  color: #ffffff;
+}
+
+.badge-simple.clasificacion-c {
+  background: linear-gradient(135deg, #2e7d32 0%, #43a047 100%);
+  color: #ffffff;
+}
+
+.badge-simple.clasificacion-default {
+  background: linear-gradient(135deg, #6c757d 0%, #8c959f 100%);
+  color: #ffffff;
+}
+
+/* Efecto hover para el contenedor de clasificación */
+.clasificacion-container {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-radius: 50px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+/* Efecto hover con brillo */
+.clasificacion-container {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-radius: 50px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Efecto hover personalizado según clasificación */
+.clasificacion-container {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-radius: 50px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+/* Efecto hover para A1 */
+.clasificacion-container:has(.clasificacion-a1):hover {
+  background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+}
+
+.clasificacion-container:has(.clasificacion-a1):hover .clasificacion-label {
+  color: #1a1a2e;
+  font-weight: bold;
+}
+
+/* Efecto hover para A2 */
+.clasificacion-container:has(.clasificacion-a2):hover {
+  background: linear-gradient(135deg, #c0c0c0 0%, #e0e0e0 100%);
+  box-shadow: 0 0 20px rgba(192, 192, 192, 0.5);
+}
+
+/* Efecto hover para B */
+.clasificacion-container:has(.clasificacion-b):hover {
+  background: linear-gradient(135deg, #cd7f32 0%, #e8954a 100%);
+  box-shadow: 0 0 20px rgba(205, 127, 50, 0.5);
+}
+
+/* Efecto hover para C */
+.clasificacion-container:has(.clasificacion-c):hover {
+  background: linear-gradient(135deg, #2e7d32 0%, #43a047 100%);
+  box-shadow: 0 0 20px rgba(46, 125, 50, 0.5);
+}
+
+.clasificacion-container:has(.clasificacion-a1):hover .clasificacion-label,
+.clasificacion-container:has(.clasificacion-a2):hover .clasificacion-label,
+.clasificacion-container:has(.clasificacion-b):hover .clasificacion-label,
+.clasificacion-container:has(.clasificacion-c):hover .clasificacion-label {
+  color: white;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.clasificacion-container:hover .clasificacion-badge-large {
+  transform: scale(1.05);
+  transition: transform 0.2s ease;
+}

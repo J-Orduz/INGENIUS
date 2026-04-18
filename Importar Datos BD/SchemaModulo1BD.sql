@@ -12,7 +12,11 @@ CREATE TABLE GRUPOINVESTIGACION(
      director VARCHAR(100) NOT NULL, 
      clasificacion VARCHAR(25) NOT NULL, 
      lineas_investigacion VARCHAR(400) NOT NULL, 
-     num_proyectos_recursos_internos INT, 
+     num_proyectos_recursos_especie INT, 
+     correo VARCHAR(100),
+     areas_conocimiento VARCHAR(400),
+     link_gruplac VARCHAR(200),
+     link_pagina_web VARCHAR(200),
      estado int NOT NULL, 
 	FOREIGN KEY (id_proyecto) REFERENCES PROYECTOS_CURRICULARES(id_proyecto) 
 ); 

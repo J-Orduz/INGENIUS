@@ -48,8 +48,11 @@ class GuardarGrupo:
         texto = texto.lower().strip()
         return texto
     
-    def guardar(self, datos_grupo):
+    def guardar(self, datos_grupo, info_adicional=None):
         """Guarda SOLO los campos esenciales del grupo"""
+        if info_adicional is None:
+            info_adicional = {}
+
         #nombre_grupo, director, clasificacion, lineas_investigacion, Los demás campos se dejan con valores por defecto
         try:
             # Verificar que tenemos al menos el nombre del grupo
@@ -71,16 +74,42 @@ class GuardarGrupo:
                 pass
             
             if existente:
-                print(f"  El grupo '{datos_grupo['nombre_grupo']}' ya existe con ID: {existente['id_grupo']}")
+                # Actualizar el grupo existente con los nuevos campos
+                print(f"  El grupo '{datos_grupo['nombre_grupo']}' ya existe. Actualizando información...")
+                query_update = """
+                    UPDATE GRUPOINVESTIGACION 
+                    SET correo = %s,
+                        areas_conocimiento = %s,
+                        link_gruplac = %s,
+                        link_pagina_web = %s,
+                        director = %s,
+                        clasificacion = %s,
+                        lineas_investigacion = %s
+                    WHERE id_grupo = %s
+                """
+                valores_update = (
+                    info_adicional.get('correo', '')[:100],
+                    info_adicional.get('areas_conocimiento', '')[:400],
+                    info_adicional.get('link_gruplac', '')[:200],
+                    info_adicional.get('link_pagina_web', '')[:200],
+                    self.limpiar_texto(datos_grupo.get('director', 'SIN DIRECTOR')),
+                    self.limpiar_texto(datos_grupo.get('clasificacion', 'No reconocido')),
+                    self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS'))[:400],
+                    existente['id_grupo']
+                )
+                self.cursor.execute(query_update, valores_update)
+                self.connection.commit()
                 self.id_grupo_actual = existente['id_grupo']
+                print(f"  Grupo actualizado correctamente con ID: {self.id_grupo_actual}")
                 return self.id_grupo_actual
             
             # Si no existe, insertar nuevo grupo SOLO con los campos disponibles
             query = """
                 INSERT INTO GRUPOINVESTIGACION 
                 (id_proyecto, cod_minciencias, nombre_grupo, sigla, director, 
-                 clasificacion, lineas_investigacion, num_proyectos_recursos_internos, estado)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 clasificacion, lineas_investigacion, num_proyectos_recursos_internos, 
+                 correo, areas_conocimiento, link_gruplac, link_pagina_web, estado)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             
             # Valores por defecto para campos obligatorios pero no disponibles
@@ -88,11 +117,15 @@ class GuardarGrupo:
                 1,  # id_proyecto por defecto (asegúrate de que exista un proyecto con ID=1)
                 datos_grupo.get('cod_minciencias', 'PENDIENTE'),
                 self.limpiar_texto(datos_grupo.get('nombre_grupo', '')),
-                self.limpiar_texto(datos_grupo.get('sigla', datos_grupo.get('nombre_grupo', '')[:20])),  # Usar nombre como sigla si no hay
+                self.limpiar_texto(datos_grupo.get('sigla', datos_grupo.get('nombre_grupo', '')[:20])),
                 self.limpiar_texto(datos_grupo.get('director', 'SIN DIRECTOR')),
                 self.limpiar_texto(datos_grupo.get('clasificacion', 'No reconocido')),
-                self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS')),
+                self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS'))[:400],
                 0,  # num_proyectos_recursos_internos por defecto
+                info_adicional.get('correo', '')[:100],
+                info_adicional.get('areas_conocimiento', '')[:400],
+                info_adicional.get('link_gruplac', '')[:200],
+                info_adicional.get('link_pagina_web', '')[:200],
                 1   # estado activo
             )
             
@@ -108,7 +141,9 @@ class GuardarGrupo:
             print(f"    - Nombre: {datos_grupo.get('nombre_grupo', '')}")
             print(f"    - Director: {datos_grupo.get('director', 'SIN DIRECTOR')}")
             print(f"    - Clasificación: {datos_grupo.get('clasificacion', 'No reconocido')}")
-            print(f"    - Líneas: {datos_grupo.get('lineas_investigacion', 'SIN LINEAS')[:50]}...")
+            print(f"    - Correo: {info_adicional.get('correo', 'No disponible')}")
+            print(f"    - Áreas: {info_adicional.get('areas_conocimiento', 'No disponible')[:50]}...")
+            print(f"    - Link GrupLAC: {info_adicional.get('link_gruplac', 'No disponible')}")
             return self.id_grupo_actual
             
         except Exception as e:
@@ -116,8 +151,11 @@ class GuardarGrupo:
             self.connection.rollback()
             return None
     
-    def procesar_excel(self, ruta_archivo, url_index):
+    def procesar_excel(self, ruta_archivo, url_index, info_adicional=None):
         """Procesa un archivo Excel y extrae SOLO la información básica del grupo"""
+        if info_adicional is None:
+            info_adicional = {}
+
         try:
             print(f"\nProcesando archivo: {os.path.basename(ruta_archivo)}")
             
@@ -187,7 +225,7 @@ class GuardarGrupo:
             print(f"    - Líneas: '{datos_grupo.get('lineas_investigacion', 'No encontrado')[:50]}...'")
             
             # Guardar el grupo con la información recopilada
-            self.guardar(datos_grupo)
+            self.guardar(datos_grupo, info_adicional)
                 
         except Exception as e:
             print(f"Error procesando archivo Excel: {e}")
@@ -284,7 +322,7 @@ class GuardarGrupo:
                             print(f"        Línea encontrada: '{linea_limpia[:50]}...'")
             
             if lineas:
-                datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:100]
+                datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:400]
                 print(f"      Total líneas encontradas: {len(lineas)}")
             else:
                 # Si no encontramos líneas con el método anterior, intentar recolectar todo lo que no sea título
@@ -303,7 +341,7 @@ class GuardarGrupo:
                         lineas.append(linea_limpia)
                 
                 if lineas:
-                    datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:100]
+                    datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:400]
                     print(f"      Líneas encontradas (método alternativo): {len(lineas)}")
                 else:
                     datos_grupo['lineas_investigacion'] = "SIN LINEAS REGISTRADAS"
@@ -314,13 +352,13 @@ class GuardarGrupo:
             datos_grupo['lineas_investigacion'] = "SIN LINEAS REGISTRADAS"
 
 # Función principal para ser llamada desde mainBD.py
-def procesar(ruta_archivo_excel, url_index):
+def procesar(ruta_archivo_excel, url_index, info_adicional=None):
     """Función principal que será llamada desde mainBD.py"""
     guardar = GuardarGrupo()
     
     try:
         if guardar.conectar_bd():
-            guardar.procesar_excel(ruta_archivo_excel, url_index)
+            guardar.procesar_excel(ruta_archivo_excel, url_index, info_adicional)
             # Consumir cualquier resultado pendiente antes de cerrar
             while guardar.cursor and guardar.cursor.nextset():
                 pass

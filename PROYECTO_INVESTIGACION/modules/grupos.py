@@ -1,0 +1,306 @@
+import sys
+import os
+
+# Importar la conexión
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from database.connection import get_connection
+
+
+class Grupos:
+    def __init__(self):
+        self.connection = None
+        self.cursor = None
+        
+    def conectar_bd(self):
+        """Establece la conexión con la base de datos"""
+        self.connection = get_connection()
+        if self.connection:
+            self.cursor = self.connection.cursor(dictionary=True)
+            return True
+        return False
+    
+    def cerrar_conexion(self):
+        """Cierra la conexión con la base de datos"""
+        if self.cursor:
+            self.cursor.close()
+        if self.connection:
+            self.connection.close()
+    
+    def obtener_todos_los_grupos(self):
+        """
+        Obtiene toda la información de todos los grupos de investigación
+        Retorna una lista de diccionarios con todos los campos de GRUPOINVESTIGACION
+        y el nombre del proyecto curricular asociado
+        """
+        try:
+            if not self.conectar_bd():
+                print("Error: No se pudo conectar a la base de datos")
+                return []
+            
+            query = """
+                SELECT 
+                    g.id_grupo,
+                    g.id_proyecto,
+                    p.nombre_proyecto AS proyecto_curricular,
+                    g.cod_minciencias,
+                    g.nombre_grupo,
+                    g.sigla,
+                    g.director,
+                    g.clasificacion,
+                    g.lineas_investigacion,
+                    g.num_proyectos_recursos_internos,
+                    g.correo,
+                    g.areas_conocimiento,
+                    g.link_gruplac,
+                    g.link_pagina_web,
+                    g.estado
+                FROM GRUPOINVESTIGACION g
+                LEFT JOIN PROYECTOS_CURRICULARES p ON g.id_proyecto = p.id_proyecto
+                ORDER BY g.nombre_grupo
+            """
+            
+            self.cursor.execute(query)
+            resultados = self.cursor.fetchall()
+            
+            # Consumir resultados pendientes
+            while self.cursor.nextset():
+                pass
+            
+            return resultados
+            
+        except Exception as e:
+            print(f"Error obteniendo todos los grupos: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+    
+    def obtener_grupo_por_id(self, id_grupo: int):
+        """
+        Obtiene toda la información de un grupo específico por su ID
+        Retorna un diccionario con todos los campos del grupo
+        """
+        try:
+            if not self.conectar_bd():
+                print("Error: No se pudo conectar a la base de datos")
+                return None
+            
+            query = """
+                SELECT 
+                    g.id_grupo,
+                    g.id_proyecto,
+                    p.nombre_proyecto AS proyecto_curricular,
+                    g.cod_minciencias,
+                    g.nombre_grupo,
+                    g.sigla,
+                    g.director,
+                    g.clasificacion,
+                    g.lineas_investigacion,
+                    g.num_proyectos_recursos_internos,
+                    g.correo,
+                    g.areas_conocimiento,
+                    g.link_gruplac,
+                    g.link_pagina_web,
+                    g.estado
+                FROM GRUPOINVESTIGACION g
+                LEFT JOIN PROYECTOS_CURRICULARES p ON g.id_proyecto = p.id_proyecto
+                WHERE g.id_grupo = %s
+            """
+            
+            self.cursor.execute(query, (id_grupo,))
+            resultado = self.cursor.fetchone()
+            
+            # Consumir resultados pendientes
+            while self.cursor.nextset():
+                pass
+            
+            return resultado
+            
+        except Exception as e:
+            print(f"Error obteniendo grupo por ID {id_grupo}: {e}")
+            return None
+        finally:
+            self.cerrar_conexion()
+    
+    def obtener_grupos_por_proyecto(self, id_proyecto: int):
+        """
+        Obtiene todos los grupos que pertenecen a un proyecto curricular específico
+        Retorna una lista de diccionarios
+        """
+        try:
+            if not self.conectar_bd():
+                print("Error: No se pudo conectar a la base de datos")
+                return []
+            
+            query = """
+                SELECT 
+                    g.id_grupo,
+                    g.id_proyecto,
+                    p.nombre_proyecto AS proyecto_curricular,
+                    g.cod_minciencias,
+                    g.nombre_grupo,
+                    g.sigla,
+                    g.director,
+                    g.clasificacion,
+                    g.lineas_investigacion,
+                    g.num_proyectos_recursos_internos,
+                    g.correo,
+                    g.areas_conocimiento,
+                    g.link_gruplac,
+                    g.link_pagina_web,
+                    g.estado
+                FROM GRUPOINVESTIGACION g
+                LEFT JOIN PROYECTOS_CURRICULARES p ON g.id_proyecto = p.id_proyecto
+                WHERE g.id_proyecto = %s
+                ORDER BY g.nombre_grupo
+            """
+            
+            self.cursor.execute(query, (id_proyecto,))
+            resultados = self.cursor.fetchall()
+            
+            # Consumir resultados pendientes
+            while self.cursor.nextset():
+                pass
+            
+            return resultados
+            
+        except Exception as e:
+            print(f"Error obteniendo grupos por proyecto {id_proyecto}: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    def obtener_productos_por_grupo(self, id_grupo: int):
+        """
+        Obtiene la cantidad de cada tipo de producto para un grupo específico
+        Retorna un diccionario con los conteos de cada producto
+        """
+        try:
+            if not self.conectar_bd():
+                print("Error: No se pudo conectar a la base de datos")
+                return None
+            
+            # Consulta para obtener todos los conteos en una sola consulta
+            query = """
+                SELECT 
+                    -- Artículos nacionales
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM ARTICULOS a 
+                        WHERE a.id_grupo = %s 
+                        AND a.tipo_revista = 1
+                    ), 0) AS articulos_nacionales,
+                    
+                    -- Artículos internacionales
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM ARTICULOS a 
+                        WHERE a.id_grupo = %s 
+                        AND a.tipo_revista = 2
+                    ), 0) AS articulos_internacionales,
+                    
+                    -- Eventos científicos
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM EVENTOS_CIENTIFICOS e 
+                        WHERE e.id_grupo = %s
+                    ), 0) AS eventos_cientificos,
+                    
+                    -- Capítulos de libros
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM CAPITULOS_LIBROS cl 
+                        WHERE cl.id_grupo = %s
+                    ), 0) AS capitulos_libros,
+                    
+                    -- Libros
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM LIBROS l 
+                        WHERE l.id_grupo = %s
+                    ), 0) AS libros,
+                    
+                    -- Prototipos
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM PROTOTIPOS p 
+                        WHERE p.id_grupo = %s
+                    ), 0) AS prototipos,
+                    
+                    -- Software
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM SOFTWARE s 
+                        WHERE s.id_grupo = %s
+                    ), 0) AS software,
+                    
+                    -- Trabajos dirigidos
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM TRABAJOS_DIRIGIDOS td 
+                        WHERE td.id_grupo = %s
+                    ), 0) AS trabajos_dirigidos
+            """
+            
+            self.cursor.execute(query, (id_grupo, id_grupo, id_grupo, id_grupo, 
+                                        id_grupo, id_grupo, id_grupo, id_grupo))
+            resultado = self.cursor.fetchone()
+            
+            # Consumir resultados pendientes
+            while self.cursor.nextset():
+                pass
+            
+            if resultado:
+                # Calcular total de productos
+                total_productos = (
+                    resultado['articulos_nacionales'] +
+                    resultado['articulos_internacionales'] +
+                    resultado['eventos_cientificos'] +
+                    resultado['capitulos_libros'] +
+                    resultado['libros'] +
+                    resultado['prototipos'] +
+                    resultado['software'] +
+                    resultado['trabajos_dirigidos']
+                )
+                
+                return {
+                    'articulos_nacionales': resultado['articulos_nacionales'],
+                    'articulos_internacionales': resultado['articulos_internacionales'],
+                    'eventos_cientificos': resultado['eventos_cientificos'],
+                    'capitulos_libros': resultado['capitulos_libros'],
+                    'libros': resultado['libros'],
+                    'prototipos': resultado['prototipos'],
+                    'software': resultado['software'],
+                    'trabajos_dirigidos': resultado['trabajos_dirigidos'],
+                    'total_productos': total_productos
+                }
+            
+            return None
+            
+        except Exception as e:
+            print(f"Error obteniendo productos del grupo {id_grupo}: {e}")
+            return None
+        finally:
+            self.cerrar_conexion()
+
+# Funciones globales para uso desde la API
+def obtener_todos_los_grupos():
+    """Función global para obtener todos los grupos"""
+    grupos = Grupos()
+    return grupos.obtener_todos_los_grupos()
+
+
+def obtener_grupo_por_id(id_grupo: int):
+    """Función global para obtener un grupo por ID"""
+    grupos = Grupos()
+    return grupos.obtener_grupo_por_id(id_grupo)
+
+
+def obtener_grupos_por_proyecto(id_proyecto: int):
+    """Función global para obtener grupos por proyecto"""
+    grupos = Grupos()
+    return grupos.obtener_grupos_por_proyecto(id_proyecto)
+
+def obtener_productos_por_grupo(id_grupo: int):
+    """Función global para obtener productos de un grupo"""
+    grupos = Grupos()
+    return grupos.obtener_productos_por_grupo(id_grupo)

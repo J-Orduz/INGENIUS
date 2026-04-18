@@ -134,6 +134,123 @@ async def main():
                 print(f"  No se encontró el nombre del grupo, usando: {grupo}")
             
             print(f"  Grupo: {grupo}")
+
+            # Extraer correo electrónico
+            correo = ""
+            try:
+                # Buscar elementos que contengan "E-mail" o "Correo"
+                elementos_correo = await page.querySelectorAll('a[href^="mailto:"]')
+                if elementos_correo:
+                    for elem in elementos_correo:
+                        href = await page.evaluate('(element) => element.getAttribute("href")', elem)
+                        if href and href.startswith('mailto:'):
+                            correo = href.replace('mailto:', '').strip()
+                            break
+                
+                # Si no se encuentra por mailto, buscar texto que contenga @
+                if not correo:
+                    texto_pagina = await page.evaluate('() => document.body.innerText')
+                    import re
+                    emails = re.findall(r'[\w\.-]+@[\w\.-]+\.\w+', texto_pagina)
+                    if emails:
+                        correo = emails[0]
+                print(f"    ✓ Correo: {correo if correo else 'No encontrado'}")
+            except Exception as e:
+                print(f"    ✗ Error extrayendo correo: {e}")
+
+            # Extraer áreas de conocimiento
+            areas_conocimiento = ""
+            try:
+                texto_pagina = await page.evaluate('() => document.body.innerText')
+                import re
+                
+                # Buscar la sección de áreas de conocimiento
+                patron = r'Área de conocimiento[\s:]*([^Á]*?)(?=\s*Programa nacional|\n\s*\n|$)'
+                match = re.search(patron, texto_pagina, re.IGNORECASE | re.DOTALL)
+                
+                if match:
+                    areas_raw = match.group(1).strip()
+                    # Eliminar "Área de conocimiento" del texto (con o sin acento)
+                    areas_raw = re.sub(r'^Área de conocimiento[\s:]*', '', areas_raw, flags=re.IGNORECASE)
+                    areas_raw = re.sub(r'^Area de conocimiento[\s:]*', '', areas_raw, flags=re.IGNORECASE)
+                    
+                    # Limpiar el texto: eliminar saltos de línea excesivos, reemplazar -- por ;
+                    areas_raw = re.sub(r'\n\s*\n', '\n', areas_raw)  # Reemplazar saltos dobles
+                    areas_raw = areas_raw.replace('--', ';')
+                    # Eliminar espacios extras y líneas vacías
+                    lineas = [linea.strip() for linea in areas_raw.split('\n') if linea.strip()]
+                    areas_conocimiento = '; '.join(lineas)
+                    # Limpiar caracteres no deseados
+                    areas_conocimiento = re.sub(r'\s+', ' ', areas_conocimiento)
+                else:
+                    # Buscar líneas que contengan guiones dobles (--)
+                    lineas = texto_pagina.split('\n')
+                    areas_encontradas = []
+                    for linea in lineas:
+                        if '--' in linea and len(linea) < 200:
+                            linea_limpia = linea.strip()
+                            if linea_limpia and not linea_limpia.startswith('http'):
+                                # Eliminar "Área de conocimiento" si está al inicio
+                                linea_limpia = re.sub(r'^Área de conocimiento[\s:]*', '', linea_limpia, flags=re.IGNORECASE)
+                                linea_limpia = re.sub(r'^Area de conocimiento[\s:]*', '', linea_limpia, flags=re.IGNORECASE)
+                                linea_limpia = linea_limpia.replace('--', ';')
+                                if linea_limpia:
+                                    areas_encontradas.append(linea_limpia)
+                    if areas_encontradas:
+                        areas_conocimiento = '; '.join(areas_encontradas)
+                
+                if areas_conocimiento:
+                    # Eliminar cualquier "Área de conocimiento" residual
+                    areas_conocimiento = re.sub(r'Área de conocimiento[\s:]*', '', areas_conocimiento, flags=re.IGNORECASE)
+                    areas_conocimiento = re.sub(r'Area de conocimiento[\s:]*', '', areas_conocimiento, flags=re.IGNORECASE)
+                    # Limpiar punto y coma al inicio si existe
+                    areas_conocimiento = re.sub(r'^;\s*', '', areas_conocimiento)
+                    # Limpiar espacios múltiples
+                    areas_conocimiento = re.sub(r'\s+', ' ', areas_conocimiento)
+                    # Eliminar punto final
+                    areas_conocimiento = areas_conocimiento.rstrip('.')
+                
+                print(f"    ✓ Áreas de conocimiento: {areas_conocimiento[:100] if areas_conocimiento else 'No encontrado'}...")
+            except Exception as e:
+                print(f"    ✗ Error extrayendo áreas de conocimiento: {e}")
+            
+            # Extraer link del GrupLAC (es la URL actual)
+            link_gruplac = url
+            print(f"    ✓ Link GrupLAC: {link_gruplac}")
+
+            # Extraer página web del grupo
+            link_pagina_web = ""
+            try:
+                    # Buscar enlaces que contengan "Página web" o "Sitio web"
+                    elementos_enlace = await page.querySelectorAll('a')
+                    for elem in elementos_enlace:
+                        texto = await page.evaluate('(element) => element.textContent', elem)
+                        if texto and ('Página web' in texto or 'Sitio web' in texto or 'Website' in texto):
+                            href = await page.evaluate('(element) => element.getAttribute("href")', elem)
+                            if href and href.startswith('http'):
+                                link_pagina_web = href.strip()
+                                break
+                    
+                    # Si no se encuentra, buscar cualquier enlace externo que no sea de gruplac
+                    if not link_pagina_web:
+                        elementos_enlace = await page.querySelectorAll('a')
+                        for elem in elementos_enlace:
+                            href = await page.evaluate('(element) => element.getAttribute("href")', elem)
+                            if href and href.startswith('http') and 'gruplac' not in href.lower():
+                                link_pagina_web = href.strip()
+                                break
+                    
+                    print(f"    ✓ Página web: {link_pagina_web if link_pagina_web else 'No encontrado'}")
+            except Exception as e:
+                    print(f"    ✗ Error extrayendo página web: {e}")
+            
+            # Guardar la información adicional para pasarla a mainBD
+            info_adicional_grupo = {
+                'correo': correo,
+                'areas_conocimiento': areas_conocimiento,
+                'link_gruplac': link_gruplac,
+                'link_pagina_web': link_pagina_web
+            }
             
             # Crear nombre de archivo seguro
             nombre_archivo = str(urlc) + '. ' + grupo + '.xlsx'
@@ -204,7 +321,7 @@ async def main():
                 # En extractor.py, después de generar el Excel
                 from database import mainBD
                 print(f"  Guardando datos en base de datos...")
-                mainBD.procesar_excel_completo(ruta_completa, urlc)
+                mainBD.procesar_excel_completo(ruta_completa, urlc, info_adicional_grupo)
                 # Importar la función de limpieza
                 from database.connection import clear_cursor_results
             except ImportError as e:
