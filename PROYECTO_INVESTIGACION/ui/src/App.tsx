@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Header from './components/Header';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
@@ -31,12 +31,12 @@ function App() {
   };
 
   // Función específica para volver al proyecto (reinicia los filtros)
-  const volverAlProyecto = (idProyecto: number) => {
-    setCurrentPage('cuadro-maestro-proyecto');
-    setSelectedProyectoId(idProyecto);
-    setSelectedAnioInicio(undefined);
-    setSelectedAnioFin(undefined);
-  };
+  // const volverAlProyecto = (idProyecto: number) => {
+  //   setCurrentPage('cuadro-maestro-proyecto');
+  //   setSelectedProyectoId(idProyecto);
+  //   setSelectedAnioInicio(undefined);
+  //   setSelectedAnioFin(undefined);
+  // };
 
   const renderPage = () => {
     switch (currentPage) {

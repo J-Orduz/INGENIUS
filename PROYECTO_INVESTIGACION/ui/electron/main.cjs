@@ -1,56 +1,75 @@
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
+const BackendManager = require('./backendManager');
+
+app.name = 'Ingenius';
 
 let mainWindow = null;
+let backendManager = null;
 
-const createWindow = () => {
+const createWindow = async () => {
+  // Iniciar backend
+  backendManager = new BackendManager();
+  
+  try {
+    await backendManager.start();
+    console.log('Backend iniciado correctamente');
+  } catch (error) {
+    console.error('Error iniciando backend:', error);
+    // Mostrar diálogo de error al usuario
+    dialog.showErrorBox(
+      'Error al iniciar el servidor',
+      `No se pudo iniciar el servidor backend. La aplicación se cerrará.\n\n${error.message}`
+    );
+    app.quit();
+    return;
+  }
+
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
+    title: 'Ingenius',
+    icon: path.join(__dirname, 'build', 'iconoAPP.ico'),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.cjs')
-    },
-  });
-
-  // Detectar el entorno
-  const isDev = process.env.NODE_ENV === 'development';
-  
-  if (isDev) {
-    mainWindow.loadURL('http://localhost:5173');
-  } else {
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
-  }
-
-  // Prevenir que los enlaces externos se abran dentro de Electron
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    // Abrir enlaces externos en el navegador predeterminado
-    shell.openExternal(url);
-    // Retornar { action: 'deny' } para evitar que Electron abra la ventana
-    return { action: 'deny' };
-  });
-
-  // También manejar clics en enlaces que no usan target="_blank"
-  mainWindow.webContents.on('will-navigate', (event, url) => {
-    // Permitir navegación dentro de la misma aplicación solo para rutas locales
-    if (url.startsWith('http://localhost:5173') || 
-        url.startsWith('file://') ||
-        url.includes('localhost')) {
-      return;
     }
-    
-    // Para cualquier otro enlace (externo), abrir en navegador
-    event.preventDefault();
+  });
+
+  // Cargar la aplicación
+  // En la función createWindow, reemplazar la parte de carga del frontend
+
+if (process.env.NODE_ENV === 'development') {
+  mainWindow.loadURL('http://localhost:5173');
+} else {
+  // En producción, el frontend está en la raíz del app.asar
+  const indexPath = path.join(__dirname, '../dist/index.html');
+  console.log('Cargando frontend desde:', indexPath);
+  
+  // Verificar si el archivo existe
+  const fs = require('fs');
+  if (fs.existsSync(indexPath)) {
+    mainWindow.loadFile(indexPath);
+  } else {
+    console.error('No se encuentra index.html en:', indexPath);
+    // Intentar otra ubicación
+    const altPath = path.join(process.resourcesPath, 'app.asar', 'dist', 'index.html');
+    console.log('Intentando ubicación alternativa:', altPath);
+    mainWindow.loadFile(altPath);
+  }
+}
+
+  // Manejar enlaces externos
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
+    return { action: 'deny' };
   });
 };
 
-// Manejador para el diálogo de selección de carpeta
 ipcMain.handle('dialog:select-folder', async () => {
-  const result = await dialog.showOpenDialog(mainWindow, {
-    properties: ['openDirectory'],
-    title: 'Seleccionar carpeta de destino'
+  const result = await dialog.showOpenDialog({
+    properties: ['openDirectory']
   });
   return result;
 });
@@ -64,5 +83,15 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
+  if (backendManager) {
+    backendManager.stop();
+  }
   if (process.platform !== 'darwin') app.quit();
+});
+
+// Manejar cierre de la aplicación
+app.on('before-quit', () => {
+  if (backendManager) {
+    backendManager.stop();
+  }
 });
