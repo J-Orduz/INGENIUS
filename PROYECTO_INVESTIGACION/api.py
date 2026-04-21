@@ -39,6 +39,8 @@ async def root():
         "version": "1.0.0",
         "endpoints_disponibles": {
             "productividad": "/api/productividad/consultar",
+            "grafico_pastel_productividad": "/api/productividad/grafico-pastel (POST)",
+            "grafico_barras_productividad": "/api/productividad/grafico-barras (POST)",
             "cuadro_maestro": "/api/cuadro-maestro",
             "cuadro_maestro_grupo": "/api/cuadro-maestro/grupo/{id_grupo}",
             "cuadro_maestro_proyecto": "/api/cuadro-maestro/proyecto",
@@ -556,6 +558,83 @@ async def exportar_productividad_excel(
             detail=f"Error al exportar: {str(e)}"
         )
 
+@app.post("/api/productividad/grafico-pastel")
+async def obtener_grafico_pastel_proyectos(
+    anio_inicio: Optional[int] = Body(None, description="Año de inicio del rango"),
+    anio_fin: Optional[int] = Body(None, description="Año de fin del rango")
+):
+    """
+    Obtiene los datos para el gráfico de pastel: total de productos por proyecto curricular
+    
+    Retorna:
+    - proyectos: lista con nombre y total_productos
+    - total_general: suma total de productos
+    """
+    try:
+        from modules import productividad as prod_mod
+        
+        datos = prod_mod.obtener_datos_grafico_pastel_proyectos(anio_inicio, anio_fin)
+        
+        if not datos:
+            return {
+                "status": "success",
+                "data": {
+                    "proyectos": [],
+                    "total_general": 0
+                },
+                "message": "No se encontraron datos"
+            }
+        
+        return {
+            "status": "success",
+            "data": datos
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener datos del gráfico de pastel: {str(e)}"
+        )
+
+
+@app.post("/api/productividad/grafico-barras")
+async def obtener_grafico_barras_por_proyecto(
+    id_proyecto: int = Body(..., embed=True, description="ID del proyecto curricular"),
+    anio_inicio: Optional[int] = Body(None, description="Año de inicio del rango"),
+    anio_fin: Optional[int] = Body(None, description="Año de fin del rango")
+):
+    """
+    Obtiene los datos para el gráfico de barras: total de productos por grupo de un proyecto
+    
+    Retorna:
+    - proyecto: nombre del proyecto
+    - id_proyecto: ID del proyecto
+    - grupos: lista con id_grupo, nombre y total_productos
+    - total_proyecto: suma total de productos del proyecto
+    """
+    try:
+        from modules import productividad as prod_mod
+        
+        datos = prod_mod.obtener_datos_grafico_barras_por_proyecto(id_proyecto, anio_inicio, anio_fin)
+        
+        if not datos:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No se encontraron datos para el proyecto con ID: {id_proyecto}"
+            )
+        
+        return {
+            "status": "success",
+            "data": datos
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener datos del gráfico de barras: {str(e)}"
+        )
 
 # ==================== ENDPOINTS DE DATOS AUXILIARES ====================
 

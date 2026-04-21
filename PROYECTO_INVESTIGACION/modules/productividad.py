@@ -544,6 +544,270 @@ class Productividad:
             print(f"Error exportando a Excel: {e}")
             return False
 
+    def obtener_datos_grafico_pastel_proyectos(self, anio_inicio: int = None, anio_fin: int = None):
+        """
+        Obtiene los datos para el gráfico de pastel: total de productos por proyecto curricular
+        Puede filtrar por rango de años
+        
+        Retorna:
+        {
+            'proyectos': [
+                {'nombre': 'Ingeniería de Sistemas', 'total_productos': 150},
+                {'nombre': 'Ingeniería Catastral', 'total_productos': 80},
+                ...
+            ],
+            'total_general': 500
+        }
+        """
+        try:
+            if not self.conectar_bd():
+                print("Error: No se pudo conectar a la base de datos")
+                return None
+            
+            # Construir condición de fechas para las subconsultas
+            fecha_condition = ""
+            params = []
+            
+            if anio_inicio and anio_fin:
+                fecha_condition = "AND a.anio BETWEEN %s AND %s"
+                params = [anio_inicio, anio_fin, anio_inicio, anio_fin, 
+                        anio_inicio, anio_fin, anio_inicio, anio_fin,
+                        anio_inicio, anio_fin, anio_inicio, anio_fin,
+                        anio_inicio, anio_fin, anio_inicio, anio_fin]
+            elif anio_inicio:
+                fecha_condition = "AND a.anio >= %s"
+                params = [anio_inicio, anio_inicio, anio_inicio, anio_inicio,
+                        anio_inicio, anio_inicio, anio_inicio, anio_inicio]
+            elif anio_fin:
+                fecha_condition = "AND a.anio <= %s"
+                params = [anio_fin, anio_fin, anio_fin, anio_fin,
+                        anio_fin, anio_fin, anio_fin, anio_fin]
+            
+            # Consulta para obtener total de productos por proyecto
+            query = f"""
+                SELECT 
+                    p.id_proyecto,
+                    p.nombre_proyecto,
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM GRUPOINVESTIGACION g
+                        JOIN ARTICULOS a ON a.id_grupo = g.id_grupo
+                        WHERE g.id_proyecto = p.id_proyecto
+                        {fecha_condition.replace('a.', 'a.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM GRUPOINVESTIGACION g
+                        JOIN LIBROS l ON l.id_grupo = g.id_grupo
+                        WHERE g.id_proyecto = p.id_proyecto
+                        {fecha_condition.replace('a.', 'l.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM GRUPOINVESTIGACION g
+                        JOIN CAPITULOS_LIBROS cl ON cl.id_grupo = g.id_grupo
+                        WHERE g.id_proyecto = p.id_proyecto
+                        {fecha_condition.replace('a.', 'cl.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM GRUPOINVESTIGACION g
+                        JOIN SOFTWARE s ON s.id_grupo = g.id_grupo
+                        WHERE g.id_proyecto = p.id_proyecto
+                        {fecha_condition.replace('a.', 's.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM GRUPOINVESTIGACION g
+                        JOIN PROTOTIPOS pr ON pr.id_grupo = g.id_grupo
+                        WHERE g.id_proyecto = p.id_proyecto
+                        {fecha_condition.replace('a.', 'pr.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM GRUPOINVESTIGACION g
+                        JOIN TRABAJOS_DIRIGIDOS td ON td.id_grupo = g.id_grupo
+                        WHERE g.id_proyecto = p.id_proyecto
+                        {fecha_condition.replace('a.', 'td.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM GRUPOINVESTIGACION g
+                        JOIN EVENTOS_CIENTIFICOS ec ON ec.id_grupo = g.id_grupo
+                        WHERE g.id_proyecto = p.id_proyecto
+                        {fecha_condition.replace('a.', 'ec.') if fecha_condition else ''}
+                    ), 0) AS total_productos
+                FROM PROYECTOS_CURRICULARES p
+                ORDER BY total_productos DESC
+            """
+            
+            self.cursor.execute(query, params)
+            resultados = self.cursor.fetchall()
+            
+            # Consumir resultados pendientes
+            while self.cursor.nextset():
+                pass
+            
+            proyectos = []
+            total_general = 0
+            
+            for row in resultados:
+                if row['total_productos'] > 0:
+                    proyectos.append({
+                        'id_proyecto': row['id_proyecto'],
+                        'nombre': row['nombre_proyecto'],
+                        'total_productos': row['total_productos']
+                    })
+                    total_general += row['total_productos']
+            
+            return {
+                'proyectos': proyectos,
+                'total_general': total_general
+            }
+            
+        except Exception as e:
+            print(f"Error obteniendo datos para gráfico de pastel: {e}")
+            import traceback
+            traceback.print_exc()
+            return None
+        finally:
+            self.cerrar_conexion()
+
+
+    def obtener_datos_grafico_barras_por_proyecto(self, id_proyecto: int, anio_inicio: int = None, anio_fin: int = None):
+        """
+        Obtiene los datos para el gráfico de barras: total de productos por grupo de un proyecto específico
+        Puede filtrar por rango de años
+        
+        Retorna:
+        {
+            'proyecto': 'Ingeniería de Sistemas',
+            'grupos': [
+                {'id_grupo': 1, 'nombre': 'Grupo A', 'total_productos': 45},
+                {'id_grupo': 2, 'nombre': 'Grupo B', 'total_productos': 32},
+                ...
+            ],
+            'total_proyecto': 150
+        }
+        """
+        try:
+            if not self.conectar_bd():
+                print("Error: No se pudo conectar a la base de datos")
+                return None
+            
+            # Primero obtener el nombre del proyecto
+            query_proyecto = "SELECT nombre_proyecto FROM PROYECTOS_CURRICULARES WHERE id_proyecto = %s"
+            self.cursor.execute(query_proyecto, (id_proyecto,))
+            proyecto_info = self.cursor.fetchone()
+            
+            if not proyecto_info:
+                print(f"No se encontró el proyecto con ID: {id_proyecto}")
+                return None
+            
+            # Construir condición de fechas
+            fecha_condition = ""
+            params = [id_proyecto]
+            
+            if anio_inicio and anio_fin:
+                fecha_condition = "AND a.anio BETWEEN %s AND %s"
+                params.extend([anio_inicio, anio_fin, anio_inicio, anio_fin,
+                            anio_inicio, anio_fin, anio_inicio, anio_fin,
+                            anio_inicio, anio_fin, anio_inicio, anio_fin,
+                            anio_inicio, anio_fin, anio_inicio, anio_fin])
+            elif anio_inicio:
+                fecha_condition = "AND a.anio >= %s"
+                params.extend([anio_inicio, anio_inicio, anio_inicio, anio_inicio,
+                            anio_inicio, anio_inicio, anio_inicio, anio_inicio])
+            elif anio_fin:
+                fecha_condition = "AND a.anio <= %s"
+                params.extend([anio_fin, anio_fin, anio_fin, anio_fin,
+                            anio_fin, anio_fin, anio_fin, anio_fin])
+            
+            # Consulta para obtener total de productos por grupo del proyecto
+            query = f"""
+                SELECT 
+                    g.id_grupo,
+                    g.nombre_grupo,
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM ARTICULOS a 
+                        WHERE a.id_grupo = g.id_grupo
+                        {fecha_condition.replace('a.', 'a.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM LIBROS l 
+                        WHERE l.id_grupo = g.id_grupo
+                        {fecha_condition.replace('a.', 'l.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM CAPITULOS_LIBROS cl 
+                        WHERE cl.id_grupo = g.id_grupo
+                        {fecha_condition.replace('a.', 'cl.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM SOFTWARE s 
+                        WHERE s.id_grupo = g.id_grupo
+                        {fecha_condition.replace('a.', 's.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM PROTOTIPOS pr 
+                        WHERE pr.id_grupo = g.id_grupo
+                        {fecha_condition.replace('a.', 'pr.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM TRABAJOS_DIRIGIDOS td 
+                        WHERE td.id_grupo = g.id_grupo
+                        {fecha_condition.replace('a.', 'td.') if fecha_condition else ''}
+                    ), 0) +
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM EVENTOS_CIENTIFICOS ec 
+                        WHERE ec.id_grupo = g.id_grupo
+                        {fecha_condition.replace('a.', 'ec.') if fecha_condition else ''}
+                    ), 0) AS total_productos
+                FROM GRUPOINVESTIGACION g
+                WHERE g.id_proyecto = %s
+                ORDER BY total_productos DESC
+            """
+            
+            self.cursor.execute(query, params)
+            resultados = self.cursor.fetchall()
+            
+            # Consumir resultados pendientes
+            while self.cursor.nextset():
+                pass
+            
+            grupos = []
+            total_proyecto = 0
+            
+            for row in resultados:
+                if row['total_productos'] > 0:
+                    grupos.append({
+                        'id_grupo': row['id_grupo'],
+                        'nombre': row['nombre_grupo'],
+                        'total_productos': row['total_productos']
+                    })
+                    total_proyecto += row['total_productos']
+            
+            return {
+                'proyecto': proyecto_info['nombre_proyecto'],
+                'id_proyecto': id_proyecto,
+                'grupos': grupos,
+                'total_proyecto': total_proyecto
+            }
+            
+        except Exception as e:
+            print(f"Error obteniendo datos para gráfico de barras: {e}")
+            import traceback
+            traceback.print_exc()
+            return None
+        finally:
+            self.cerrar_conexion()
 
 # Funciones globales para uso desde la interfaz gráfica
 def consultar_productividad(filtros):
@@ -568,3 +832,14 @@ def exportar_resultados(resultados, ruta_destino):
     """Función global para exportar resultados a Excel"""
     prod = Productividad()
     return prod.exportar_a_excel(resultados, ruta_destino)
+
+def obtener_datos_grafico_pastel_proyectos(anio_inicio: int = None, anio_fin: int = None):
+    """Función global para obtener datos del gráfico de pastel por proyectos"""
+    prod = Productividad()
+    return prod.obtener_datos_grafico_pastel_proyectos(anio_inicio, anio_fin)
+
+
+def obtener_datos_grafico_barras_por_proyecto(id_proyecto: int, anio_inicio: int = None, anio_fin: int = None):
+    """Función global para obtener datos del gráfico de barras por grupos de un proyecto"""
+    prod = Productividad()
+    return prod.obtener_datos_grafico_barras_por_proyecto(id_proyecto, anio_inicio, anio_fin)
