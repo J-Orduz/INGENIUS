@@ -512,3 +512,509 @@
   background-color: rgba(0, 0, 0, 0.75);
   color: white;
 }
+
+/* Filtros desplegables */
+.filtros-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  padding: var(--spacing-sm) 0;
+}
+
+.filtros-header h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.filtros-flecha {
+  font-size: 1rem;
+  transition: transform 0.3s ease;
+  color: var(--primary-color);
+}
+
+.filtros-flecha.abierta {
+  transform: rotate(180deg);
+}
+
+.filtros-contenido {
+  margin-top: var(--spacing-lg);
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.filtros-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.filtro-select {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 2px solid var(--bg-gray);
+  border-radius: var(--border-radius-sm);
+  font-size: 1rem;
+  background-color: var(--bg-white);
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+.filtro-select:focus {
+  outline: none;
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px rgba(255, 102, 0, 0.1);
+}
+
+.filtros-botones {
+  display: flex;
+  gap: var(--spacing-md);
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .filtros-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .filtros-botones {
+    flex-direction: column;
+  }
+  
+  .filtros-botones button {
+    width: 100%;
+  }
+}
+
+/* Resumen de filtros */
+.resumen-filtros {
+  background: linear-gradient(135deg, var(--primary-color) 0%, #0055a0 100%);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-lg);
+  color: var(--text-white);
+  flex: 1;
+}
+
+.resumen-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  padding-bottom: var(--spacing-md);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.resumen-item.principal {
+  border-bottom: 2px solid var(--secondary-color);
+}
+
+.resumen-icono {
+  font-size: 1.5rem;
+}
+
+.resumen-texto {
+  flex: 1;
+}
+
+.resumen-titulo {
+  font-size: 1.2rem;
+  font-weight: bold;
+  margin-bottom: var(--spacing-xs);
+}
+
+.resumen-subtitulo {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+.resumen-valor {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.resumen-total {
+  margin-top: var(--spacing-md);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  text-align: right;
+  font-size: 1rem;
+}
+
+.resumen-total strong {
+  font-size: 1.3rem;
+  color: var(--secondary-color);
+}
+
+/* Estadísticas de productos */
+.estadisticas-productos {
+  background-color: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+  margin: var(--spacing-lg) 0;
+}
+
+.estadisticas-header {
+  margin-bottom: var(--spacing-md);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 2px solid var(--bg-gray);
+}
+
+.estadisticas-header h3 {
+  color: var(--primary-color);
+  margin: 0;
+}
+
+.estadistica-grupos {
+  background-color: var(--bg-light);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--border-radius-sm);
+  display: inline-block;
+  margin-bottom: var(--spacing-md);
+}
+
+.estadisticas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--spacing-sm);
+}
+
+.estadistica-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: var(--bg-light);
+  border-radius: var(--border-radius-sm);
+}
+
+.estadistica-item.destacado {
+  background: linear-gradient(135deg, var(--secondary-color) 0%, #ff8533 100%);
+  color: var(--text-white);
+}
+
+.estadistica-label {
+  font-weight: 500;
+}
+
+.estadistica-valor {
+  font-weight: bold;
+  font-size: 1.1rem;
+}
+
+/* Tabla de resultados */
+.tabla-resultados-container {
+  overflow-x: auto;
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-sm);
+  background-color: var(--bg-white);
+  margin-top: var(--spacing-lg);
+}
+
+.tabla-resultados {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.tabla-resultados th,
+.tabla-resultados td {
+  padding: var(--spacing-sm) var(--spacing-md);
+  text-align: left;
+  border-bottom: 1px solid var(--bg-gray);
+  vertical-align: top;
+}
+
+.tabla-resultados th {
+  background-color: var(--primary-color);
+  color: var(--text-white);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+
+.tabla-resultados tr:hover {
+  background-color: var(--accent-color);
+}
+
+.nombre-producto {
+  max-width: 300px;
+  word-wrap: break-word;
+}
+
+.autores-cell {
+  max-width: 250px;
+  word-wrap: break-word;
+}
+
+.tabla-vacia {
+  text-align: center;
+  padding: var(--spacing-xl);
+  color: var(--text-light);
+}
+
+/* Resultados header */
+.resultados-header-container {
+  display: flex;
+  gap: var(--spacing-lg);
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-lg);
+}
+
+.btn-exportar-excel {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background-color: #28a745;
+  color: white;
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 1rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.btn-exportar-excel:hover {
+  background-color: #218838;
+  transform: translateY(-2px);
+}
+
+.btn-volver-graficos {
+  padding: var(--spacing-xs) var(--spacing-md);
+  background-color: var(--bg-gray);
+  color: var(--text-dark);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 0.9rem;
+}
+
+.btn-volver-graficos:hover {
+  background-color: var(--secondary-color);
+  color: var(--text-white);
+}
+
+/* Modal de exportación */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background-color: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-lg);
+  width: 90%;
+  max-width: 500px;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-content h3 {
+  margin-bottom: var(--spacing-lg);
+  color: var(--primary-color);
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-lg);
+}
+
+.btn-cancel {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background-color: var(--bg-gray);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+}
+
+.btn-cancel:hover {
+  background-color: #dc3545;
+  color: white;
+}
+
+.btn-confirm {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background-color: #28a745;
+  color: white;
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+}
+
+.btn-confirm:hover {
+  background-color: #218838;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .resultados-header-container {
+    flex-direction: column;
+  }
+  
+  .btn-exportar-excel {
+    width: 100%;
+    text-align: center;
+  }
+  
+  .estadisticas-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .tabla-resultados th,
+  .tabla-resultados td {
+    padding: var(--spacing-xs);
+    font-size: 0.75rem;
+  }
+  
+  .nombre-producto {
+    max-width: 150px;
+  }
+  
+  .autores-cell {
+    max-width: 120px;
+  }
+}
+
+/* Contenedor principal de resultados */
+.resultados-layout {
+  width: 100%;
+}
+
+/* Contenedor de las dos columnas (filtros izquierda, estadísticas derecha) */
+.resultados-contenedor-principal {
+  display: flex;
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-lg);
+  flex-wrap: wrap;
+}
+
+/* Columna izquierda - Resumen de filtros */
+.resultados-columna-izquierda {
+  flex: 1;
+  min-width: 320px;
+}
+
+/* Columna derecha - Estadísticas y botón */
+.resultados-columna-derecha {
+  flex: 1;
+  min-width: 320px;
+}
+
+/* Contenedor que agrupa estadísticas y botón de exportar */
+.estadisticas-header-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  height: 100%;
+}
+
+/* Ajustes para el componente de estadísticas */
+.estadisticas-productos {
+  background-color: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+  flex: 1;
+}
+
+/* Botón de exportar dentro de la columna derecha */
+.estadisticas-header-actions .btn-exportar-excel {
+  align-self: flex-start;
+  white-space: nowrap;
+}
+
+/* Ajustes responsivos */
+@media (max-width: 900px) {
+  .resultados-contenedor-principal {
+    flex-direction: column;
+  }
+  
+  .resultados-columna-izquierda,
+  .resultados-columna-derecha {
+    width: 100%;
+  }
+  
+  .estadisticas-header-actions {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  
+  .estadisticas-header-actions .estadisticas-productos {
+    flex: 2;
+  }
+  
+  .estadisticas-header-actions .btn-exportar-excel {
+    flex: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .estadisticas-header-actions {
+    flex-direction: column;
+  }
+  
+  .estadisticas-header-actions .btn-exportar-excel {
+    align-self: stretch;
+    text-align: center;
+  }
+}
+
+/* Estadísticas y botón en la misma fila horizontal */
+.estadisticas-contenedor {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  background-color: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.estadisticas-contenedor .estadisticas-productos {
+  flex: 1;
+  padding: 0;
+  box-shadow: none;
+  margin: 0;
+}
+
+.estadisticas-contenedor .btn-exportar-excel {
+  flex-shrink: 0;
+  margin-top: var(--spacing-xs);
+}
+
+@media (max-width: 700px) {
+  .estadisticas-contenedor {
+    flex-direction: column;
+  }
+  
+  .estadisticas-contenedor .btn-exportar-excel {
+    align-self: stretch;
+  }
+}
