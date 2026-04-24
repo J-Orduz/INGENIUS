@@ -482,76 +482,127 @@ class Productividad:
             self.cerrar_conexion()
     
     def exportar_a_excel(self, resultados, ruta_destino):
-        """Exporta los resultados a un archivo Excel"""
+        """Exporta los resultados a un archivo Excel siempre incluyendo una hoja de detalle"""
         try:
             if not resultados or not resultados.get('datos'):
                 print("No hay datos para exportar")
                 return False
             
-            # Crear DataFrame según el tipo de resultado
-            if resultados['tipo'] == 'grupos':
-                df = pd.DataFrame(resultados['datos'])
-                nombre_hoja = 'Grupos_Investigacion'
-            
-            elif resultados['tipo'] == 'grupos_con_productos':
-                # Para grupos con sus productos agrupados
-                df = pd.DataFrame(resultados['datos'])
-                nombre_hoja = 'Grupos_Productos'
-            
-            elif resultados['tipo'] == 'agrupado_por_tipo':
-                # Crear DataFrame con resumen por tipo
-                resumen = []
-                for item in resultados['datos']:
-                    resumen.append({
-                        'Tipo de Producto': item['tipo_producto'],
-                        'Cantidad': item['cantidad']
-                    })
-                df_resumen = pd.DataFrame(resumen)
+            with pd.ExcelWriter(ruta_destino, engine='openpyxl') as writer:
+                # Variable para saber si ya se creó la hoja de detalle
+                detalle_creado = False
                 
-                # Crear hoja de detalle
-                detalle = []
-                for item in resultados['datos']:
-                    for prod in item['productos']:
-                        detalle_item = {
+                # Caso 1: grupos
+                if resultados['tipo'] == 'grupos':
+                    df = pd.DataFrame(resultados['datos'])
+                    df.to_excel(writer, sheet_name='Grupos_Investigacion', index=False)
+                    detalle_creado = True
+                
+                # Caso 2: grupos_con_productos
+                elif resultados['tipo'] == 'grupos_con_productos':
+                    df = pd.DataFrame(resultados['datos'])
+                    df.to_excel(writer, sheet_name='Grupos_Productos', index=False)
+                    
+                    # Hoja de detalle con productos individuales
+                    if resultados.get('productos_individuales'):
+                        df_detalle = pd.DataFrame(resultados['productos_individuales'])
+                        # Seleccionar columnas relevantes
+                        columnas_detalle = ['nombre_grupo', 'tipo_producto', 'nombre_producto', 'anio', 'autores', 'clasificacion']
+                        columnas_existentes = [col for col in columnas_detalle if col in df_detalle.columns]
+                        df_detalle = df_detalle[columnas_existentes]
+                        # Renombrar columnas
+                        df_detalle = df_detalle.rename(columns={
+                            'nombre_grupo': 'Grupo de Investigación',
+                            'tipo_producto': 'Tipo de Producto',
+                            'nombre_producto': 'Nombre del Producto',
+                            'anio': 'Año',
+                            'autores': 'Autores',
+                            'clasificacion': 'Clasificación'
+                        })
+                        df_detalle.to_excel(writer, sheet_name='Detalle', index=False)
+                        detalle_creado = True
+                
+                # Caso 3: agrupado_por_tipo
+                elif resultados['tipo'] == 'agrupado_por_tipo':
+                    # Crear DataFrame con resumen por tipo
+                    resumen = []
+                    for item in resultados['datos']:
+                        resumen.append({
                             'Tipo de Producto': item['tipo_producto'],
-                            'Nombre': prod['nombre'],
-                            'Año': prod['anio'],
-                            'Autores': prod['autores']
-                        }
-                        # Agregar clasificación si existe
-                        if 'clasificacion' in prod:
-                            detalle_item['Clasificación'] = prod['clasificacion']
-                        detalle.append(detalle_item)
-                df_detalle = pd.DataFrame(detalle)
-                
-                # Guardar en Excel con múltiples hojas
-                with pd.ExcelWriter(ruta_destino, engine='openpyxl') as writer:
+                            'Cantidad': item['cantidad']
+                        })
+                    df_resumen = pd.DataFrame(resumen)
                     df_resumen.to_excel(writer, sheet_name='Resumen', index=False)
+                    
+                    # Crear hoja de detalle desde productos_individuales
+                    if resultados.get('productos_individuales'):
+                        df_detalle = pd.DataFrame(resultados['productos_individuales'])
+                        columnas_detalle = ['nombre_grupo', 'tipo_producto', 'nombre_producto', 'anio', 'autores', 'clasificacion']
+                        columnas_existentes = [col for col in columnas_detalle if col in df_detalle.columns]
+                        df_detalle = df_detalle[columnas_existentes]
+                        df_detalle = df_detalle.rename(columns={
+                            'nombre_grupo': 'Grupo de Investigación',
+                            'tipo_producto': 'Tipo de Producto',
+                            'nombre_producto': 'Nombre del Producto',
+                            'anio': 'Año',
+                            'autores': 'Autores',
+                            'clasificacion': 'Clasificación'
+                        })
+                        df_detalle.to_excel(writer, sheet_name='Detalle', index=False)
+                        detalle_creado = True
+                    else:
+                        # Si no hay productos_individuales, crear detalle desde los datos agrupados
+                        detalle = []
+                        for item in resultados['datos']:
+                            for prod in item['productos']:
+                                detalle_item = {
+                                    'Tipo de Producto': item['tipo_producto'],
+                                    'Nombre': prod['nombre'],
+                                    'Año': prod['anio'],
+                                    'Autores': prod['autores']
+                                }
+                                if 'clasificacion' in prod:
+                                    detalle_item['Clasificación'] = prod['clasificacion']
+                                detalle.append(detalle_item)
+                        if detalle:
+                            df_detalle = pd.DataFrame(detalle)
+                            df_detalle.to_excel(writer, sheet_name='Detalle', index=False)
+                            detalle_creado = True
+                
+                # Caso 4: lista_productos
+                else:  # lista_productos
+                    df = pd.DataFrame(resultados['datos'])
+                    # Seleccionar columnas relevantes
+                    columnas = ['nombre_grupo', 'proyecto', 'tipo_producto', 'nombre_producto', 'anio', 'autores']
+                    if resultados['datos'] and 'clasificacion' in resultados['datos'][0]:
+                        columnas.append('clasificacion')
+                    df = df[[c for c in columnas if c in df.columns]]
+                    
+                    # Renombrar para mejor presentación como hoja de detalle
+                    df = df.rename(columns={
+                        'nombre_grupo': 'Grupo de Investigación',
+                        'proyecto': 'Proyecto Curricular',
+                        'tipo_producto': 'Tipo de Producto',
+                        'nombre_producto': 'Nombre del Producto',
+                        'anio': 'Año',
+                        'autores': 'Autores',
+                        'clasificacion': 'Clasificación'
+                    })
+                    df.to_excel(writer, sheet_name='Detalle', index=False)
+                    detalle_creado = True
+                
+                # Si por algún motivo no se creó la hoja de detalle, crearla desde los datos originales
+                if not detalle_creado and resultados.get('datos'):
+                    df_detalle = pd.DataFrame(resultados['datos'])
                     df_detalle.to_excel(writer, sheet_name='Detalle', index=False)
-                
-                print(f" Exportado exitosamente a: {ruta_destino}")
-                return True
             
-            else:  # lista_productos
-                df = pd.DataFrame(resultados['datos'])
-                nombre_hoja = 'Productos'
-                
-                # Seleccionar columnas relevantes
-                columnas = ['nombre_grupo', 'proyecto', 'tipo_producto', 'nombre_producto', 'anio', 'autores']
-                # Agregar clasificación si existe en los datos
-                if resultados['datos'] and 'clasificacion' in resultados['datos'][0]:
-                    columnas.append('clasificacion')
-                df = df[[c for c in columnas if c in df.columns]]
-            
-            if df is not None:
-                df.to_excel(ruta_destino, index=False, sheet_name=nombre_hoja)
-                print(f" Exportado exitosamente a: {ruta_destino}")
-                return True
-            
-            return False
+            print(f"Exportado exitosamente a: {ruta_destino}")
+            return True
             
         except Exception as e:
             print(f"Error exportando a Excel: {e}")
+            import traceback
+            traceback.print_exc()
             return False
 
     def obtener_datos_grafico_pastel_por_tipo_producto(self, anio_inicio: int = None, anio_fin: int = None):
