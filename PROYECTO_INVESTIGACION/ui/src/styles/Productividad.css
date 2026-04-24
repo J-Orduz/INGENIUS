@@ -719,10 +719,11 @@
 /* Tabla de resultados */
 .tabla-resultados-container {
   overflow-x: auto;
-  border-radius: var(--border-radius-lg);
+  border-radius: var(--border-radius-xl);
   box-shadow: var(--shadow-sm);
   background-color: var(--bg-white);
   margin-top: var(--spacing-lg);
+  padding: var(--spacing-md); 
 }
 
 .tabla-resultados {
@@ -904,6 +905,13 @@
 /* Contenedor principal de resultados */
 .resultados-layout {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.resultados-layout .resumen-filtros {
+  width: 100%;
 }
 
 /* Contenedor de las dos columnas (filtros izquierda, estadísticas derecha) */
@@ -1016,5 +1024,427 @@
   
   .estadisticas-contenedor .btn-exportar-excel {
     align-self: stretch;
+  }
+}
+
+/* Datalist personalizado */
+.datalist-container {
+  position: relative;
+  width: 100%;
+  margin-bottom: var(--spacing-md);
+}
+
+.datalist-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.filtro-input {
+  flex: 1;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 2px solid var(--bg-gray);
+  border-radius: var(--border-radius-sm);
+  font-size: 1rem;
+  background-color: var(--bg-white);
+  color: var(--text-dark);
+  transition: var(--transition);
+  width: 100%;
+}
+
+.filtro-input:focus {
+  outline: none;
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px rgba(255, 102, 0, 0.1);
+}
+
+.datalist-toggle {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-light);
+  font-size: 0.8rem;
+  padding: 4px 8px;
+  border-radius: var(--border-radius-sm);
+}
+
+.datalist-toggle:hover {
+  color: var(--secondary-color);
+  background-color: var(--bg-light);
+}
+
+.datalist-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background-color: var(--bg-white);
+  border: 1px solid var(--bg-gray);
+  border-radius: var(--border-radius-sm);
+  box-shadow: var(--shadow-md);
+  max-height: 250px;
+  overflow-y: auto;
+  z-index: 1000;
+  margin-top: 4px;
+}
+
+.datalist-option {
+  padding: var(--spacing-sm) var(--spacing-md);
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 0.9rem;
+  color: var(--text-dark);
+  background-color: var(--bg-white);
+  border-bottom: 1px solid var(--bg-light);
+}
+
+.datalist-option:last-child {
+  border-bottom: none;
+}
+
+.datalist-option:hover,
+.datalist-option.highlighted {
+  background-color: var(--accent-color);
+}
+
+.datalist-option.selected {
+  background-color: var(--primary-color);
+  color: var(--text-white);
+}
+
+.datalist-option.no-results {
+  color: var(--text-light);
+  font-style: italic;
+  cursor: default;
+  text-align: center;
+}
+
+.datalist-option.no-results:hover {
+  background-color: var(--bg-white);
+}
+/* Estilos para tarjetas de productos */
+.estadisticas-productos-tarjetas {
+  background-color: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+  width: 100%;
+}
+
+.estadisticas-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-lg);
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.estadisticas-header h3 {
+  color: var(--primary-color);
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.estadistica-grupos-badge {
+  background-color: var(--primary-color);
+  color: var(--text-white);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* Tarjetas en una sola línea horizontal */
+.tarjetas-linea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  justify-content: space-between;
+}
+
+/* Tarjeta individual */
+.tarjeta-producto {
+  flex: 1;
+  min-width: 100px;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-md);
+  text-align: center;
+  transition: var(--transition);
+  cursor: default;
+  border: 1px solid var(--bg-gray);
+}
+
+.tarjeta-producto:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.tarjeta-icono {
+  font-size: 2.5rem;
+  margin-bottom: var(--spacing-sm);
+}
+
+.tarjeta-valor {
+  font-size: 2rem;
+  font-weight: bold;
+  color: var(--primary-color);
+  line-height: 1.2;
+  margin-bottom: var(--spacing-xs);
+}
+
+.tarjeta-label {
+  font-size: 0.85rem;
+  color: var(--text-light);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Botón de exportar alineado a la derecha */
+.resultados-layout .btn-exportar-excel {
+  align-self: flex-end;
+  margin-bottom: var(--spacing-sm);
+}
+
+/* Responsive - cuando las tarjetas no caben en una línea */
+@media (max-width: 800px) {
+  .tarjetas-linea {
+    flex-wrap: wrap;
+  }
+  
+  .tarjeta-producto {
+    flex: 1 1 calc(33.33% - var(--spacing-md));
+    min-width: 80px;
+  }
+}
+
+@media (max-width: 500px) {
+  .tarjeta-producto {
+    flex: 1 1 calc(50% - var(--spacing-md));
+  }
+  
+  .tarjeta-valor {
+    font-size: 1.2rem;
+  }
+  
+  .tarjeta-icono {
+    font-size: 1.5rem;
+  }
+  
+  .tarjeta-label {
+    font-size: 0.6rem;
+  }
+}
+
+/* Controles de la tabla */
+.tabla-header-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-md);
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.tabla-info {
+  font-size: 0.85rem;
+  color: var(--text-light);
+}
+
+.tabla-info strong {
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+.tabla-paginacion-controls label {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  font-size: 0.85rem;
+  color: var(--text-light);
+}
+
+.paginacion-select {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border: 1px solid var(--bg-gray);
+  border-radius: var(--border-radius-sm);
+  background-color: var(--bg-white);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.paginacion-select:hover {
+  border-color: var(--secondary-color);
+}
+
+/* Contenedor scroll para tabla */
+.tabla-scroll-container {
+  overflow-x: auto;
+  border-radius: var(--border-radius-xl);
+  box-shadow: var(--shadow-md);
+  background-color: var(--bg-white);
+}
+
+/* Estilos de la tabla */
+.tabla-resultados {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  min-width: 800px;
+}
+
+.tabla-resultados th,
+.tabla-resultados td {
+  padding: var(--spacing-sm) var(--spacing-md);
+  text-align: left;
+  border-bottom: 1px solid var(--bg-gray);
+  vertical-align: top;
+}
+
+.tabla-resultados th {
+  background-color: var(--primary-color);
+  color: var(--text-white);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+
+.tabla-resultados tr:hover {
+  background-color: var(--accent-color);
+}
+
+/* Columnas específicas */
+.group-cell {
+  font-weight: 500;
+  min-width: 180px;
+}
+
+.type-cell {
+  min-width: 120px;
+}
+
+.nombre-producto {
+  max-width: 300px;
+  word-wrap: break-word;
+  min-width: 200px;
+}
+
+.year-cell {
+  text-align: center;
+  min-width: 70px;
+}
+
+.autores-cell {
+  max-width: 250px;
+  word-wrap: break-word;
+  min-width: 150px;
+}
+
+.clasificacion-cell {
+  text-align: center;
+  min-width: 80px;
+}
+
+/* Paginación */
+.tabla-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-lg);
+  margin-bottom: var(--spacing-lg);
+  padding: var(--spacing-md) 0; 
+  padding-top: var(--spacing-md);
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--bg-gray);
+}
+
+.paginacion-btn {
+  padding: var(--spacing-xs) var(--spacing-md);
+  background-color: var(--bg-gray);
+  color: var(--text-dark);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 0.85rem;
+}
+
+.paginacion-btn:hover:not(:disabled) {
+  background-color: var(--secondary-color);
+  color: var(--text-white);
+}
+
+.paginacion-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.paginacion-numeros {
+  display: flex;
+  gap: var(--spacing-xs);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.paginacion-numero {
+  min-width: 32px;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background-color: var(--bg-white);
+  color: var(--text-dark);
+  border: 1px solid var(--bg-gray);
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 0.85rem;
+}
+
+.paginacion-numero:hover:not(.disabled) {
+  background-color: var(--accent-color);
+  border-color: var(--secondary-color);
+}
+
+.paginacion-numero.active {
+  background-color: var(--secondary-color);
+  color: var(--text-white);
+  border-color: var(--secondary-color);
+}
+
+.paginacion-numero.disabled {
+  cursor: default;
+  background-color: transparent;
+  border: none;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .tabla-header-controls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .tabla-footer {
+    flex-direction: column;
+  }
+  
+  .paginacion-numeros {
+    order: -1;
+  }
+  
+  .tabla-resultados th,
+  .tabla-resultados td {
+    padding: var(--spacing-xs);
+    font-size: 0.75rem;
+  }
+  
+  .nombre-producto {
+    max-width: 150px;
+  }
+  
+  .autores-cell {
+    max-width: 120px;
   }
 }

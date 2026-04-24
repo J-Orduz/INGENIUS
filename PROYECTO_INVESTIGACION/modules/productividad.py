@@ -342,7 +342,7 @@ class Productividad:
         
         # Verificar si hay filtros de año
         tiene_filtro_anio = (filtros.get('anio') or filtros.get('anio_inicio') or filtros.get('anio_fin'))
-        
+
         # Caso 1: Sin filtros de grupo, proyecto, tipo_producto, nombre_producto, año
         # Debe mostrar los grupos y la cantidad de productos por tipo
         if (not filtros.get('nombre_grupo') and not filtros.get('nombre_proyecto') and 
@@ -380,11 +380,16 @@ class Productividad:
                     grupo_datos[tipo] = cantidad
                 datos.append(grupo_datos)
             
+            # Calcular totales por tipo de producto para el resumen
+            totales_por_tipo = self.obtener_estadisticas_por_tipo(resultados)
+            
             return {
                 'tipo': 'grupos_con_productos',
                 'datos': datos,
                 'total_grupos': len(grupos),
-                'total_productos': len(resultados)
+                'total_productos': len(resultados),
+                'productos_individuales': resultados,  # Lista de productos individuales para la tabla
+                'estadisticas_por_tipo': totales_por_tipo  # Totales por tipo para el resumen
             }
         
         # Caso 2: Filtro por grupo o proyecto (con o sin año), sin filtro por tipo de producto
@@ -404,17 +409,21 @@ class Productividad:
                     'anio': r['anio'],
                     'autores': r['autores']
                 }
-                # Agregar clasificación si existe
                 if 'clasificacion' in r:
                     producto['clasificacion'] = r['clasificacion']
                 agrupados[tipo]['productos'].append(producto)
+            
+            # Calcular totales por tipo de producto
+            totales_por_tipo = self.obtener_estadisticas_por_tipo(resultados)
             
             return {
                 'tipo': 'agrupado_por_tipo',
                 'grupo': filtros.get('nombre_grupo'),
                 'proyecto': filtros.get('nombre_proyecto'),
                 'datos': list(agrupados.values()),
-                'total_productos': len(resultados)
+                'total_productos': len(resultados),
+                'productos_individuales': resultados,  # Lista de productos individuales
+                'estadisticas_por_tipo': totales_por_tipo
             }
         
         # Caso 3: Consulta con filtros que devuelve lista de productos
@@ -422,7 +431,8 @@ class Productividad:
             'tipo': 'lista_productos',
             'filtros_aplicados': filtros,
             'datos': resultados,
-            'total': len(resultados)
+            'total': len(resultados),
+            'estadisticas_por_tipo': self.obtener_estadisticas_por_tipo(resultados)
         }
     
     def consultar_grupos(self):
@@ -519,7 +529,7 @@ class Productividad:
                     df_resumen.to_excel(writer, sheet_name='Resumen', index=False)
                     df_detalle.to_excel(writer, sheet_name='Detalle', index=False)
                 
-                print(f"✅ Exportado exitosamente a: {ruta_destino}")
+                print(f" Exportado exitosamente a: {ruta_destino}")
                 return True
             
             else:  # lista_productos
@@ -535,7 +545,7 @@ class Productividad:
             
             if df is not None:
                 df.to_excel(ruta_destino, index=False, sheet_name=nombre_hoja)
-                print(f"✅ Exportado exitosamente a: {ruta_destino}")
+                print(f" Exportado exitosamente a: {ruta_destino}")
                 return True
             
             return False
@@ -846,6 +856,40 @@ class Productividad:
             return None
         finally:
             self.cerrar_conexion()
+
+    def obtener_estadisticas_por_tipo(self, resultados):
+        """
+        Calcula estadísticas de totales por tipo de producto a partir de los resultados
+        Retorna un diccionario con los totales por tipo
+        """
+        estadisticas = {
+            'articulos': 0,
+            'libros': 0,
+            'capitulos': 0,
+            'software': 0,
+            'prototipos': 0,
+            'trabajos_dirigidos': 0,
+            'eventos_cientificos': 0
+        }
+        
+        for r in resultados:
+            tipo = r['tipo_producto']
+            if tipo == 'Artículo':
+                estadisticas['articulos'] += 1
+            elif tipo == 'Libro':
+                estadisticas['libros'] += 1
+            elif tipo == 'Capítulo de libro':
+                estadisticas['capitulos'] += 1
+            elif tipo == 'Software':
+                estadisticas['software'] += 1
+            elif tipo == 'Prototipo':
+                estadisticas['prototipos'] += 1
+            elif tipo == 'Trabajo dirigido':
+                estadisticas['trabajos_dirigidos'] += 1
+            elif tipo == 'Evento científico':
+                estadisticas['eventos_cientificos'] += 1
+        
+        return estadisticas
 
 # Funciones globales para uso desde la interfaz gráfica
 def consultar_productividad(filtros):

@@ -7,11 +7,38 @@ interface EstadisticasProductosProps {
     tipo_producto?: string;
     nombre_grupo?: string;
     proyecto?: string;
+    clasificacion?: string; 
   };
+  estadisticasPorTipo?: {
+    articulos: number;
+    libros: number;
+    capitulos: number;
+    software: number;
+    prototipos: number;
+    trabajos_dirigidos: number;
+    eventos_cientificos: number;
+  };
+  totalGrupos?: number; 
 }
 
-const EstadisticasProductos: React.FC<EstadisticasProductosProps> = ({ resultados, filtros }) => {
-  // Calcular estadísticas
+// Configuración de los productos para las tarjetas
+const PRODUCTOS_CONFIG = [
+  { key: 'articulos', label: 'Artículos', icono: '📄', color: '#003366' },
+  { key: 'libros', label: 'Libros', icono: '📖', color: '#ff6600' },
+  { key: 'capitulos', label: 'Capítulos', icono: '📚', color: '#2e7d32' },
+  { key: 'software', label: 'Software', icono: '💻', color: '#1565c0' },
+  { key: 'prototipos', label: 'Prototipos', icono: '🔧', color: '#cd7f32' },
+  { key: 'trabajos_dirigidos', label: 'Trabajos Dirigidos', icono: '🎓', color: '#9c27b0' },
+  { key: 'eventos_cientificos', label: 'Eventos Científicos', icono: '🔍', color: '#f44336' }
+];
+
+const EstadisticasProductos: React.FC<EstadisticasProductosProps> = ({ 
+  resultados, 
+  filtros,
+  estadisticasPorTipo,
+  totalGrupos
+}) => {
+  // Calcular estadísticas locales (por si no vienen del backend)
   const totalArticulos = resultados.filter(r => r.tipo_producto === 'Artículo').length;
   const totalLibros = resultados.filter(r => r.tipo_producto === 'Libro').length;
   const totalCapitulos = resultados.filter(r => r.tipo_producto === 'Capítulo de libro').length;
@@ -33,10 +60,65 @@ const EstadisticasProductos: React.FC<EstadisticasProductosProps> = ({ resultado
   
   const hayClasificaciones = Object.values(clasificaciones).some(v => v > 0);
   
-  // Mostrar grupos solo si no se filtró por grupo específico
-  const mostrarGrupos = !filtros.nombre_grupo && !filtros.proyecto;
-  const gruposUnicos = mostrarGrupos ? new Set(resultados.map(r => r.nombre_grupo)).size : 0;
+  // Mostrar grupos SOLO cuando el único filtro es proyecto curricular
+  const mostrarGrupos = !filtros.nombre_grupo && 
+                      filtros.proyecto && 
+                      !filtros.tipo_producto && 
+                      !filtros.clasificacion &&
+                      totalGrupos !== undefined && 
+                      totalGrupos > 0;
 
+  // Determinar si se deben mostrar estadísticas por tipo de producto
+  const mostrarEstadisticasPorTipo = !filtros.tipo_producto && !filtros.clasificacion;
+
+  // Crear el objeto de estadísticas
+  const stats = estadisticasPorTipo || {
+    articulos: totalArticulos,
+    libros: totalLibros,
+    capitulos: totalCapitulos,
+    software: totalSoftware,
+    prototipos: totalPrototipos,
+    trabajos_dirigidos: totalTrabajos,
+    eventos_cientificos: totalEventos
+  };
+
+  // Función para formatear números
+  const formatNumber = (num: number): string => {
+    return num.toLocaleString('es-CO');
+  };
+
+  // Si se deben mostrar estadísticas por tipo de producto (tarjetas)
+  if (mostrarEstadisticasPorTipo) {
+    return (
+      <div className="estadisticas-productos-tarjetas">
+        <div className="estadisticas-header">
+          <h3>📈 Resumen de Productos</h3>
+          {mostrarGrupos && (
+            <div className="estadistica-grupos-badge">
+              Grupos: {totalGrupos}
+            </div>
+          )}
+        </div>
+        
+        <div className="tarjetas-linea">
+          {PRODUCTOS_CONFIG.map((producto) => {
+            const valor = stats[producto.key as keyof typeof stats];
+            return (
+              <div key={producto.key} className="tarjeta-producto">
+                <div className="tarjeta-icono" style={{ color: producto.color }}>
+                  {producto.icono}
+                </div>
+                <div className="tarjeta-valor">{formatNumber(valor)}</div>
+                <div className="tarjeta-label">{producto.label}</div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // Comportamiento original para otros filtros (cuando hay clasificaciones o tipo específico)
   return (
     <div className="estadisticas-productos">
       <div className="estadisticas-header">
@@ -45,8 +127,8 @@ const EstadisticasProductos: React.FC<EstadisticasProductosProps> = ({ resultado
       
       {mostrarGrupos && (
         <div className="estadistica-grupos">
-          <span className="estadistica-label">Grupos:</span>
-          <span className="estadistica-valor">{gruposUnicos}</span>
+          <span className="estadistica-label">Grupos: </span>
+          <span className="estadistica-valor">{totalGrupos}</span>
         </div>
       )}
       
@@ -65,53 +147,33 @@ const EstadisticasProductos: React.FC<EstadisticasProductosProps> = ({ resultado
             </div>
           ) : (
             <div className="estadisticas-grid">
-              <div className="estadistica-item">
-                <span className="estadistica-label">📄 Artículos:</span>
-                <span className="estadistica-valor">{totalArticulos}</span>
-              </div>
-              <div className="estadistica-item">
-                <span className="estadistica-label">📖 Libros:</span>
-                <span className="estadistica-valor">{totalLibros}</span>
-              </div>
-              <div className="estadistica-item">
-                <span className="estadistica-label">📚 Capítulos:</span>
-                <span className="estadistica-valor">{totalCapitulos}</span>
-              </div>
-              <div className="estadistica-item">
-                <span className="estadistica-label">💻 Software:</span>
-                <span className="estadistica-valor">{totalSoftware}</span>
-              </div>
-              <div className="estadistica-item">
-                <span className="estadistica-label">🔧 Prototipos:</span>
-                <span className="estadistica-valor">{totalPrototipos}</span>
-              </div>
-              <div className="estadistica-item">
-                <span className="estadistica-label">🎓 Trabajos Dirigidos:</span>
-                <span className="estadistica-valor">{totalTrabajos}</span>
-              </div>
-              <div className="estadistica-item">
-                <span className="estadistica-label">🎪 Eventos Científicos:</span>
-                <span className="estadistica-valor">{totalEventos}</span>
-              </div>
+              {PRODUCTOS_CONFIG.map((producto) => {
+                const valor = stats[producto.key as keyof typeof stats];
+                return (
+                  <div key={producto.key} className="estadistica-item">
+                    <span className="estadistica-label">{producto.icono} {producto.label}:</span>
+                    <span className="estadistica-valor">{formatNumber(valor)}</span>
+                  </div>
+                );
+              })}
             </div>
           )}
         </>
       ) : (
-        // Cuando se selecciona un tipo de producto específico (que no sea artículos)
         (() => {
-          const mapaTipos: { [key: string]: { label: string; total: number } } = {
-            'LIBROS': { label: '📖 Libros', total: totalLibros },
-            'CAPITULOS_LIBROS': { label: '📚 Capítulos de Libros', total: totalCapitulos },
-            'SOFTWARE': { label: '💻 Software', total: totalSoftware },
-            'PROTOTIPOS': { label: '🔧 Prototipos', total: totalPrototipos },
-            'TRABAJOS_DIRIGIDOS': { label: '🎓 Trabajos Dirigidos', total: totalTrabajos },
-            'EVENTOS_CIENTIFICOS': { label: '🎪 Eventos Científicos', total: totalEventos }
+          const mapaTipos: { [key: string]: { label: string; icono: string; total: number } } = {
+            'LIBROS': { label: 'Libros', icono: '📖', total: stats.libros },
+            'CAPITULOS_LIBROS': { label: 'Capítulos de Libros', icono: '📚', total: stats.capitulos },
+            'SOFTWARE': { label: 'Software', icono: '💻', total: stats.software },
+            'PROTOTIPOS': { label: 'Prototipos', icono: '🔧', total: stats.prototipos },
+            'TRABAJOS_DIRIGIDOS': { label: 'Trabajos Dirigidos', icono: '🎓', total: stats.trabajos_dirigidos },
+            'EVENTOS_CIENTIFICOS': { label: 'Eventos Científicos', icono: '🔍', total: stats.eventos_cientificos }
           };
           const info = mapaTipos[filtros.tipo_producto as string];
           return info && (
             <div className="estadistica-item destacado">
-              <span className="estadistica-label">{info.label}:</span>
-              <span className="estadistica-valor">{info.total}</span>
+              <span className="estadistica-label">{info.icono} {info.label}:</span>
+              <span className="estadistica-valor">{formatNumber(info.total)}</span>
             </div>
           );
         })()

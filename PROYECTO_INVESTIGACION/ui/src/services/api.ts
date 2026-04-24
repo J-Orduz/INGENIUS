@@ -732,8 +732,19 @@ export interface ProductoResultado {
 export interface RespuestaProductividad {
   tipo: string;
   datos: ProductoResultado[];
+  total_grupos: number;
   total: number;
+  productos_individuales?: any[]; 
   filtros_aplicados?: FiltrosProductividad;
+  estadisticas_por_tipo?: { 
+    articulos: number;
+    libros: number;
+    capitulos: number;
+    software: number;
+    prototipos: number;
+    trabajos_dirigidos: number;
+    eventos_cientificos: number;
+  };
 }
 
 // Consultar productividad con filtros
@@ -775,13 +786,46 @@ export async function exportarResultadosProductividad(
     });
     
     if (!response.ok) {
-      throw new Error(`Error HTTP: ${response.status}`);
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || `Error HTTP: ${response.status}`);
     }
     
     const data = await response.json();
     return data;
   } catch (error) {
     console.error('Error exportando resultados:', error);
+    throw error;
+  }
+}
+
+// Obtener grupos filtrados por proyecto
+export async function obtenerGruposPorProyecto(proyecto: string): Promise<ApiResponse<GrupoSimple[]>> {
+  try {
+    // Buscar el ID del proyecto primero
+    const proyectosResponse = await obtenerProyectosFiltro();
+    const proyectoEncontrado = proyectosResponse.data?.find(p => p.nombre_proyecto === proyecto);
+    
+    if (!proyectoEncontrado) {
+      // Si no se encuentra el proyecto, devolver todos los grupos
+      return obtenerGruposFiltro();
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/api/grupos/proyecto`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ id_proyecto: proyectoEncontrado.id_proyecto }),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo grupos por proyecto:', error);
     throw error;
   }
 }

@@ -8,6 +8,7 @@ import {
   obtenerTiposProductoFiltro,
   obtenerClasificacionesFiltro,
   consultarProductividad,
+  obtenerGruposPorProyecto,
   exportarResultadosProductividad
 } from '../services/api';
 import type { 
@@ -23,6 +24,7 @@ import EstadisticasProductos from '../components/EstadisticasProductos';
 import TablaResultados from '../components/TablaResultados';
 import BotonExportar from '../components/BotonExportar';
 import '../styles/Productividad.css';
+import DatalistInput from '../components/DatalistInput';
 
 interface ProductividadProps {
   onNavigate: (page: string) => void;
@@ -68,6 +70,9 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
   const [nombreProducto, setNombreProducto] = useState<string>('');
   const [clasificacion, setClasificacion] = useState<string>('');
   const [issn, setIssn] = useState<string>('');
+  const [resultadosEstadisticas, setResultadosEstadisticas] = useState<any>(null);
+  const [totalGrupos, setTotalGrupos] = useState(0);
+  const [gruposFiltrados, setGruposFiltrados] = useState<GrupoSimple[]>([]);
   
   // Estados para datos de los selects
   const [grupos, setGrupos] = useState<GrupoSimple[]>([]);
@@ -77,7 +82,7 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
   
   const [loading, setLoading] = useState(false);
   const [loadingFiltros, setLoadingFiltros] = useState(true);
-  
+  void loadingFiltros;
   // Estados para gráficos
   const [datosPastel, setDatosPastel] = useState<DatoTipoProductoPastel[]>([]);
   const [totalGeneral, setTotalGeneral] = useState(0);
@@ -89,6 +94,20 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
   const [filtrosAplicados, setFiltrosAplicados] = useState<FiltrosProductividad>({});
   const [totalResultados, setTotalResultados] = useState(0);
 
+  const proyectosOptions = proyectos.map(p => ({
+    value: p.nombre_proyecto,
+    label: p.nombre_proyecto
+  }));
+
+  const gruposOptions = gruposFiltrados.map(g => ({
+    value: g.nombre_grupo,
+    label: g.nombre_grupo
+  }));
+
+  const tiposProductoOptions = tiposProducto.map(t => ({
+    value: t.valor,
+    label: t.label
+  }));
   // Validación de fechas
   const validarFechas = (): boolean => {
     // Si hay año específico
@@ -213,6 +232,34 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
     cargarGraficos();
   }, []);
 
+  // Limpiar el grupo seleccionado cuando cambia el proyecto
+  useEffect(() => {
+    if (proyecto) {
+      setNombreGrupo('');  // Limpiar el campo de grupo
+    }
+  }, [proyecto]);
+
+  // Cuando se selecciona una clasificación, automáticamente seleccionar ARTICULOS en tipo de producto
+  useEffect(() => {
+    if (clasificacion && clasificacion !== '') {
+      // Buscar el valor correspondiente para 'ARTICULOS' en las opciones de tipos de producto
+      const articulosOption = tiposProducto.find(t => t.label === 'Artículos');
+      if (articulosOption) {
+        setTipoProducto(articulosOption.valor);
+      } else {
+        setTipoProducto('ARTICULOS');
+      }
+    }
+  }, [clasificacion, tiposProducto]);
+
+  // Cuando el tipo de producto no es ARTICULOS o está vacío, limpiar la clasificación
+  useEffect(() => {
+    if (!tipoProducto || tipoProducto === '' || tipoProducto !== 'ARTICULOS') {
+      setClasificacion('');
+    }
+  }, [tipoProducto]);
+
+
   const cargarGraficos = async () => {
     setLoading(true);
     try {
@@ -258,8 +305,11 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
   };
 
   const handleConsultar = async () => {
+    // Cerrar el panel de filtros
+    setFiltrosAbiertos(false);
+
     // Validar fechas
-    if (!validarFechas()) {
+    if (!validarFechas()) { 
       return;
     }
     
@@ -271,8 +321,15 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
       const response = await consultarProductividad(filtros);
       
       if (response.status === 'success' && response.data) {
-        setResultadosConsulta(response.data.datos || []);
-        setTotalResultados(response.data.total || 0);
+        const productosParaTabla = response.data.productos_individuales || response.data.datos || [];
+        setResultadosConsulta(productosParaTabla);
+        // Calcular total de productos individuales
+      const totalProductos = response.data.productos_individuales 
+        ? response.data.productos_individuales.length 
+        : response.data.total || 0;
+        setTotalResultados(totalProductos);
+        setTotalGrupos(response.data.total_grupos || 0); 
+        setResultadosEstadisticas(response.data.estadisticas_por_tipo || null);
         setModoActual('resultados');
       } else {
         alert('No se encontraron resultados con los filtros seleccionados');
@@ -308,9 +365,67 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
     cargarGraficos();
   };
 
+  const cargarGruposPorProyecto = async (nombreProyecto: string) => {
+    if (!nombreProyecto) {
+      // Si no hay proyecto seleccionado, mostrar todos los grupos
+      setGruposFiltrados(grupos);
+      return;
+    }
+    
+    try {
+      const response = await obtenerGruposPorProyecto(nombreProyecto);
+      if (response.status === 'success' && response.data) {
+        setGruposFiltrados(response.data);
+      } else {
+        setGruposFiltrados(grupos);
+      }
+    } catch (error) {
+      console.error('Error cargando grupos por proyecto:', error);
+      setGruposFiltrados(grupos);
+    }
+  };
+
+  // Efecto para actualizar los grupos filtrados cuando cambia el proyecto
+  useEffect(() => {
+    if (proyecto) {
+      cargarGruposPorProyecto(proyecto);
+    } else {
+      setGruposFiltrados(grupos);
+    }
+  }, [proyecto, grupos]);
+
+  // También actualizar cuando se cargan los grupos inicialmente
+  useEffect(() => {
+    if (grupos.length > 0) {
+      if (proyecto) {
+        cargarGruposPorProyecto(proyecto);
+      } else {
+        setGruposFiltrados(grupos);
+      }
+    }
+  }, [grupos]);
+
   const handleExportar = async (ruta: string, nombre: string) => {
     const filtros = construirFiltros();
-    await exportarResultadosProductividad(filtros, ruta, nombre);
+    try {
+      const response = await exportarResultadosProductividad(filtros, ruta, nombre);
+      // Si la respuesta tiene éxito, retornar sin error
+      if (response && response.status === 'success') {
+        return;
+      }
+      // Si la respuesta tiene ruta_archivo, también es éxito
+      if (response && response.ruta_archivo) {
+        return;
+      }
+      // Si no hay indicación de éxito pero tampoco hay error en la respuesta, asumir éxito
+      if (response && !response.error) {
+        return;
+      }
+      throw new Error(response?.detail || response?.message || 'Error desconocido');
+    } catch (error) {
+      console.error('Error exportando:', error);
+      throw error;
+    }
   };
 
   const toggleFiltros = () => {
@@ -424,7 +539,7 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
                         setAnioFin('');
                       }
                     }}
-                    min="1900"
+                    min="1980"
                     max={new Date().getFullYear() + 10}
                   />
                 </div>
@@ -440,7 +555,7 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
                       setAnioInicio(e.target.value);
                       if (e.target.value) setAnio('');
                     }}
-                    min="1900"
+                    min="1980"
                     max={new Date().getFullYear() + 10}
                   />
                 </div>
@@ -456,57 +571,39 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
                       setAnioFin(e.target.value);
                       if (e.target.value) setAnio('');
                     }}
-                    min="1900"
+                    min="1980"
                     max={new Date().getFullYear() + 10}
                   />
                 </div>
                 
                 <div className="filtro-grupo">
-                  <label>Proyecto curricular</label>
-                  <select 
-                    className="filtro-select"
+                  <DatalistInput
+                    label="Proyecto curricular"
                     value={proyecto}
-                    onChange={(e) => setProyecto(e.target.value)}
-                  >
-                    <option value="">Todos los proyectos</option>
-                    {proyectos.map(p => (
-                      <option key={p.id_proyecto} value={p.nombre_proyecto}>
-                        {p.nombre_proyecto}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setProyecto}
+                    options={proyectosOptions}
+                    placeholder="Escriba para buscar un proyecto..."
+                  />
                 </div>
-                
+
                 <div className="filtro-grupo">
-                  <label>Grupo de investigación</label>
-                  <select 
-                    className="filtro-select"
+                  <DatalistInput
+                    label="Grupo de investigación"
                     value={nombreGrupo}
-                    onChange={(e) => setNombreGrupo(e.target.value)}
-                  >
-                    <option value="">Todos los grupos</option>
-                    {grupos.map(g => (
-                      <option key={g.id_grupo} value={g.nombre_grupo}>
-                        {g.nombre_grupo}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setNombreGrupo}
+                    options={gruposOptions}
+                    placeholder="Escriba para buscar un grupo..."
+                  />
                 </div>
-                
+
                 <div className="filtro-grupo">
-                  <label>Tipo de producto</label>
-                  <select 
-                    className="filtro-select"
+                  <DatalistInput
+                    label="Tipo de producto"
                     value={tipoProducto}
-                    onChange={(e) => setTipoProducto(e.target.value)}
-                  >
-                    <option value="">Todos los tipos</option>
-                    {tiposProducto.map(t => (
-                      <option key={t.valor} value={t.valor}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setTipoProducto}
+                    options={tiposProductoOptions}
+                    placeholder="Escriba para buscar un tipo de producto..."
+                  />
                 </div>
                 
                 <div className="filtro-grupo">
@@ -521,7 +618,7 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
                 </div>
                 
                 <div className="filtro-grupo">
-                  <label>Clasificación (revistas)</label>
+                  <label>Clasificación de los artículos</label>
                   <select 
                     className="filtro-select"
                     value={clasificacion}
@@ -537,7 +634,7 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
                 </div>
                 
                 <div className="filtro-grupo">
-                  <label>ISSN (para artículos)</label>
+                  <label>ISSN (artículos con ese ISSN)</label>
                   <input
                     type="text"
                     className="filtro-input"
@@ -557,7 +654,7 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
                 </button>
               </div>
               <small className="filtro-nota">
-                * Los filtros se combinarán para refinar la consulta
+                * En caso de no seleccionar el año fin, se considerará el año actual como fin del rango. Si no selecciona ningún filtro de año, se mostrarán datos de todos los años disponibles.
               </small>
             </div>
           )}
@@ -678,32 +775,27 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
 
         {/* Modo Resultados */}
         {!loading && modoActual === 'resultados' && resultadosConsulta.length > 0 && (
-        <div className="resultados-layout">
-          <div className="resultados-contenedor-principal">
-            {/* Contenedor izquierdo */}
-            <div className="resultados-columna-izquierda">
-              <ResumenFiltros filtros={filtrosAplicados} totalResultados={totalResultados} />
-            </div>
+          <div className="resultados-layout">
+            {/* 1. Resumen de filtros - ancho completo arriba */}
+            <ResumenFiltros filtros={filtrosAplicados} totalResultados={totalResultados} />
             
-            {/* Contenedor derecho - Estadísticas y botón en fila */}
-            <div className="resultados-columna-derecha">
-              <div className="estadisticas-contenedor">
-                <EstadisticasProductos 
-                  resultados={resultadosConsulta} 
-                  filtros={{
-                    tipo_producto: filtrosAplicados.tipo_producto,
-                    nombre_grupo: filtrosAplicados.nombre_grupo,
-                    proyecto: filtrosAplicados.proyecto
-                  }}
-                />
-                <BotonExportar filtros={filtrosAplicados} onExport={handleExportar} />
-              </div>
-            </div>
+            {/* 2. Estadísticas de productos - tarjetas en una sola línea */}
+            <EstadisticasProductos 
+              resultados={resultadosConsulta} 
+              filtros={{
+                tipo_producto: filtrosAplicados.tipo_producto,
+                nombre_grupo: filtrosAplicados.nombre_grupo,
+                proyecto: filtrosAplicados.proyecto
+              }}
+              estadisticasPorTipo={resultadosEstadisticas}
+              totalGrupos={totalGrupos}
+            />
+            
+            {/* 3. Tabla de resultados - abajo */}
+            <BotonExportar filtros={filtrosAplicados} onExport={handleExportar} />
+            <TablaResultados resultados={resultadosConsulta} />
           </div>
-          
-          <TablaResultados resultados={resultadosConsulta} />
-        </div>
-      )}
+        )}
 
         {/* Mensaje sin datos */}
         {!loading && modoActual === 'resultados' && resultadosConsulta.length === 0 && (

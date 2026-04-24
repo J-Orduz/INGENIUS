@@ -6,7 +6,7 @@ interface BotonExportarProps {
   onExport: (ruta: string, nombre: string) => Promise<void>;
 }
 
-const BotonExportar: React.FC<BotonExportarProps> = ({ filtros, onExport }) => {
+const BotonExportar: React.FC<BotonExportarProps> = ({ filtros:_filtros, onExport }) => {
   const [showDialog, setShowDialog] = useState(false);
   const [exportPath, setExportPath] = useState('');
   const [exportFileName, setExportFileName] = useState('');
@@ -56,12 +56,16 @@ const BotonExportar: React.FC<BotonExportarProps> = ({ filtros, onExport }) => {
     
     setExporting(true);
     try {
-      await onExport(exportPath, exportFileName);
+      console.log('Exportando a:', exportPath, exportFileName);
+      const result = await onExport(exportPath, exportFileName);
+      console.log('Resultado de exportación:', result);
+      
       setShowDialog(false);
       alert('Archivo exportado exitosamente');
     } catch (error) {
-      console.error('Error exportando:', error);
-      alert('Error al exportar el archivo');
+      console.error('Error exportando - Detalle:', error);
+      // Mostrar el mensaje de error real
+      alert(`Error al exportar el archivo: ${error instanceof Error ? error.message : 'Error desconocido'}`);
     } finally {
       setExporting(false);
     }
