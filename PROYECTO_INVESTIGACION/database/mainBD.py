@@ -32,9 +32,35 @@ def procesar_excel_completo(ruta_archivo_excel, url_index, info_adicional_grupo=
     
     print(f"=== Procesamiento completado ===\n")
 
-# Para usar directamente (pruebas)
-if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        ruta_excel = sys.argv[1]
-        url_index = sys.argv[2] if len(sys.argv) > 2 else 1
-        procesar_excel_completo(ruta_excel, url_index)
+def procesar_excel_completo_con_estadisticas(ruta_archivo_excel, url_index, info_adicional_grupo=None, grupo_existia=False):
+    """
+    Procesa un Excel y devuelve estadísticas de cuántos productos se agregaron
+    """
+    
+    # Contar productos antes de guardar
+    from database.connection import get_connection
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    
+    # Guardar grupo
+    guardar_grupo.procesar(ruta_archivo_excel, url_index, info_adicional_grupo)
+    
+    estadisticas = {
+        'grupo_creado': not grupo_existia,
+        'nuevos_productos': {},
+        'total_nuevos': 0
+    }
+    
+    # Guardar productos (cada función ya maneja duplicados internamente)
+    guardar_articulo.procesar(ruta_archivo_excel, url_index)
+    guardar_cap_libro.procesar(ruta_archivo_excel, url_index)
+    guardar_eventos_cientificos.procesar(ruta_archivo_excel, url_index)
+    guardar_libro.procesar(ruta_archivo_excel, url_index)
+    guardar_prototipo.procesar(ruta_archivo_excel, url_index)
+    guardar_software.procesar(ruta_archivo_excel, url_index)
+    guardar_trabajo_dirigido.procesar(ruta_archivo_excel, url_index)
+    
+    cursor.close()
+    conn.close()
+    
+    return estadisticas

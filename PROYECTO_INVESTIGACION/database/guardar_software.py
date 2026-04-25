@@ -64,7 +64,7 @@ class GuardarSoftware:
             if resultado:
                 return resultado['id_grupo']
             else:
-                print(f"  ⚠ No se encontró el grupo: {nombre_grupo}")
+                print(f"   No se encontro el grupo: {nombre_grupo}")
                 return None
         except Exception as e:
             print(f"  Error obteniendo ID del grupo: {e}")
@@ -167,13 +167,13 @@ class GuardarSoftware:
         try:
             # Verificar que tenemos los datos mínimos
             if not datos_software.get('nombre_software'):
-                print(f"    ⚠ Software sin nombre, omitiendo")
+                print(f"     Software sin nombre, omitiendo")
                 return False
             
             # Verificar que tenemos año válido
             anio = datos_software.get('anio')
             if not anio:
-                print(f"    ⚠ Software sin año, omitiendo: {datos_software.get('nombre_software', '')[:50]}...")
+                print(f"     Software sin año, omitiendo: {datos_software.get('nombre_software', '')[:50]}...")
                 return False
             
             # Obtener ID del grupo
@@ -203,7 +203,7 @@ class GuardarSoftware:
                 pass
             
             if existente:
-                print(f"    ⏩ Software ya existe (ID: {existente['id_software']})")
+                print(f"     Software ya existe (ID: {existente['id_software']})")
                 return True
             
             # Insertar nuevo software
@@ -234,19 +234,19 @@ class GuardarSoftware:
             while self.cursor.nextset():
                 pass
             
-            verificacion_str = "✓ Verificado" if datos_software.get('verificacion', 0) else ""
-            print(f"    ✅ Software guardado: {datos_software.get('nombre_software', '')[:50]}... {verificacion_str}")
+            verificacion_str = "Verificado" if datos_software.get('verificacion', 0) else ""
+            print(f"     Software guardado: {datos_software.get('nombre_software', '')[:50]}... {verificacion_str}")
             return True
             
         except Exception as e:
-            print(f"    ❌ Error al guardar software: {e}")
+            print(f"     Error al guardar software: {e}")
             self.connection.rollback()
             return False
     
     def procesar_excel(self, ruta_archivo, url_index):
         """Procesa un archivo Excel y extrae los softwares"""
         try:
-            print(f"\n📄 Procesando software de: {os.path.basename(ruta_archivo)}")
+            print(f"\n[PROCESANDO] Software de: {os.path.basename(ruta_archivo)}")
             
             # Verificar que el archivo existe
             if not os.path.exists(ruta_archivo):
@@ -274,7 +274,7 @@ class GuardarSoftware:
                     break
             
             if not hoja_software:
-                print("  No se encontró hoja de software")
+                print("  No se encontro hoja de software")
                 return
             
             print(f"  Hoja encontrada: '{hoja_software}'")
@@ -304,20 +304,20 @@ class GuardarSoftware:
                     # Saltar el título
                     if i == 0 and ('software' in self.normalizar_texto(texto) or 
                                 'softwares' in self.normalizar_texto(texto)):
-                        print(f"      Saltando título en fila {i}")
+                        print(f"      Saltando titulo en fila {i}")
                         i += 1
                         continue
                     
                     # Detectar si hay CHULO (puede estar antes del software)
                     if 'CHULO' in texto:
-                        print(f"      CHULO detectado en fila {i} - será asociado al próximo software")
+                        print(f"      CHULO detectado en fila {i} - sera asociado al proximo software")
                         chulo_pendiente = True
                         i += 1
                         continue
                     
                     # Buscar el patrón de software (empieza con número)
                     if texto and len(texto) > 0 and texto[0].isdigit():
-                        print(f"      Procesando software en fila {i}: '{texto[:80]}'")
+                        print(f"      Procesando software en fila {i}")
                         
                         # Formato de software según el Excel:
                         # Fila i: [número].- Tipo : Nombre del software
@@ -386,7 +386,7 @@ class GuardarSoftware:
                         i += 1
                         
                 except Exception as e:
-                    print(f"    Error procesando software en índice {i}: {e}")
+                    print(f"    Error procesando software en indice {i}")
                     i += 1
                     continue
             

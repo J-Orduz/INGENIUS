@@ -66,7 +66,7 @@ class GuardarEvento:
             if resultado:
                 return resultado['id_grupo']
             else:
-                print(f"  ⚠ No se encontró el grupo: {nombre_grupo}")
+                print(f"   No se encontro el grupo: {nombre_grupo}")
                 return None
         except Exception as e:
             print(f"  Error obteniendo ID del grupo: {e}")
@@ -197,7 +197,7 @@ class GuardarEvento:
         try:
             # Verificar que tenemos los datos mínimos
             if not datos_evento.get('titulo'):
-                print(f"    ⚠ Evento sin título, omitiendo")
+                print(f"     Evento sin titulo, omitiendo")
                 return False
             
             # Obtener ID del grupo
@@ -233,7 +233,7 @@ class GuardarEvento:
             
             
             if existente:
-                print(f"    ⏩ Evento ya existe (ID: {existente['id_evento']})")
+                print(f"     Evento ya existe (ID: {existente['id_evento']})")
                 return True
             
             # Insertar nuevo evento
@@ -269,18 +269,18 @@ class GuardarEvento:
             while self.cursor.nextset():
                 pass
             
-            print(f"    ✅ Evento guardado: {datos_evento.get('tipo', '')} - {datos_evento.get('titulo', '')[:50]}...")
+            print(f"     Evento guardado: {datos_evento.get('tipo', '')} - {datos_evento.get('titulo', '')[:50]}...")
             return True
             
         except Exception as e:
-            print(f"    ❌ Error al guardar evento: {e}")
+            print(f"     Error al guardar evento: {e}")
             self.connection.rollback()
             return False
     
     def procesar_excel(self, ruta_archivo, url_index):
         """Procesa un archivo Excel y extrae los eventos científicos"""
         try:
-            print(f"\n📄 Procesando eventos científicos de: {os.path.basename(ruta_archivo)}")
+            print(f"\n[PROCESANDO] Eventos cientificos de: {os.path.basename(ruta_archivo)}")
             
             # Verificar que el archivo existe
             if not os.path.exists(ruta_archivo):
@@ -308,7 +308,7 @@ class GuardarEvento:
                     break
             
             if not hoja_eventos:
-                print("  No se encontró hoja de eventos científicos")
+                print("  No se encontro hoja de eventos científicos")
                 return
             
             print(f"  Hoja encontrada: '{hoja_eventos}'")
@@ -325,7 +325,7 @@ class GuardarEvento:
     def procesar_eventos(self, df, nombre_grupo):
         """Procesa la hoja de eventos científicos"""
         try:
-            print(f"    Procesando eventos científicos...")
+            print(f"    Procesando eventos cientificos...")
             i = 0
             total_eventos = 0
             
@@ -464,14 +464,14 @@ class GuardarEvento:
                         i += 1
                         
                 except Exception as e:
-                    print(f"    Error procesando evento en índice {i}: {e}")
+                    print(f"    Error procesando evento en indice {i}")
                     i += 1
                     continue
             
             print(f"    Total eventos guardados: {total_eventos}")
             
         except Exception as e:
-            print(f"Error procesando eventos científicos: {e}")
+            print(f"Error procesando eventos cientificos: {e}")
 
 
 # Función principal para ser llamada desde mainBD.py

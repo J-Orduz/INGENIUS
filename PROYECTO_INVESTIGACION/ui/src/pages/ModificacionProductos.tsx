@@ -1,0 +1,123 @@
+import React, { useState } from 'react';
+import { actualizarProductosPorUrl } from '../services/api';
+import '../styles/ModificacionProductos.css';
+
+interface ModificacionProductosProps {
+  onNavigate: (page: string) => void;
+}
+
+const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigate }) => {
+  const [urls, setUrls] = useState<string[]>(['']);
+  const [loading, setLoading] = useState(false);
+  const [resultados, setResultados] = useState<any>(null);
+
+  const agregarUrl = () => {
+    setUrls([...urls, '']);
+  };
+
+  const eliminarUrl = (index: number) => {
+    const nuevasUrls = urls.filter((_, i) => i !== index);
+    setUrls(nuevasUrls);
+  };
+
+  const actualizarUrl = (index: number, valor: string) => {
+    const nuevasUrls = [...urls];
+    nuevasUrls[index] = valor;
+    setUrls(nuevasUrls);
+  };
+
+  const handleSubmit = async () => {
+    const urlsValidas = urls.filter(u => u.trim() !== '');
+    if (urlsValidas.length === 0) {
+      alert('Ingrese al menos una URL de GrupLAC');
+      return;
+    }
+    
+    setLoading(true);
+    try {
+      const response = await actualizarProductosPorUrl(urlsValidas);
+      setResultados(response);
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Error al actualizar productos');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="modificacion-productos-container">
+      <div className="container">
+        <button onClick={() => onNavigate('actualiza')} className="btn-back">
+          ← Volver a Actualización
+        </button>
+        <h1>Actualización de Productos desde GrupLAC</h1>
+        
+        <div className="urls-input-container">
+          <label>URLs de GrupLAC:</label>
+          {urls.map((url, index) => (
+            <div key={index} className="url-input-row">
+              <input
+                type="text"
+                value={url}
+                onChange={(e) => actualizarUrl(index, e.target.value)}
+                placeholder="https://scienti.minciencias.gov.co/gruplac/jsp/visualiza/visualizagr.jsp?nro=..."
+                className="url-input"
+              />
+              <button onClick={() => eliminarUrl(index)} className="btn-eliminar-url">
+                ✕
+              </button>
+            </div>
+          ))}
+          <button onClick={agregarUrl} className="btn-agregar-url">
+            + Agregar otra URL
+          </button>
+        </div>
+        
+        <button onClick={handleSubmit} disabled={loading} className="btn-actualizar">
+          {loading ? 'Actualizando...' : 'Actualizar Productos'}
+        </button>
+
+        {loading && (
+        <div className="loading-container">
+            <div className="spinner"></div>
+            <p>Actualizando productos desde GrupLAC...</p>
+            <p className="loading-nota">Este proceso puede tomar varios minutos</p>
+        </div>
+        )}
+        
+        {resultados && (
+          <div className="resultados-container">
+            <h2>Resultados de la actualización</h2>
+            {resultados.data?.map((res: any, idx: number) => (
+              <div key={idx} className="resultado-card">
+                <h3>{res.nombre_grupo}</h3>
+                {res.existia ? (
+                  <div className="resultado-existente">
+                    <p>✅ Grupo existente</p>
+                    {res.total_nuevos === 0 ? (
+                      <p>📌 El grupo ya estaba al día, no se agregaron nuevos productos</p>
+                    ) : (
+                      <p>📊 Se agregaron {res.total_nuevos} nuevos productos</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="resultado-nuevo">
+                    <p>🎉 Nuevo grupo creado exitosamente</p>
+                  </div>
+                )}
+                {res.error && (
+                  <div className="resultado-error">
+                    <p>❌ Error: {res.error}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default ModificacionProductos;

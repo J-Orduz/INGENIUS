@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Body, Query, HTTPException
+from fastapi import FastAPI, Body, Query, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional, List, Dict, Any
 import pandas as pd
@@ -1099,6 +1099,35 @@ async def eliminar_grupo(id_grupo: int):
             detail=f"Error al eliminar el grupo: {str(e)}"
         )
 
+@app.post("/api/productividad/actualizar-productos")
+async def actualizar_productos_desde_urls(
+    request: Request
+):
+    """
+    Actualiza los productos desde URLs de GrupLAC
+    """
+    try:
+        body = await request.json()
+        urls = body.get('urls', [])
+        
+        if not urls:
+            raise HTTPException(status_code=400, detail="Se requiere al menos una URL")
+        
+        from modules.extractor import actualizar_productos as extractor_actualizar
+        
+        resultados = await extractor_actualizar(urls)
+        
+        return {
+            "status": "success",
+            "data": resultados,
+            "total_procesados": len(resultados)
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al actualizar productos: {str(e)}"
+        )
 
 # ==================== EJECUCIÓN DE LA API ====================
 

@@ -877,3 +877,46 @@ export async function eliminarGrupo(idGrupo: number): Promise<any> {
     throw error;
   }
 }
+
+export interface ResultadoActualizacionProductos {
+  url: string;
+  nombre_grupo: string;
+  existia: boolean;
+  id_grupo?: number | null;
+  error?: string;
+  error_bd?: string;
+  nuevos_productos?: {
+    articulos?: number;
+    libros?: number;
+    capitulos?: number;
+    software?: number;
+    prototipos?: number;
+    trabajos_dirigidos?: number;
+    eventos_cientificos?: number;
+  };
+  total_nuevos?: number;
+}
+
+// Actualizar productos de uno o varios grupos desde sus URLs de GrupLAC
+export async function actualizarProductosPorUrl(urls: string[]): Promise<ApiResponse<any>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/productividad/actualizar-productos`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ urls }), // Asegurar que es { urls: [...] }
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || `Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error actualizando productos:', error);
+    throw error;
+  }
+}

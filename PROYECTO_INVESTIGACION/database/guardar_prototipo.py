@@ -64,7 +64,7 @@ class GuardarPrototipo:
             if resultado:
                 return resultado['id_grupo']
             else:
-                print(f"  ⚠ No se encontró el grupo: {nombre_grupo}")
+                print(f"   No se encontro el grupo: {nombre_grupo}")
                 return None
         except Exception as e:
             print(f"  Error obteniendo ID del grupo: {e}")
@@ -123,13 +123,13 @@ class GuardarPrototipo:
         try:
             # Verificar que tenemos los datos mínimos
             if not datos_prototipo.get('nombre_prototipo'):
-                print(f"    ⚠ Prototipo sin nombre, omitiendo")
+                print(f"     Prototipo sin nombre, omitiendo")
                 return False
             
             # Verificar que tenemos año válido
             anio = datos_prototipo.get('anio')
             if not anio:
-                print(f"    ⚠ Prototipo sin año, omitiendo: {datos_prototipo.get('nombre_prototipo', '')[:50]}...")
+                print(f"    Prototipo sin año, omitiendo: {datos_prototipo.get('nombre_prototipo', '')[:50]}...")
                 return False
             
             # Obtener ID del grupo
@@ -157,7 +157,7 @@ class GuardarPrototipo:
                 pass
             
             if existente:
-                print(f"    ⏩ Prototipo ya existe (ID: {existente['id_prototipo']})")
+                print(f"     Prototipo ya existe (ID: {existente['id_prototipo']})")
                 return True
             
             # Insertar nuevo prototipo
@@ -181,18 +181,18 @@ class GuardarPrototipo:
             while self.cursor.nextset():
                 pass
             
-            print(f"    ✅ Prototipo guardado: {datos_prototipo.get('nombre_prototipo', '')[:50]}...")
+            print(f"     Prototipo guardado: {datos_prototipo.get('nombre_prototipo', '')[:50]}...")
             return True
             
         except Exception as e:
-            print(f"    ❌ Error al guardar prototipo: {e}")
+            print(f"     Error al guardar prototipo: {e}")
             self.connection.rollback()
             return False
     
     def procesar_excel(self, ruta_archivo, url_index):
         """Procesa un archivo Excel y extrae los prototipos"""
         try:
-            print(f"\n📄 Procesando prototipos de: {os.path.basename(ruta_archivo)}")
+            print(f"\n[PROCESANDO] Prototipos de: {os.path.basename(ruta_archivo)}")
             
             # Verificar que el archivo existe
             if not os.path.exists(ruta_archivo):
@@ -220,7 +220,7 @@ class GuardarPrototipo:
                     break
             
             if not hoja_prototipos:
-                print("  No se encontró hoja de prototipos")
+                print("  No se encontro hoja de prototipos")
                 return
             
             print(f"  Hoja encontrada: '{hoja_prototipos}'")
@@ -313,7 +313,7 @@ class GuardarPrototipo:
                         i += 1
                         
                 except Exception as e:
-                    print(f"    Error procesando prototipo en índice {i}: {e}")
+                    print(f"    Error procesando prototipo en indice {i}")
                     i += 1
                     continue
             

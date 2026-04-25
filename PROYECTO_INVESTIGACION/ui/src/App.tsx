@@ -10,6 +10,7 @@ import Clasificador from './pages/Clasificador';
 import Actualiza from './pages/Actualiza';
 import GruposInvestigacion from './pages/GruposInvestigacion';
 import ModificacionManual from './pages/ModificacionManual';
+import ModificacionProductos from './pages/ModificacionProductos';
 import './styles/variables.css';
 
 function App() {
@@ -58,6 +59,8 @@ function App() {
         return <GruposInvestigacion onNavigate={handleNavigate} />;
       case 'modificacion-manual':
         return <ModificacionManual onNavigate={handleNavigate} />;
+      case 'modificacion-productos':
+        return <ModificacionProductos onNavigate={handleNavigate} />;
       default:
         return <Home onNavigate={handleNavigate} />;
     }

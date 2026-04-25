@@ -154,9 +154,9 @@ async def main():
                     emails = re.findall(r'[\w\.-]+@[\w\.-]+\.\w+', texto_pagina)
                     if emails:
                         correo = emails[0]
-                print(f"    ✓ Correo: {correo if correo else 'No encontrado'}")
+                print(f"    [OK] Correo: {correo if correo else 'No encontrado'}")
             except Exception as e:
-                print(f"    ✗ Error extrayendo correo: {e}")
+                print(f"    [ERROR] Error extrayendo correo: {e}")
 
             # Extraer áreas de conocimiento
             areas_conocimiento = ""
@@ -210,13 +210,13 @@ async def main():
                     # Eliminar punto final
                     areas_conocimiento = areas_conocimiento.rstrip('.')
                 
-                print(f"    ✓ Áreas de conocimiento: {areas_conocimiento[:100] if areas_conocimiento else 'No encontrado'}...")
+                print(f"    [OK] Areas de conocimiento: {areas_conocimiento[:100] if areas_conocimiento else 'No encontrado'}...")
             except Exception as e:
-                print(f"    ✗ Error extrayendo áreas de conocimiento: {e}")
+                print(f"    [ERROR] Error extrayendo areas de conocimiento: {e}")
             
             # Extraer link del GrupLAC (es la URL actual)
             link_gruplac = url
-            print(f"    ✓ Link GrupLAC: {link_gruplac}")
+            print(f"    [OK] Link GrupLAC: {link_gruplac}")
 
             # Extraer página web del grupo
             link_pagina_web = ""
@@ -240,9 +240,9 @@ async def main():
                                 link_pagina_web = href.strip()
                                 break
                     
-                    print(f"    ✓ Página web: {link_pagina_web if link_pagina_web else 'No encontrado'}")
+                    print(f"    [OK] Pagina web: {link_pagina_web if link_pagina_web else 'No encontrado'}")
             except Exception as e:
-                    print(f"    ✗ Error extrayendo página web: {e}")
+                    print(f"    [ERROR] Error extrayendo pagina web: {e}")
             
             # Guardar la información adicional para pasarla a mainBD
             info_adicional_grupo = {
@@ -354,6 +354,274 @@ async def main():
     await page.close()
     await browser.close()
     print("\n¡Proceso completado!")
+
+async def procesar_urls(urls_actualizar):
+    """
+    Función para procesar URLs específicas (para actualización de productos)
+    Recibe una lista de URLs y devuelve estadísticas
+    """
+    resultados = []
+    
+    try:
+        browser = await launch({
+            'headless': True,
+            'executablePath': r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+            'args': [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',
+                '--disable-gpu',
+                '--disable-features=IsolateOrigins,site-per-process',
+                '--window-size=1920,1080'
+            ]
+        })
+    except Exception as e:
+        print(f"Error al iniciar el navegador: {e}")
+        return resultados
+    
+    page = await browser.newPage()
+    await page.setUserAgent(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+    )
+    page.setDefaultNavigationTimeout(60_000)
+    
+    urlc = 1
+    for url in urls_actualizar:
+        try:
+            print(f"\n[PROCESANDO] URL {urlc} de {len(urls_actualizar)}: {url}")
+            await page.goto(url, {'waitUntil': 'networkidle0'})
+            
+            # Extraer nombre del grupo
+            elemento_span = await page.querySelector('span')
+            if elemento_span:
+                grupo = await page.evaluate('(element) => element.textContent', elemento_span)
+                grupo = grupo.replace(":", "").strip()
+                grupo = limpiar_texto(grupo)
+            else:
+                grupo = f"Grupo_{urlc}"
+            
+            print(f"  Grupo: {grupo}")
+            
+            # Verificar si el grupo ya existe
+            from database.connection import get_connection
+            conn = get_connection()
+            cursor = conn.cursor(dictionary=True)
+            
+            longitud = len(grupo)
+            longitud_70 = max(5, int(longitud * 0.7))
+            nombre_parcial = grupo[:longitud_70]
+            
+            cursor.execute("SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%')", (nombre_parcial,))
+            grupo_existente = cursor.fetchone()
+            cursor.close()
+            conn.close()
+            
+            estadisticas = {
+                'url': url,
+                'nombre_grupo': grupo,
+                'existia': grupo_existente is not None,
+                'id_grupo': grupo_existente['id_grupo'] if grupo_existente else None
+            }
+            
+            # Extraer correo electrónico
+            correo = ""
+            try:
+                elementos_correo = await page.querySelectorAll('a[href^="mailto:"]')
+                if elementos_correo:
+                    for elem in elementos_correo:
+                        href = await page.evaluate('(element) => element.getAttribute("href")', elem)
+                        if href and href.startswith('mailto:'):
+                            correo = href.replace('mailto:', '').strip()
+                            break
+                
+                if not correo:
+                    texto_pagina = await page.evaluate('() => document.body.innerText')
+                    import re
+                    emails = re.findall(r'[\w\.-]+@[\w\.-]+\.\w+', texto_pagina)
+                    if emails:
+                        correo = emails[0]
+                print(f"    [OK] Correo: {correo if correo else 'No encontrado'}")
+            except Exception as e:
+                print(f"    [ERROR] Error extrayendo correo: {e}")
+
+            # Extraer áreas de conocimiento
+            areas_conocimiento = ""
+            try:
+                texto_pagina = await page.evaluate('() => document.body.innerText')
+                import re
+                
+                patron = r'Área de conocimiento[\s:]*([^Á]*?)(?=\s*Programa nacional|\n\s*\n|$)'
+                match = re.search(patron, texto_pagina, re.IGNORECASE | re.DOTALL)
+                
+                if match:
+                    areas_raw = match.group(1).strip()
+                    areas_raw = re.sub(r'^Área de conocimiento[\s:]*', '', areas_raw, flags=re.IGNORECASE)
+                    areas_raw = re.sub(r'^Area de conocimiento[\s:]*', '', areas_raw, flags=re.IGNORECASE)
+                    
+                    areas_raw = re.sub(r'\n\s*\n', '\n', areas_raw)
+                    areas_raw = areas_raw.replace('--', ';')
+                    lineas = [linea.strip() for linea in areas_raw.split('\n') if linea.strip()]
+                    areas_conocimiento = '; '.join(lineas)
+                    areas_conocimiento = re.sub(r'\s+', ' ', areas_conocimiento)
+                else:
+                    lineas = texto_pagina.split('\n')
+                    areas_encontradas = []
+                    for linea in lineas:
+                        if '--' in linea and len(linea) < 200:
+                            linea_limpia = linea.strip()
+                            if linea_limpia and not linea_limpia.startswith('http'):
+                                linea_limpia = re.sub(r'^Área de conocimiento[\s:]*', '', linea_limpia, flags=re.IGNORECASE)
+                                linea_limpia = re.sub(r'^Area de conocimiento[\s:]*', '', linea_limpia, flags=re.IGNORECASE)
+                                linea_limpia = linea_limpia.replace('--', ';')
+                                if linea_limpia:
+                                    areas_encontradas.append(linea_limpia)
+                    if areas_encontradas:
+                        areas_conocimiento = '; '.join(areas_encontradas)
+                
+                if areas_conocimiento:
+                    areas_conocimiento = re.sub(r'Área de conocimiento[\s:]*', '', areas_conocimiento, flags=re.IGNORECASE)
+                    areas_conocimiento = re.sub(r'Area de conocimiento[\s:]*', '', areas_conocimiento, flags=re.IGNORECASE)
+                    areas_conocimiento = re.sub(r'^;\s*', '', areas_conocimiento)
+                    areas_conocimiento = re.sub(r'\s+', ' ', areas_conocimiento)
+                    areas_conocimiento = areas_conocimiento.rstrip('.')
+                
+                print(f"    [OK] Areas de conocimiento: {areas_conocimiento[:100] if areas_conocimiento else 'No encontrado'}...")
+            except Exception as e:
+                print(f"    [ERROR] Error extrayendo areas de conocimiento: {e}")
+            
+            # Extraer link del GrupLAC (es la URL actual)
+            link_gruplac = url
+            print(f"    [OK] Link GrupLAC: {link_gruplac}")
+
+            # Extraer página web del grupo
+            link_pagina_web = ""
+            try:
+                elementos_enlace = await page.querySelectorAll('a')
+                for elem in elementos_enlace:
+                    texto = await page.evaluate('(element) => element.textContent', elem)
+                    if texto and ('Página web' in texto or 'Sitio web' in texto or 'Website' in texto):
+                        href = await page.evaluate('(element) => element.getAttribute("href")', elem)
+                        if href and href.startswith('http'):
+                            link_pagina_web = href.strip()
+                            break
+                
+                if not link_pagina_web:
+                    elementos_enlace = await page.querySelectorAll('a')
+                    for elem in elementos_enlace:
+                        href = await page.evaluate('(element) => element.getAttribute("href")', elem)
+                        if href and href.startswith('http') and 'gruplac' not in href.lower():
+                            link_pagina_web = href.strip()
+                            break
+                    
+                print(f"    [OK] Pagina web: {link_pagina_web if link_pagina_web else 'No encontrado'}")
+            except Exception as e:
+                print(f"    [ERROR] Error extrayendo pagina web: {e}")
+            
+            # Crear Excel con los datos
+            info_adicional_grupo = {
+                'correo': correo,
+                'areas_conocimiento': areas_conocimiento,
+                'link_gruplac': url,
+                'link_pagina_web': link_pagina_web
+            }
+            
+            nombre_archivo = str(urlc) + '. ' + grupo + '.xlsx'
+            nombre_archivo = nombre_archivo.replace('/', '-').replace('\\', '-').replace(':', '-').replace('*', '-').replace('?', '-').replace('"', '-').replace('<', '-').replace('>', '-').replace('|', '-')
+            ruta_completa = os.path.join(ruta_excel, nombre_archivo)
+            
+            if os.path.exists(ruta_completa):
+                os.remove(ruta_completa)
+
+            elements = await page.xpath('html/body/table')
+            if not elements:
+                print(f"  No se encontraron tablas en la página")
+            
+            elem = 1
+            bandera = 100
+            
+            for element in elements:
+                tr = await page.evaluate(
+                    '''(element) =>
+                        [...element.children].map(child => child.textContent)''',
+                    element)
+                
+                if tr and len(tr[0]) > 320:
+                    re = tr[0].split("\n                ")
+                    
+                    if len(re) > 0 and "Artículos publicados" in re[0]:
+                        for i in range(len(re) - 2):
+                            if i + 2 < len(re) and re[i] == re[i + 1] == re[i + 2]:
+                                valor_reemplazo = "CHULO"
+                                re[i:i + 3] = [valor_reemplazo]
+                        bandera = elem
+                    
+                    if elem > bandera:
+                        for i in range(len(re) - 1):
+                            if i + 1 < len(re) and re[i] == re[i + 1]:
+                                valor_reemplazo = "CHULO"
+                                re[i:i + 1] = [valor_reemplazo]
+                    
+                    re = [limpiar_texto(i) for i in re]
+                    re = [i.replace("\n            \n            ", "") for i in re]
+                    re = [i.replace("\n", " ") for i in re]
+                    re = [i.replace('    ', " ") for i in re]
+                    re = [i.replace('~', "") for i in re]
+                    re = [i.replace('', "") for i in re]
+                    re = [i.replace('', " ") for i in re]
+                    re = [i.replace('', " ") for i in re]
+                    re = [i.replace('', " ") for i in re]
+                    
+                    re = [i.strip() for i in re if i and i.strip()]
+                    
+                    if re:
+                        df = pd.DataFrame(re)
+                        Base_Excel(df, urlc, grupo, ruta_excel)
+                    
+                    elem = elem + 1
+
+            try:
+                if os.path.exists(ruta_completa):
+                    workbook1 = op.load_workbook(ruta_completa)
+                    if len(workbook1.sheetnames) == 0:
+                        df_default = pd.DataFrame(["No se encontraron datos"])
+                        with pd.ExcelWriter(ruta_completa, engine="openpyxl") as writer:
+                            df_default.to_excel(writer, sheet_name="Datos", index=False, header=False)
+                    else:
+                        workbook1.save(ruta_completa)
+            except Exception as e:
+                print(f"  Error al verificar el archivo Excel: {e}")
+            
+            try:
+                from database import mainBD
+                print(f"  Guardando datos en base de datos...")
+                stats = mainBD.procesar_excel_completo_con_estadisticas(ruta_completa, urlc, info_adicional_grupo, grupo_existente is not None)
+                estadisticas.update(stats)
+            except Exception as e:
+                print(f"  Error guardando en BD: {e}")
+                estadisticas['error_bd'] = str(e)
+            
+            resultados.append(estadisticas)
+            urlc += 1
+            
+        except Exception as e:
+            print(f"  Error procesando URL {url}: {e}")
+            resultados.append({
+                'url': url,
+                'error': str(e)
+            })
+            urlc += 1
+            continue
+    
+    await page.close()
+    await browser.close()
+    return resultados
+
+
+async def actualizar_productos(urls):
+    """Función pública para actualizar productos desde URLs"""
+    resultados = await procesar_urls(urls)
+    return resultados
 
 #Punto de entrada principal
 if __name__ == "__main__":

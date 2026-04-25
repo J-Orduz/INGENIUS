@@ -64,7 +64,7 @@ class GuardarTrabajoDirigido:
             if resultado:
                 return resultado['id_grupo']
             else:
-                print(f"  ⚠ No se encontró el grupo: {nombre_grupo}")
+                print(f"  No se encontro el grupo: {nombre_grupo}")
                 return None
         except Exception as e:
             print(f"  Error obteniendo ID del grupo: {e}")
@@ -112,7 +112,7 @@ class GuardarTrabajoDirigido:
                 fin_formateado = inicio_formateado
             else:
                 # Si solo tiene mes o formato incompleto, usar la fecha de inicio
-                print(f"        ⚠ Fecha fin incompleta: '{fecha_fin_limpia}', usando fecha inicio")
+                print(f"        Fecha fin incompleta: '{fecha_fin_limpia}', usando fecha inicio")
                 fin_formateado = inicio_formateado
         # Si no hay fecha_fin o está vacía, usar fecha_inicio
         if not fecha_fin or fecha_fin.strip() == '':
@@ -174,7 +174,7 @@ class GuardarTrabajoDirigido:
         try:
             # Verificar que tenemos los datos mínimos
             if not datos_trabajo.get('titulo'):
-                print(f"    ⚠ Trabajo sin título, omitiendo")
+                print(f"     Trabajo sin titulo, omitiendo")
                 return False
             
             # Obtener ID del grupo
@@ -203,7 +203,7 @@ class GuardarTrabajoDirigido:
                 pass
             
             if existente:
-                print(f"    ⏩ Trabajo ya existe (ID: {existente['id_trabajo']})")
+                print(f"     Trabajo ya existe (ID: {existente['id_trabajo']})")
                 return True
             
             # Insertar nuevo trabajo
@@ -232,19 +232,19 @@ class GuardarTrabajoDirigido:
             while self.cursor.nextset():
                 pass
             
-            verificacion_str = "✓ Verificado" if datos_trabajo.get('verificacion', 0) else ""
-            print(f"    ✅ Trabajo guardado: {datos_trabajo.get('titulo', '')[:50]}... {verificacion_str}")
+            verificacion_str = "Verificado" if datos_trabajo.get('verificacion', 0) else ""
+            print(f"     Trabajo guardado: {datos_trabajo.get('titulo', '')[:50]}... {verificacion_str}")
             return True
             
         except Exception as e:
-            print(f"    ❌ Error al guardar trabajo: {e}")
+            print(f"     Error al guardar trabajo: {e}")
             self.connection.rollback()
             return False
     
     def procesar_excel(self, ruta_archivo, url_index):
         """Procesa un archivo Excel y extrae los trabajos dirigidos"""
         try:
-            print(f"\n📄 Procesando trabajos dirigidos de: {os.path.basename(ruta_archivo)}")
+            print(f"\n[PROCESANDO] Trabajos dirigidos de: {os.path.basename(ruta_archivo)}")
             
             # Verificar que el archivo existe
             if not os.path.exists(ruta_archivo):
@@ -272,7 +272,7 @@ class GuardarTrabajoDirigido:
                     break
             
             if not hoja_trabajos:
-                print("  No se encontró hoja de trabajos dirigidos")
+                print("  No se encontro hoja de trabajos dirigidos")
                 return
             
             print(f"  Hoja encontrada: '{hoja_trabajos}'")
@@ -308,14 +308,14 @@ class GuardarTrabajoDirigido:
                     
                     # Detectar si hay CHULO (puede estar antes del trabajo)
                     if 'CHULO' in texto:
-                        print(f"      CHULO detectado en fila {i} - será asociado al próximo trabajo")
+                        print(f"      CHULO detectado en fila {i} - sera asociado al proximo trabajo")
                         chulo_pendiente = True
                         i += 1
                         continue
                     
                     # Buscar el patrón de trabajo (empieza con número)
                     if texto and len(texto) > 0 and texto[0].isdigit():
-                        print(f"      Procesando trabajo en fila {i}: '{texto[:80]}'")
+                        print(f"      Procesando trabajo en fila {i}")
                         
                         # Formato de trabajo según el Excel:
                         # Fila i: [número].- Tipo : Título
@@ -391,7 +391,7 @@ class GuardarTrabajoDirigido:
                         i += 1
                         
                 except Exception as e:
-                    print(f"    Error procesando trabajo en índice {i}: {e}")
+                    print(f"    Error procesando trabajo en indice {i}")
                     i += 1
                     continue
             

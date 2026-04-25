@@ -64,7 +64,7 @@ class GuardarLibro:
             if resultado:
                 return resultado['id_grupo']
             else:
-                print(f"  ⚠ No se encontró el grupo: {nombre_grupo}")
+                print(f"   No se encontro el grupo: {nombre_grupo}")
                 return None
         except Exception as e:
             print(f"  Error obteniendo ID del grupo: {e}")
@@ -229,13 +229,13 @@ class GuardarLibro:
         try:
             # Verificar que tenemos los datos mínimos
             if not datos_libro.get('titulo'):
-                print(f"    ⚠ Libro sin título, omitiendo")
+                print(f"     Libro sin titulo, omitiendo")
                 return False
             
             # Verificar que tenemos año válido
             anio = datos_libro.get('anio')
             if not anio:
-                print(f"    ⚠ Libro sin año, omitiendo: {datos_libro.get('titulo', '')[:50]}...")
+                print(f"     Libro sin año, omitiendo: {datos_libro.get('titulo', '')[:50]}...")
                 return False
             
             # Obtener ID del grupo
@@ -263,7 +263,7 @@ class GuardarLibro:
                 pass
             
             if existente:
-                print(f"    ⏩ Libro ya existe (ID: {existente['id_libro']})")
+                print(f"     Libro ya existe (ID: {existente['id_libro']})")
                 return True
             
             # Insertar nuevo libro
@@ -293,18 +293,18 @@ class GuardarLibro:
             while self.cursor.nextset():
                 pass
             
-            print(f"    ✅ Libro guardado: {datos_libro.get('titulo', '')[:50]}...")
+            print(f"     Libro guardado: {datos_libro.get('titulo', '')[:50]}...")
             return True
             
         except Exception as e:
-            print(f"    ❌ Error al guardar libro: {e}")
+            print(f"     Error al guardar libro: {e}")
             self.connection.rollback()
             return False
     
     def procesar_excel(self, ruta_archivo, url_index):
         """Procesa un archivo Excel y extrae los libros"""
         try:
-            print(f"\n📄 Procesando libros de: {os.path.basename(ruta_archivo)}")
+            print(f"\n[PROCESANDO] Libros de: {os.path.basename(ruta_archivo)}")
             
             # Verificar que el archivo existe
             if not os.path.exists(ruta_archivo):
@@ -444,7 +444,7 @@ class GuardarLibro:
                         i += 1
                         
                 except Exception as e:
-                    print(f"    Error procesando libro en índice {i}: {e}")
+                    print(f"    Error procesando libro en indice {i}")
                     i += 1
                     continue
             
@@ -550,7 +550,7 @@ class GuardarLibro:
                         i += 1
                         
                 except Exception as e:
-                    print(f"    Error procesando libro en índice {i}: {e}")
+                    print(f"    Error procesando libro en indice {i}")
                     i += 1
                     continue
             

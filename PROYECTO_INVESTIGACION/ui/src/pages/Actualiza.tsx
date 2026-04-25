@@ -21,8 +21,8 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       title: 'Modificación de Productos',
       description: 'Actualice automáticamente los productos de un grupo mediante web scraping desde su página de GrupLAC. Esta acción puede tomar varios minutos.',
       icon: '🔄',
-      buttonText: 'Próximamente',
-      disabled: true
+      buttonText: 'Actualizar Productos con el GrupLAC',
+      disabled: false
     },
     {
       id: 'modificacion-vigencia',

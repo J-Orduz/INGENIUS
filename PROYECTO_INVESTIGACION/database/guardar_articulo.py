@@ -116,7 +116,7 @@ class GuardarArticulo:
                     pass
                 
                 if resultado:
-                    print(f"      📌 Clasificación encontrada (Nacional, {anio}): {resultado['clasificacion']}")
+                    print(f" Clasificacion encontrada (Nacional, {anio}): {resultado['clasificacion']}")
                     return resultado['clasificacion']
                 else:
                     # Si no hay clasificación para ese año específico, buscar la más reciente anterior
@@ -137,10 +137,10 @@ class GuardarArticulo:
                         pass
                     
                     if resultado_reciente:
-                        print(f"      📌 Clasificación encontrada (Nacional, año {resultado_reciente['anio']}): {resultado_reciente['clasificacion']}")
+                        print(f"Clasificacion encontrada (Nacional, año {resultado_reciente['anio']}): {resultado_reciente['clasificacion']}")
                         return resultado_reciente['clasificacion']
                     else:
-                        print(f"      ⚠ No se encontró clasificación para la revista nacional en {anio}")
+                        print(f" No se encontro clasificacion para la revista nacional en {anio}")
                         return None
             
             # Caso 2: Revista Homologada (Internacional)
@@ -172,7 +172,7 @@ class GuardarArticulo:
                     pass
                 
                 if resultado:
-                    print(f"      📌 Clasificación encontrada (Internacional, {anio}): {resultado['clasificacion']}")
+                    print(f"Clasificacion encontrada (Internacional, {anio}): {resultado['clasificacion']}")
                     return resultado['clasificacion']
                 else:
                     # Si no hay vigencia exacta, buscar la vigencia más reciente que inició antes
@@ -194,16 +194,16 @@ class GuardarArticulo:
                         pass
                     
                     if resultado_reciente:
-                        print(f"      📌 Clasificación encontrada (Internacional, vigente desde {resultado_reciente['fecha_inicial']}): {resultado_reciente['clasificacion']}")
+                        print(f" Clasificacion encontrada (Internacional, vigente desde {resultado_reciente['fecha_inicial']}): {resultado_reciente['clasificacion']}")
                         return resultado_reciente['clasificacion']
                     else:
-                        print(f"      ⚠ No se encontró vigencia para la revista internacional en {anio}")
+                        print(f"No se encontro vigencia para la revista internacional en {anio}")
                         return None
             
             return None
             
         except Exception as e:
-            print(f"      ⚠ Error buscando clasificación por ISSN: {e}")
+            print(f" Error buscando clasificacion por ISSN: {e}")
             return None
     
     def buscar_clasificacion_por_nombre(self, nombre_revista, anio_publicacion):
@@ -229,7 +229,7 @@ class GuardarArticulo:
                 pass
             
             if resultado:
-                print(f"      📌 Clasificación encontrada por nombre (Nacional): {resultado['clasificacion']}")
+                print(f"Clasificacion encontrada por nombre (Nacional): {resultado['clasificacion']}")
                 return resultado['clasificacion']
             
             # 2. Si no se encuentra por año exacto, buscar la más reciente
@@ -247,7 +247,7 @@ class GuardarArticulo:
                 pass
             
             if resultado:
-                print(f"      📌 Clasificación encontrada por nombre (Nacional, año {resultado['anio']}): {resultado['clasificacion']}")
+                print(f"Clasificacion encontrada por nombre (Nacional, año {resultado['anio']}): {resultado['clasificacion']}")
                 return resultado['clasificacion']
             
             # 3. Buscar en revistas homologadas (internacionales)
@@ -267,7 +267,7 @@ class GuardarArticulo:
                 pass
             
             if resultado:
-                print(f"      📌 Clasificación encontrada por nombre (Internacional): {resultado['clasificacion']}")
+                print(f"Clasificacion encontrada por nombre (Internacional): {resultado['clasificacion']}")
                 return resultado['clasificacion']
             
             # 4. Si no hay vigencia exacta, buscar la más reciente
@@ -286,13 +286,13 @@ class GuardarArticulo:
                 pass
             
             if resultado:
-                print(f"      📌 Clasificación encontrada por nombre (Internacional, vigente desde {resultado['fecha_inicial']}): {resultado['clasificacion']}")
+                print(f"Clasificacion encontrada por nombre (Internacional, vigente desde {resultado['fecha_inicial']}): {resultado['clasificacion']}")
                 return resultado['clasificacion']
             
             return None
             
         except Exception as e:
-            print(f"      ⚠ Error buscando clasificación por nombre: {e}")
+            print(f"Error buscando clasificacion por nombre: {e}")
             return None
     
     def obtener_clasificacion_articulo(self, nombre_revista, texto_completo, anio_publicacion, tipo_revista):
@@ -321,10 +321,10 @@ class GuardarArticulo:
         
         # 3. Si no se encontró clasificación, asignar según tipo de revista
         if tipo_revista == 1:
-            print(f"      ⚠ No se encontró clasificación para revista nacional: {nombre_revista} ({anio_publicacion}) - Asignando RNNI")
+            print(f"No se encontro clasificacion para revista nacional: {nombre_revista} ({anio_publicacion}) - Asignando RNNI")
             return 'RNNI'
         else:
-            print(f"      ⚠ No se encontró clasificación para revista internacional: {nombre_revista} ({anio_publicacion}) - Asignando RINI")
+            print(f" No se encontro clasificacion para revista internacional: {nombre_revista} ({anio_publicacion}) - Asignando RINI")
             return 'RINI'
     
     def determinar_tipo_revista(self, nombre_revista, texto_completo):
@@ -358,7 +358,7 @@ class GuardarArticulo:
                     pass
                 
                 if resultado and resultado['tipo_revista']:
-                    print(f"      📌 ISSN {issn} encontrado: {'Nacional' if resultado['tipo_revista'] == 1 else 'Internacional'}")
+                    print(f"ISSN {issn} encontrado: {'Nacional' if resultado['tipo_revista'] == 1 else 'Internacional'}")
                     return resultado['tipo_revista']
             
             # 2. Si no se encontró por ISSN, intentar por nombre
@@ -372,7 +372,7 @@ class GuardarArticulo:
                     # Consumir resultados pendientes
                     while self.cursor.nextset():
                         pass
-                    print(f"      📌 Revista nacional encontrada por nombre: {nombre_revista}")
+                    print(f" Revista nacional encontrada por nombre: {nombre_revista}")
                     return 1
                 
                 # Buscar en revistas homologadas (internacionales)
@@ -382,14 +382,14 @@ class GuardarArticulo:
                     # Consumir resultados pendientes
                     while self.cursor.nextset():
                         pass
-                    print(f"      📌 Revista internacional encontrada por nombre: {nombre_revista}")
+                    print(f"Revista internacional encontrada por nombre: {nombre_revista}")
                     return 2
             
             # 3. Si no se encontró, devolver 2 (internacional) por defecto
             return 2
             
         except Exception as e:
-            print(f"      ⚠ Error determinando tipo de revista: {e}")
+            print(f"Error determinando tipo de revista: {e}")
             return 2  # Por defecto, internacional
     
     def obtener_id_grupo(self, nombre_grupo):
@@ -411,7 +411,7 @@ class GuardarArticulo:
             if resultado:
                 return resultado['id_grupo']
             else:
-                print(f"  ⚠ No se encontró el grupo: {nombre_grupo}")
+                print(f"  No se encontro el grupo: {nombre_grupo}")
                 return None
         except Exception as e:
             print(f"  Error obteniendo ID del grupo: {e}")
@@ -516,7 +516,7 @@ class GuardarArticulo:
             # Verificar que tenemos año válido
             anio = datos_articulo.get('anio')
             if not anio:
-                print(f"    ⚠ Artículo sin año, omitiendo: {datos_articulo.get('titulo', '')[:50]}...")
+                print(f"Articulo sin año, omitiendo: {datos_articulo.get('titulo', '')[:50]}...")
                 return False
             
             # Obtener ID del grupo
@@ -546,7 +546,7 @@ class GuardarArticulo:
                 pass
                 
             if existente:
-                print(f"    ⏩ Artículo ya existe (ID: {existente['id_articulo']})")
+                print(f"Articulo ya existe (ID: {existente['id_articulo']})")
                 return True
             
             # Determinar tipo de revista (nacional/internacional)
@@ -593,18 +593,18 @@ class GuardarArticulo:
                 pass
             
             tipo_revista_str = "Nacional" if tipo_revista == 1 else "Internacional"
-            print(f"    ✅ Artículo guardado [{tipo_revista_str}, Clasificación: {clasificacion}]: {datos_articulo.get('titulo', '')[:50]}...")
+            print(f"    Articulo guardado [{tipo_revista_str}, Clasificacion: {clasificacion}]: {datos_articulo.get('titulo', '')[:50]}...")
             return True
             
         except Exception as e:
-            print(f"    ❌ Error al guardar artículo: {e}")
+            print(f"     Error al guardar articulo: {e}")
             self.connection.rollback()
             return False
     
     def procesar_excel(self, ruta_archivo, url_index):
         """Procesa un archivo Excel y extrae los artículos"""
         try:
-            print(f"\n📄 Procesando artículos de: {os.path.basename(ruta_archivo)}")
+            print(f"\n[PROCESANDO] Articulos de: {os.path.basename(ruta_archivo)}")
             
             # Verificar que el archivo existe
             if not os.path.exists(ruta_archivo):
@@ -633,10 +633,10 @@ class GuardarArticulo:
                     hojas_articulos.append(hoja)
             
             if not hojas_articulos:
-                print("  No se encontraron hojas de artículos")
+                print("  No se encontraron hojas de articulos")
                 return
             
-            print(f"  Hojas de artículos encontradas: {hojas_articulos}")
+            print(f"  Hojas de articulos encontradas: {hojas_articulos}")
             
             # Procesar cada hoja de artículos
             for hoja in hojas_articulos:
@@ -662,7 +662,7 @@ class GuardarArticulo:
     def procesar_articulos_principales(self, df, nombre_grupo):
         """Procesa la hoja de Artículos publicados"""
         try:
-            print(f"    Procesando artículos principales...")
+            print(f"    Procesando articulos principales...")
             i = 0
             total_articulos = 0
             
@@ -769,19 +769,19 @@ class GuardarArticulo:
                         i += 1
                         
                 except Exception as e:
-                    print(f"    Error procesando artículo en índice {i}: {e}")
+                    print(f"    Error procesando articulo en indice {i}")
                     i += 1
                     continue
             
-            print(f"    Total artículos principales guardados: {total_articulos}")
+            print(f"    Total articulos principales guardados: {total_articulos}")
             
         except Exception as e:
-            print(f"Error procesando artículos principales: {e}")
+            print(f"Error procesando articulos principales: {e}")
     
     def procesar_otros_articulos(self, df, nombre_grupo):
         """Procesa la hoja de Otros artículos publicados"""
         try:
-            print(f"    Procesando otros artículos...")
+            print(f"    Procesando otros articulos...")
             i = 0
             total_articulos = 0
             
@@ -886,14 +886,14 @@ class GuardarArticulo:
                         i += 1
                         
                 except Exception as e:
-                    print(f"    Error procesando otro artículo en índice {i}: {e}")
+                    print(f"    Error procesando otro articulo en indice {i}")
                     i += 1
                     continue
             
-            print(f"    Total otros artículos guardados: {total_articulos}")
+            print(f"    Total otros articulos guardados: {total_articulos}")
             
         except Exception as e:
-            print(f"Error procesando otros artículos: {e}")
+            print(f"Error procesando otros articulos: {e}")
 
 
 # Función principal para ser llamada desde mainBD.py

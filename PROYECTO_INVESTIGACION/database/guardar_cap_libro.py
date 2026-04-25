@@ -63,7 +63,7 @@ class GuardarCapituloLibro:
             if resultado:
                 return resultado['id_grupo']
             else:
-                print(f"  ⚠ No se encontró el grupo: {nombre_grupo}")
+                print(f"  No se encontró el grupo: {nombre_grupo}")
                 return None
         except Exception as e:
             print(f"  Error obteniendo ID del grupo: {e}")
@@ -160,13 +160,13 @@ class GuardarCapituloLibro:
         try:
             # Verificar que tenemos los datos mínimos
             if not datos_capitulo.get('titulo'):
-                print(f"    ⚠ Capítulo sin título, omitiendo")
+                print(f"     Capítulo sin título, omitiendo")
                 return False
             
             # Verificar que tenemos año válido
             anio = datos_capitulo.get('anio')
             if not anio:
-                print(f"    ⚠ Capítulo sin año, omitiendo: {datos_capitulo.get('titulo', '')[:50]}...")
+                print(f"     Capítulo sin año, omitiendo: {datos_capitulo.get('titulo', '')[:50]}...")
                 return False
             
             # Obtener ID del grupo
@@ -194,7 +194,7 @@ class GuardarCapituloLibro:
                 pass
             
             if existente:
-                print(f"    ⏩ Capítulo ya existe (ID: {existente['id_capitulo']})")
+                print(f"     Capitulo ya existe (ID: {existente['id_capitulo']})")
                 return True
             
             # Insertar nuevo capítulo
@@ -224,18 +224,18 @@ class GuardarCapituloLibro:
             self.connection.commit()
             while self.cursor.nextset():
                 pass
-            print(f"    ✅ Capítulo guardado: {datos_capitulo.get('titulo', '')[:50]}...")
+            print(f"     Capitulo guardado: {datos_capitulo.get('titulo', '')[:50]}...")
             return True
             
         except Exception as e:
-            print(f"    ❌ Error al guardar capítulo: {e}")
+            print(f"     Error al guardar capitulo: {e}")
             self.connection.rollback()
             return False
     
     def procesar_excel(self, ruta_archivo, url_index):
         """Procesa un archivo Excel y extrae los capítulos de libro"""
         try:
-            print(f"\n📄 Procesando capítulos de libro de: {os.path.basename(ruta_archivo)}")
+            print(f"\n[PROCESANDO] Capitulos de libro de: {os.path.basename(ruta_archivo)}")
             
             # Verificar que el archivo existe
             if not os.path.exists(ruta_archivo):
@@ -263,7 +263,7 @@ class GuardarCapituloLibro:
                     break
             
             if not hoja_capitulos:
-                print("  No se encontró hoja de capítulos de libro")
+                print("  No se encontro hoja de capítulos de libro")
                 return
             
             print(f"  Hoja encontrada: '{hoja_capitulos}'")
@@ -280,7 +280,7 @@ class GuardarCapituloLibro:
     def procesar_capitulos(self, df, nombre_grupo):
         """Procesa la hoja de capítulos de libro"""
         try:
-            print(f"    Procesando capítulos de libro...")
+            print(f"    Procesando capitulos de libro...")
             i = 0
             total_capitulos = 0
             
@@ -404,14 +404,14 @@ class GuardarCapituloLibro:
                         i += 1
                         
                 except Exception as e:
-                    print(f"    Error procesando capítulo en índice {i}: {e}")
+                    print(f"    Error procesando capitulo en indice {i}")
                     i += 1
                     continue
             
-            print(f"    Total capítulos guardados: {total_capitulos}")
+            print(f"    Total capitulos guardados: {total_capitulos}")
             
         except Exception as e:
-            print(f"Error procesando capítulos de libro: {e}")
+            print(f"Error procesando capitulos de libro: {e}")
 
 
 # Función principal para ser llamada desde mainBD.py
