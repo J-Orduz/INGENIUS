@@ -395,8 +395,13 @@ class GuardarArticulo:
     def obtener_id_grupo(self, nombre_grupo):
         """Obtiene el ID del grupo por su nombre"""
         try:
-            query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
-            self.cursor.execute(query, (nombre_grupo,))
+            # Calcular el 70% del nombre
+            longitud = len(nombre_grupo)
+            longitud_70 = int(longitud * 0.7)
+            nombre_parcial = nombre_grupo[:longitud_70]
+
+            query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%')"
+            self.cursor.execute(query, (nombre_parcial,))
             resultado = self.cursor.fetchone()
 
             # CONSUMIR RESULTADOS PENDIENTES
@@ -521,7 +526,7 @@ class GuardarArticulo:
             
             # Limpiar los campos para guardar y comparar
             titulo_normalizado  = (self.limpiar_texto(datos_articulo.get('titulo', ''))).lower()[:300]
-            autores_normalizado  = (self.limpiar_texto(datos_articulo.get('autores', ''))).lower()[:150]
+            autores_normalizado  = (self.limpiar_texto(datos_articulo.get('autores', ''))).lower()[:300]
             
             # Verificar si el artículo ya existe (para no duplicar)
             query_check = """
@@ -572,7 +577,7 @@ class GuardarArticulo:
                 self.limpiar_texto(datos_articulo.get('titulo', ''))[:300],
                 anio,
                 self.limpiar_texto(datos_articulo.get('doi', ''))[:50],
-                self.limpiar_texto(datos_articulo.get('autores', ''))[:150],
+                self.limpiar_texto(datos_articulo.get('autores', ''))[:300],
                 self.limpiar_texto(datos_articulo.get('nombre_revista', ''))[:200],
                 tipo_revista,  # 1 = Nacional, 2 = Internacional
                 clasificacion,  # A1, A2, B, C, RNNI o RINI

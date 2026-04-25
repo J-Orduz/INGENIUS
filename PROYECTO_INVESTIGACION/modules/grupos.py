@@ -433,6 +433,63 @@ class Grupos:
         finally:
             self.cerrar_conexion()
 
+    def eliminar_grupo(self, id_grupo: int) -> Dict[str, Any]:
+        """
+        Elimina un grupo de investigación y todos sus productos asociados
+        (debido a ON DELETE CASCADE en la BD)
+        
+        Args:
+            id_grupo: ID del grupo a eliminar
+        
+        Retorna:
+            Diccionario con el resultado de la operación
+        """
+        try:
+            if not self.conectar_bd():
+                return {
+                    'success': False,
+                    'error': 'No se pudo conectar a la base de datos'
+                }
+            
+            # Primero verificar si el grupo existe
+            query_check = "SELECT id_grupo, nombre_grupo FROM GRUPOINVESTIGACION WHERE id_grupo = %s"
+            self.cursor.execute(query_check, (id_grupo,))
+            grupo = self.cursor.fetchone()
+            
+            if not grupo:
+                return {
+                    'success': False,
+                    'error': f'No existe un grupo con ID: {id_grupo}'
+                }
+            
+            nombre_grupo = grupo['nombre_grupo']
+            
+            # Ejecutar la eliminación (los productos se eliminan automáticamente por ON DELETE CASCADE)
+            query_delete = "DELETE FROM GRUPOINVESTIGACION WHERE id_grupo = %s"
+            self.cursor.execute(query_delete, (id_grupo,))
+            self.connection.commit()
+            
+            # Consumir resultados pendientes
+            while self.cursor.nextset():
+                pass
+            
+            return {
+                'success': True,
+                'message': f'Grupo "{nombre_grupo}" (ID: {id_grupo}) eliminado correctamente',
+                'id_grupo': id_grupo,
+                'nombre_grupo': nombre_grupo
+            }
+            
+        except Exception as e:
+            self.connection.rollback()
+            print(f"Error eliminando grupo: {e}")
+            return {
+                'success': False,
+                'error': str(e)
+            }
+        finally:
+            self.cerrar_conexion()
+
 # Funciones globales para uso desde la API
 def obtener_todos_los_grupos():
     """Función global para obtener todos los grupos"""
@@ -460,3 +517,8 @@ def actualizar_grupo(id_grupo: int, datos: Dict[str, Any]) -> Dict[str, Any]:
     """Función global para actualizar un grupo"""
     grupos = Grupos()
     return grupos.actualizar_grupo(id_grupo, datos)
+
+def eliminar_grupo(id_grupo: int) -> Dict[str, Any]:
+    """Función global para eliminar un grupo"""
+    grupos = Grupos()
+    return grupos.eliminar_grupo(id_grupo)

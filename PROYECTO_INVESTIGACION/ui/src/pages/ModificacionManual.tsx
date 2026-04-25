@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { obtenerTodosLosGrupos, obtenerProyectosFiltro, actualizarGrupo } from '../services/api';
+import { obtenerTodosLosGrupos, obtenerProyectosFiltro, actualizarGrupo, eliminarGrupo } from '../services/api';
 import type { GrupoCompleto, ProyectoSimple } from '../services/api';
 import DatalistInput from '../components/DatalistInput';
 import '../styles/ModificacionManual.css';
@@ -14,6 +14,8 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   
   // Estado para el grupo seleccionado y el formulario
   const [selectedGroup, setSelectedGroup] = useState<GrupoCompleto | null>(null);
@@ -188,6 +190,34 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
     }
   };
 
+  const handleDelete = async () => {
+    if (!selectedGroup) return;
+    
+    setDeleting(true);
+    setSaveMessage(null);
+    
+    try {
+      const response = await eliminarGrupo(selectedGroup.id_grupo);
+      
+      if (response.status === 'success') {
+        setSaveMessage({ type: 'success', text: response.message });
+        // Esperar un momento antes de volver a la lista
+        setTimeout(() => {
+          handleCancel();
+          cargarDatos(); // Recargar la lista
+        }, 1500);
+      } else {
+        setSaveMessage({ type: 'error', text: response.message || 'Error al eliminar el grupo' });
+      }
+    } catch (err) {
+      console.error('Error eliminando grupo:', err);
+      setSaveMessage({ type: 'error', text: 'Error al eliminar el grupo' });
+    } finally {
+      setDeleting(false);
+      setShowDeleteConfirm(false);
+    }
+  };
+
   const handleCancel = () => {
     setSelectedGroup(null);
     setSaveMessage(null);
@@ -248,6 +278,36 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
             {saveMessage && (
               <div className={`save-message ${saveMessage.type}`}>
                 {saveMessage.type === 'success' ? '✅' : '❌'} {saveMessage.text}
+              </div>
+            )}
+            
+            {showDeleteConfirm && (
+              <div className="modal-overlay" onClick={() => setShowDeleteConfirm(false)}>
+                <div className="modal-content modal-danger" onClick={(e) => e.stopPropagation()}>
+                  <div className="modal-icon">⚠️</div>
+                  <h3>¿Está seguro de eliminar este grupo?</h3>
+                  <p>
+                    También se eliminarán <strong>TODOS los productos</strong> asociados al grupo:<br />
+                    <strong className="grupo-nombre">{selectedGroup?.nombre_grupo}</strong>
+                  </p>
+                  <p className="modal-warning">Esta acción no se puede deshacer.</p>
+                  <div className="modal-buttons">
+                    <button 
+                      onClick={() => setShowDeleteConfirm(false)} 
+                      className="btn-cancelar-modal"
+                      disabled={deleting}
+                    >
+                      Cancelar
+                    </button>
+                    <button 
+                      onClick={handleDelete} 
+                      className="btn-confirmar-eliminar"
+                      disabled={deleting}
+                    >
+                      {deleting ? 'Eliminando...' : 'Sí, eliminar grupo'}
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -383,13 +443,23 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
               </div>
 
               <div className="form-buttons">
-                <button type="button" onClick={handleCancel} className="btn-cancelar">
+              <button 
+                type="button" 
+                onClick={() => setShowDeleteConfirm(true)} 
+                className="btn-eliminar"
+                disabled={saving || deleting}
+              >
+                🗑️ Eliminar Grupo
+              </button>
+              <div className="form-buttons-right">
+                <button type="button" onClick={handleCancel} className="btn-cancelar" disabled={saving || deleting}>
                   Cancelar
                 </button>
-                <button type="submit" className="btn-guardar" disabled={saving}>
+                <button type="submit" className="btn-guardar" disabled={saving || deleting}>
                   {saving ? 'Guardando...' : 'Guardar Cambios'}
                 </button>
               </div>
+            </div>
             </form>
           </div>
         </div>

@@ -50,8 +50,13 @@ class GuardarCapituloLibro:
     def obtener_id_grupo(self, nombre_grupo):
         """Obtiene el ID del grupo por su nombre"""
         try:
-            query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
-            self.cursor.execute(query, (nombre_grupo,))
+            # Calcular el 70% del nombre
+            longitud = len(nombre_grupo)
+            longitud_70 = int(longitud * 0.7)
+            nombre_parcial = nombre_grupo[:longitud_70]
+
+            query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%')"
+            self.cursor.execute(query, (nombre_parcial,))
             resultado = self.cursor.fetchone()
             while self.cursor.nextset():
                 pass

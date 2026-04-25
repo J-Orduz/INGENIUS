@@ -60,16 +60,21 @@ class GuardarGrupo:
                 print("  Error: No se puede guardar grupo sin nombre")
                 return None
             
+            # Calcular el 70% de la longitud del nombre para buscar coincidencias
+            longitud = len(datos_grupo['nombre_grupo'])
+            longitud_70 = int(longitud * 0.7)
+
+            nombre_parcial = datos_grupo['nombre_grupo'][:longitud_70]
+            
             # Verificar si el grupo ya existe (para no duplicar)
-            query_check = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
-            self.cursor.execute(query_check, (datos_grupo['nombre_grupo'],))
+            query_check = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%') LIMIT 1"
+            self.cursor.execute(query_check, (nombre_parcial,))
             existente = self.cursor.fetchone()
 
             # CONSUMIR RESULTADOS PENDIENTES
             while self.cursor.nextset():
                 pass
 
-            # IMPORTANTE: Consumir cualquier resultado pendiente
             while self.cursor.nextset():
                 pass
             

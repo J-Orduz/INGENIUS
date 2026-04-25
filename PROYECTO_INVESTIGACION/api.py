@@ -1067,6 +1067,38 @@ async def actualizar_grupo_parcial(
             detail=f"Error al actualizar el grupo: {str(e)}"
         )
 
+@app.delete("/api/grupos/{id_grupo}")
+async def eliminar_grupo(id_grupo: int):
+    """
+    Elimina un grupo de investigación y todos sus productos asociados
+    
+    - **id_grupo**: ID del grupo a eliminar (en la URL)
+    """
+    try:
+        from modules import grupos as grupos_mod
+        resultado = grupos_mod.eliminar_grupo(id_grupo)
+        
+        if not resultado['success']:
+            raise HTTPException(
+                status_code=400,
+                detail=resultado.get('error', 'Error al eliminar el grupo')
+            )
+        
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "id_grupo": resultado['id_grupo'],
+            "nombre_grupo": resultado['nombre_grupo']
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al eliminar el grupo: {str(e)}"
+        )
+
 
 # ==================== EJECUCIÓN DE LA API ====================
 

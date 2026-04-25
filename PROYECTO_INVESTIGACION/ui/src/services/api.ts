@@ -855,3 +855,25 @@ export async function actualizarGrupo(
     throw error;
   }
 }
+
+// Eliminar un grupo de investigación
+export async function eliminarGrupo(idGrupo: number): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/grupos/${idGrupo}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error eliminando grupo:', error);
+    throw error;
+  }
+}
