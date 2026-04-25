@@ -1,21 +1,74 @@
 import React from 'react';
+import UpdateCard from '../components/UpdateCard';
+import '../styles/Actualiza.css';
 
 interface ActualizaProps {
   onNavigate: (page: string) => void;
 }
 
 const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
+  const updateModules = [
+    {
+      id: 'modificacion-manual',
+      title: 'Modificación Manual',
+      description: 'Actualice manualmente los datos básicos de un grupo de investigación: nombre, director, clasificación, proyecto curricular, correo, áreas de conocimiento, líneas de investigación y enlaces.',
+      icon: '✏️',
+      buttonText: 'Modificar Grupo',
+      disabled: false
+    },
+    {
+      id: 'modificacion-productos',
+      title: 'Modificación de Productos',
+      description: 'Actualice automáticamente los productos de un grupo mediante web scraping desde su página de GrupLAC. Esta acción puede tomar varios minutos.',
+      icon: '🔄',
+      buttonText: 'Próximamente',
+      disabled: true
+    },
+    {
+      id: 'modificacion-vigencia',
+      title: 'Modificación de Vigencia de Revistas',
+      description: 'Actualice la clasificación y vigencia de revistas nacionales e internacionales desde los datos oficiales de Publindex MinCiencias.',
+      icon: '📊',
+      buttonText: 'Próximamente',
+      disabled: true
+    }
+  ];
+
   return (
-    <div className="container" style={{ padding: 'var(--spacing-xl) 0' }}>
-      <button 
-        onClick={() => onNavigate('home')}
-        className="btn btn-primary"
-        style={{ marginBottom: 'var(--spacing-md)' }}
-      >
-        ← Volver al Inicio
-      </button>
-      <h1>Actualizar Datos</h1>
-      <p>En construcción...</p>
+    <div className="actualiza-container">
+      <div className="container">
+        {/* Encabezado */}
+        <div className="page-header">
+          <button onClick={() => onNavigate('home')} className="btn-back">
+            ← Volver al Inicio
+          </button>
+          <h1>Actualización de Datos</h1>
+        </div>
+
+        {/* Descripción */}
+        <div className="descripcion-card">
+          <p>
+            Seleccione el tipo de actualización que desea realizar. Cada módulo le permitirá
+            mantener actualizada la información de los grupos de investigación, sus productos
+            y las clasificaciones de revistas científicas.
+          </p>
+        </div>
+
+        {/* Grid de tarjetas */}
+        <div className="update-grid">
+          {updateModules.map(module => (
+            <UpdateCard
+              key={module.id}
+              title={module.title}
+              description={module.description}
+              icon={module.icon}
+              buttonText={module.buttonText}
+              onClick={() => onNavigate(module.id)}
+              disabled={module.disabled}
+            />
+          ))}
+        </div>
+      </div>
     </div>
   );
 };

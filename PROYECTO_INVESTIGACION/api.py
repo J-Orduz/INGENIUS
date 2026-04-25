@@ -49,7 +49,8 @@ async def root():
             "exportar_cuadro_maestro_proyecto": "/api/cuadro-maestro/proyecto/exportar",
             "clasificador_issn": "/api/clasificador-issn/{issn}",
             "grupos": "/api/grupos",
-            "proyectos": "/api/proyectos"
+            "proyectos": "/api/proyectos",
+            "actualizar_grupo": "/api/grupos/{id_grupo} (PATCH)"
         }
     }
 
@@ -974,6 +975,98 @@ async def exportar_cuadro_maestro_proyecto_con_fechas_excel(
             status_code=500,
             detail=f"Error al exportar: {str(e)}"
         )
+
+# ==================== ENDPOINTS PARA ACTUALIZACIÓN DE GRUPOS ====================
+
+@app.patch("/api/grupos/{id_grupo}")
+async def actualizar_grupo_parcial(
+    id_grupo: int,
+    id_proyecto: Optional[int] = Body(None, description="ID del proyecto curricular"),
+    cod_minciencias: Optional[str] = Body(None, description="Código MinCiencias del grupo"),
+    nombre_grupo: Optional[str] = Body(None, description="Nombre del grupo de investigación"),
+    sigla: Optional[str] = Body(None, description="Sigla del grupo"),
+    director: Optional[str] = Body(None, description="Director del grupo"),
+    clasificacion: Optional[str] = Body(None, description="Clasificación en MinCiencias (A1, A2, B, C)"),
+    lineas_investigacion: Optional[str] = Body(None, description="Líneas de investigación"),
+    num_proyectos_recursos_especie: Optional[int] = Body(None, description="Número de proyectos con recursos en especie"),
+    correo: Optional[str] = Body(None, description="Correo electrónico del grupo"),
+    areas_conocimiento: Optional[str] = Body(None, description="Áreas de conocimiento"),
+    link_gruplac: Optional[str] = Body(None, description="Enlace al GrupLAC"),
+    link_pagina_web: Optional[str] = Body(None, description="Enlace a la página web del grupo")
+):
+    """
+    Actualiza parcialmente los datos de un grupo de investigación (PATCH)
+    
+    Solo se actualizan los campos que se proporcionan en la solicitud.
+    
+    - **id_grupo**: ID del grupo a actualizar (en la URL)
+    - **id_proyecto**: ID del proyecto curricular
+    - **cod_minciencias**: Código MinCiencias del grupo
+    - **nombre_grupo**: Nombre del grupo de investigación
+    - **sigla**: Sigla del grupo
+    - **director**: Director del grupo
+    - **clasificacion**: Clasificación en MinCiencias (A1, A2, B, C)
+    - **lineas_investigacion**: Líneas de investigación
+    - **num_proyectos_recursos_especie**: Número de proyectos con recursos en especie
+    - **correo**: Correo electrónico del grupo
+    - **areas_conocimiento**: Áreas de conocimiento
+    - **link_gruplac**: Enlace al GrupLAC
+    - **link_pagina_web**: Enlace a la página web del grupo
+    """
+    try:
+        from modules import update_grupos as update_mod
+        
+        # Construir diccionario con solo los campos que no son None
+        datos_actualizar = {}
+        
+        if id_proyecto is not None:
+            datos_actualizar['id_proyecto'] = id_proyecto
+        if cod_minciencias is not None:
+            datos_actualizar['cod_minciencias'] = cod_minciencias
+        if nombre_grupo is not None:
+            datos_actualizar['nombre_grupo'] = nombre_grupo
+        if sigla is not None:
+            datos_actualizar['sigla'] = sigla
+        if director is not None:
+            datos_actualizar['director'] = director
+        if clasificacion is not None:
+            datos_actualizar['clasificacion'] = clasificacion
+        if lineas_investigacion is not None:
+            datos_actualizar['lineas_investigacion'] = lineas_investigacion
+        if num_proyectos_recursos_especie is not None:
+            datos_actualizar['num_proyectos_recursos_especie'] = num_proyectos_recursos_especie
+        if correo is not None:
+            datos_actualizar['correo'] = correo
+        if areas_conocimiento is not None:
+            datos_actualizar['areas_conocimiento'] = areas_conocimiento
+        if link_gruplac is not None:
+            datos_actualizar['link_gruplac'] = link_gruplac
+        if link_pagina_web is not None:
+            datos_actualizar['link_pagina_web'] = link_pagina_web
+        
+        resultado = update_mod.actualizar_grupo(id_grupo, datos_actualizar)
+        
+        if not resultado['success']:
+            raise HTTPException(
+                status_code=400,
+                detail=resultado.get('error', 'Error al actualizar el grupo')
+            )
+        
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "campos_actualizados": resultado['campos_actualizados'],
+            "data": resultado['data']
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al actualizar el grupo: {str(e)}"
+        )
+
 
 # ==================== EJECUCIÓN DE LA API ====================
 

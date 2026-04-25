@@ -9,6 +9,7 @@ import CuadroMaestroFechas from './pages/CuadroMaestroFechas';
 import Clasificador from './pages/Clasificador';
 import Actualiza from './pages/Actualiza';
 import GruposInvestigacion from './pages/GruposInvestigacion';
+import ModificacionManual from './pages/ModificacionManual';
 import './styles/variables.css';
 
 function App() {
@@ -29,14 +30,6 @@ function App() {
     setSelectedAnioInicio(anioInicio);
     setSelectedAnioFin(anioFin);
   };
-
-  // Función específica para volver al proyecto (reinicia los filtros)
-  // const volverAlProyecto = (idProyecto: number) => {
-  //   setCurrentPage('cuadro-maestro-proyecto');
-  //   setSelectedProyectoId(idProyecto);
-  //   setSelectedAnioInicio(undefined);
-  //   setSelectedAnioFin(undefined);
-  // };
 
   const renderPage = () => {
     switch (currentPage) {
@@ -63,6 +56,8 @@ function App() {
         return <Actualiza onNavigate={handleNavigate} />;
       case 'grupos-investigacion':
         return <GruposInvestigacion onNavigate={handleNavigate} />;
+      case 'modificacion-manual':
+        return <ModificacionManual onNavigate={handleNavigate} />;
       default:
         return <Home onNavigate={handleNavigate} />;
     }

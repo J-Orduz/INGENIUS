@@ -829,3 +829,29 @@ export async function obtenerGruposPorProyecto(proyecto: string): Promise<ApiRes
     throw error;
   }
 }
+
+// Actualizar un grupo de investigación (PATCH)
+export async function actualizarGrupo(
+  idGrupo: number,
+  datos: Partial<GrupoCompleto>
+): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/grupos/${idGrupo}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(datos),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error actualizando grupo:', error);
+    throw error;
+  }
+}
