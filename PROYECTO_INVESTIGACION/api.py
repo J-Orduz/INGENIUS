@@ -1014,7 +1014,7 @@ async def actualizar_grupo_parcial(
     - **link_pagina_web**: Enlace a la página web del grupo
     """
     try:
-        from modules import update_grupos as update_mod
+        from modules import grupos as update_mod
         
         # Construir diccionario con solo los campos que no son None
         datos_actualizar = {}
