@@ -547,7 +547,7 @@ class GuardarArticulo:
                 
             if existente:
                 print(f"Articulo ya existe (ID: {existente['id_articulo']})")
-                return True
+                return False
             
             # Determinar tipo de revista (nacional/internacional)
             tipo_revista = self.determinar_tipo_revista(
@@ -664,7 +664,7 @@ class GuardarArticulo:
         try:
             print(f"    Procesando articulos principales...")
             i = 0
-            total_articulos = 0
+            total_nuevos = 0
             
             while i < len(df):
                 try:
@@ -719,7 +719,7 @@ class GuardarArticulo:
                                 }
                                 
                                 if self.guardar(articulo, nombre_grupo):
-                                    total_articulos += 1
+                                    total_nuevos += 1
                                 
                                 i += 4
                             else:
@@ -760,7 +760,7 @@ class GuardarArticulo:
                                 }
                                 
                                 if self.guardar(articulo, nombre_grupo):
-                                    total_articulos += 1
+                                    total_nuevos += 1
                                 
                                 i += 3
                             else:
@@ -773,7 +773,8 @@ class GuardarArticulo:
                     i += 1
                     continue
             
-            print(f"    Total articulos principales guardados: {total_articulos}")
+            print(f"    Total articulos principales guardados: {total_nuevos}")
+            return total_nuevos
             
         except Exception as e:
             print(f"Error procesando articulos principales: {e}")
@@ -783,7 +784,7 @@ class GuardarArticulo:
         try:
             print(f"    Procesando otros articulos...")
             i = 0
-            total_articulos = 0
+            total_nuevos = 0
             
             while i < len(df):
                 try:
@@ -837,7 +838,7 @@ class GuardarArticulo:
                                 }
                                 
                                 if self.guardar(articulo, nombre_grupo):
-                                    total_articulos += 1
+                                    total_nuevos += 1
                                 
                                 i += 4
                             else:
@@ -877,7 +878,7 @@ class GuardarArticulo:
                                 }
                                 
                                 if self.guardar(articulo, nombre_grupo):
-                                    total_articulos += 1
+                                    total_nuevos += 1
                                 
                                 i += 3
                             else:
@@ -890,11 +891,68 @@ class GuardarArticulo:
                     i += 1
                     continue
             
-            print(f"    Total otros articulos guardados: {total_articulos}")
+            print(f"    Total otros articulos guardados: {total_nuevos}")
+            return total_nuevos
             
         except Exception as e:
             print(f"Error procesando otros articulos: {e}")
 
+def procesar_con_estadisticas(ruta_archivo_excel, url_index):
+    """Procesa y retorna cuántos artículos NUEVOS se agregaron"""
+    guardar = GuardarArticulo()
+    total_nuevos = 0
+    
+    try:
+        if guardar.conectar_bd():
+            print(f"\n[PROCESANDO] Articulos de: {os.path.basename(ruta_archivo_excel)}")
+            
+            # Extraer nombre del grupo
+            nombre_archivo = os.path.basename(ruta_archivo_excel)
+            try:
+                nombre_grupo = nombre_archivo.split('. ', 1)[1].replace('.xlsx', '')
+            except:
+                nombre_grupo = nombre_archivo.replace('.xlsx', '')
+            
+            print(f"  Grupo: {nombre_grupo}")
+            
+            # Cargar el libro de Excel
+            excel_data = pd.ExcelFile(ruta_archivo_excel)
+            
+            # Buscar hojas de artículos
+            hojas_articulos = []
+            for hoja in excel_data.sheet_names:
+                hoja_normalizada = guardar.normalizar_texto(hoja)
+                if 'articulos' in hoja_normalizada and 'publicados' in hoja_normalizada:
+                    hojas_articulos.append(hoja)
+                elif 'otros articulos' in hoja_normalizada:
+                    hojas_articulos.append(hoja)
+            
+            # Procesar cada hoja
+            for hoja in hojas_articulos:
+                try:
+                    print(f"\n  Procesando hoja: '{hoja}'")
+                    df = pd.read_excel(ruta_archivo_excel, sheet_name=hoja, header=None)
+                    
+                    if 'otros' in guardar.normalizar_texto(hoja):
+                        total_nuevos += guardar.procesar_otros_articulos(df, nombre_grupo)
+                    else:
+                        total_nuevos += guardar.procesar_articulos_principales(df, nombre_grupo)
+                        
+                except Exception as e:
+                    print(f"  Error procesando hoja {hoja}: {e}")
+                    continue
+            
+            while guardar.cursor and guardar.cursor.nextset():
+                pass
+        else:
+            print("  Error: No se pudo conectar a la base de datos")
+    except Exception as e:
+        print(f"  Error en guardar_articulo: {e}")
+    finally:
+        guardar.cerrar_conexion()
+    
+    return total_nuevos
+    
 
 # Función principal para ser llamada desde mainBD.py
 def procesar(ruta_archivo_excel, url_index):

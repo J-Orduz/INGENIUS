@@ -234,7 +234,7 @@ class GuardarEvento:
             
             if existente:
                 print(f"     Evento ya existe (ID: {existente['id_evento']})")
-                return True
+                return False
             
             # Insertar nuevo evento
             query = """
@@ -327,7 +327,7 @@ class GuardarEvento:
         try:
             print(f"    Procesando eventos cientificos...")
             i = 0
-            total_eventos = 0
+            total_nuevos = 0
             
             while i < len(df):
                 try:
@@ -452,7 +452,7 @@ class GuardarEvento:
                         }
                         
                         if self.guardar(evento, nombre_grupo):
-                            total_eventos += 1
+                            total_nuevos += 1
 
                         # Limpiar cualquier resultado pendiente después de guardar
                         while self.cursor.nextset():
@@ -468,11 +468,69 @@ class GuardarEvento:
                     i += 1
                     continue
             
-            print(f"    Total eventos guardados: {total_eventos}")
-            
+            print(f"    Total eventos guardados: {total_nuevos}")
+            return total_nuevos
+        
         except Exception as e:
             print(f"Error procesando eventos cientificos: {e}")
 
+    def procesar_con_estadisticas(self, ruta_archivo, url_index):
+        """Procesa y retorna cuántos eventos NUEVOS se agregaron"""
+        total_nuevos = 0
+        
+        try:
+            if not self.conectar_bd():
+                print("  Error: No se pudo conectar a la base de datos")
+                return 0
+            
+            print(f"\n[PROCESANDO] Eventos cientificos de: {os.path.basename(ruta_archivo)}")
+            
+            # Verificar que el archivo existe
+            if not os.path.exists(ruta_archivo):
+                print(f"  ERROR: El archivo no existe: {ruta_archivo}")
+                return 0
+            
+            # Extraer nombre del grupo del nombre del archivo
+            nombre_archivo = os.path.basename(ruta_archivo)
+            try:
+                nombre_grupo = nombre_archivo.split('. ', 1)[1].replace('.xlsx', '')
+            except:
+                nombre_grupo = nombre_archivo.replace('.xlsx', '')
+            
+            print(f"  Grupo: {nombre_grupo}")
+            
+            # Cargar el libro de Excel
+            excel_data = pd.ExcelFile(ruta_archivo)
+            
+            # Buscar hoja de eventos científicos
+            hoja_eventos = None
+            for hoja in excel_data.sheet_names:
+                hoja_normalizada = self.normalizar_texto(hoja)
+                if 'eventos' in hoja_normalizada and 'cientificos' in hoja_normalizada:
+                    hoja_eventos = hoja
+                    break
+            
+            if not hoja_eventos:
+                print("  No se encontro hoja de eventos científicos")
+                return 0
+            
+            print(f"  Hoja encontrada: '{hoja_eventos}'")
+            
+            # Procesar la hoja
+            df = pd.read_excel(ruta_archivo, sheet_name=hoja_eventos, header=None)
+            total_nuevos = self.procesar_eventos(df, nombre_grupo)
+            
+            while self.cursor and self.cursor.nextset():
+                pass
+                
+        except Exception as e:
+            print(f"Error procesando archivo Excel: {e}")
+            import traceback
+            traceback.print_exc()
+        finally:
+            self.cerrar_conexion()
+        
+        return total_nuevos
 
 # Función principal para ser llamada desde mainBD.py
 def procesar(ruta_archivo_excel, url_index):
@@ -491,3 +549,9 @@ def procesar(ruta_archivo_excel, url_index):
         print(f"  Error en guardar_evento: {e}")
     finally:
         guardar.cerrar_conexion()
+
+def procesar_con_estadisticas(ruta_archivo_excel, url_index):
+    """Procesa y retorna cuántos eventos NUEVOS se agregaron"""
+    guardar = GuardarEvento()
+    total_nuevos = guardar.procesar_con_estadisticas(ruta_archivo_excel, url_index)
+    return total_nuevos

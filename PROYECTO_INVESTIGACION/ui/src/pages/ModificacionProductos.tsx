@@ -79,42 +79,67 @@ const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigat
         </button>
 
         {loading && (
-        <div className="loading-container">
+          <div className="loading-container">
             <div className="spinner"></div>
             <p>Actualizando productos desde GrupLAC...</p>
             <p className="loading-nota">Este proceso puede tomar varios minutos</p>
-        </div>
-        )}
-        
-        {resultados && (
-          <div className="resultados-container">
-            <h2>Resultados de la actualización</h2>
-            {resultados.data?.map((res: any, idx: number) => (
-              <div key={idx} className="resultado-card">
-                <h3>{res.nombre_grupo}</h3>
-                {res.existia ? (
-                  <div className="resultado-existente">
-                    <p>✅ Grupo existente</p>
-                    {res.total_nuevos === 0 ? (
-                      <p>📌 El grupo ya estaba al día, no se agregaron nuevos productos</p>
-                    ) : (
-                      <p>📊 Se agregaron {res.total_nuevos} nuevos productos</p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="resultado-nuevo">
-                    <p>🎉 Nuevo grupo creado exitosamente</p>
-                  </div>
-                )}
-                {res.error && (
-                  <div className="resultado-error">
-                    <p>❌ Error: {res.error}</p>
-                  </div>
-                )}
-              </div>
-            ))}
           </div>
         )}
+        
+        {resultados && resultados.data && (
+        <div className="resultados-container">
+          <h2>Resultados de la actualización</h2>
+          {resultados.data.map((res: any, idx: number) => (
+            <div key={idx} className="resultado-card">
+              <h3>{res.nombre_grupo || 'Grupo desconocido'}</h3>
+              
+              {res.error ? (
+                <div className="resultado-error">
+                  <p>❌ Error: {res.error}</p>
+                </div>
+              ) : (
+                <>
+                  {res.existia ? (
+                    <div className="resultado-existente">
+                      <p>✅ Grupo existente</p>
+                      {/* Verificar si total_nuevos existe y es mayor que 0 */}
+                      {res.total_nuevos && res.total_nuevos > 0 ? (
+                        <>
+                          <p>📊 Se agregaron {res.total_nuevos} nuevos productos</p>
+                          {/* Mostrar desglose */}
+                          {res.nuevos_productos && (
+                            <div className="detalle-productos">
+                              <p className="detalle-titulo">Desglose:</p>
+                              <ul>
+                                {res.nuevos_productos.articulos > 0 && <li>📄 Artículos: {res.nuevos_productos.articulos}</li>}
+                                {res.nuevos_productos.libros > 0 && <li>📚 Libros: {res.nuevos_productos.libros}</li>}
+                                {res.nuevos_productos.capitulos > 0 && <li>📖 Capítulos: {res.nuevos_productos.capitulos}</li>}
+                                {res.nuevos_productos.software > 0 && <li>💻 Software: {res.nuevos_productos.software}</li>}
+                                {res.nuevos_productos.prototipos > 0 && <li>🔧 Prototipos: {res.nuevos_productos.prototipos}</li>}
+                                {res.nuevos_productos.trabajos_dirigidos > 0 && <li>🎓 Trabajos dirigidos: {res.nuevos_productos.trabajos_dirigidos}</li>}
+                                {res.nuevos_productos.eventos_cientificos > 0 && <li>🎤 Eventos: {res.nuevos_productos.eventos_cientificos}</li>}
+                              </ul>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <p>📌 El grupo ya estaba al día, no se agregaron nuevos productos</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="resultado-nuevo">
+                      <p>🎉 Nuevo grupo creado exitosamente</p>
+                      {res.total_nuevos && res.total_nuevos > 0 && (
+                        <p>📊 Se agregaron {res.total_nuevos} productos iniciales</p>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       </div>
     </div>
   );

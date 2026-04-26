@@ -158,7 +158,7 @@ class GuardarPrototipo:
             
             if existente:
                 print(f"     Prototipo ya existe (ID: {existente['id_prototipo']})")
-                return True
+                return False
             
             # Insertar nuevo prototipo
             query = """
@@ -239,7 +239,7 @@ class GuardarPrototipo:
         try:
             print(f"    Procesando prototipos...")
             i = 0
-            total_prototipos = 0
+            total_nuevos = 0
             
             while i < len(df):
                 try:
@@ -296,7 +296,7 @@ class GuardarPrototipo:
                             }
                             
                             if self.guardar(prototipo, nombre_grupo):
-                                total_prototipos += 1
+                                total_nuevos += 1
                             
                             # Avanzar 4 filas (nombre, país/año, disponibilidad, autores)
                             i += 4
@@ -317,11 +317,69 @@ class GuardarPrototipo:
                     i += 1
                     continue
             
-            print(f"    Total prototipos guardados: {total_prototipos}")
+            print(f"    Total prototipos guardados: {total_nuevos}")
+            return total_nuevos
             
         except Exception as e:
             print(f"Error procesando prototipos: {e}")
 
+    def procesar_con_estadisticas(self, ruta_archivo, url_index):
+        """Procesa y retorna cuántos prototipos NUEVOS se agregaron"""
+        total_nuevos = 0
+        
+        try:
+            if not self.conectar_bd():
+                print("  Error: No se pudo conectar a la base de datos")
+                return 0
+            
+            print(f"\n[PROCESANDO] Prototipos de: {os.path.basename(ruta_archivo)}")
+            
+            # Verificar que el archivo existe
+            if not os.path.exists(ruta_archivo):
+                print(f"  ERROR: El archivo no existe: {ruta_archivo}")
+                return 0
+            
+            # Extraer nombre del grupo del nombre del archivo
+            nombre_archivo = os.path.basename(ruta_archivo)
+            try:
+                nombre_grupo = nombre_archivo.split('. ', 1)[1].replace('.xlsx', '')
+            except:
+                nombre_grupo = nombre_archivo.replace('.xlsx', '')
+            
+            print(f"  Grupo: {nombre_grupo}")
+            
+            # Cargar el libro de Excel
+            excel_data = pd.ExcelFile(ruta_archivo)
+            
+            # Buscar hoja de prototipos
+            hoja_prototipos = None
+            for hoja in excel_data.sheet_names:
+                hoja_normalizada = self.normalizar_texto(hoja)
+                if 'prototipos' in hoja_normalizada:
+                    hoja_prototipos = hoja
+                    break
+            
+            if not hoja_prototipos:
+                print("  No se encontro hoja de prototipos")
+                return 0
+            
+            print(f"  Hoja encontrada: '{hoja_prototipos}'")
+            
+            # Procesar la hoja
+            df = pd.read_excel(ruta_archivo, sheet_name=hoja_prototipos, header=None)
+            total_nuevos = self.procesar_prototipos(df, nombre_grupo)
+            
+            while self.cursor and self.cursor.nextset():
+                pass
+                
+        except Exception as e:
+            print(f"Error procesando archivo Excel: {e}")
+            import traceback
+            traceback.print_exc()
+        finally:
+            self.cerrar_conexion()
+        
+        return total_nuevos
 
 # Función principal para ser llamada desde mainBD.py
 def procesar(ruta_archivo_excel, url_index):
@@ -339,3 +397,9 @@ def procesar(ruta_archivo_excel, url_index):
         print(f"  Error en guardar_prototipo: {e}")
     finally:
         guardar.cerrar_conexion()
+
+def procesar_con_estadisticas(ruta_archivo_excel, url_index):
+    """Procesa y retorna cuántos prototipos NUEVOS se agregaron"""
+    guardar = GuardarPrototipo()
+    total_nuevos = guardar.procesar_con_estadisticas(ruta_archivo_excel, url_index)
+    return total_nuevos

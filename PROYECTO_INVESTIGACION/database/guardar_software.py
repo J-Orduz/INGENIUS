@@ -204,7 +204,7 @@ class GuardarSoftware:
             
             if existente:
                 print(f"     Software ya existe (ID: {existente['id_software']})")
-                return True
+                return False
             
             # Insertar nuevo software
             query = """
@@ -293,7 +293,7 @@ class GuardarSoftware:
         try:
             print(f"    Procesando software...")
             i = 0
-            total_software = 0
+            total_nuevos= 0
             chulo_pendiente = False  # Variable para recordar si hay un CHULO pendiente para el próximo software
             
             while i < len(df):
@@ -375,7 +375,7 @@ class GuardarSoftware:
                             }
                             
                             if self.guardar(software, nombre_grupo):
-                                total_software += 1
+                                total_nuevos += 1
                             
                             # Avanzar 6 filas
                             i += 6
@@ -390,10 +390,69 @@ class GuardarSoftware:
                     i += 1
                     continue
             
-            print(f"    Total software guardados: {total_software}")
+            print(f"    Total software guardados: {total_nuevos}")
+            return total_nuevos
             
         except Exception as e:
             print(f"Error procesando software: {e}")
+
+    def procesar_con_estadisticas(self, ruta_archivo, url_index):
+        """Procesa y retorna cuántos softwares NUEVOS se agregaron"""
+        total_nuevos = 0
+        
+        try:
+            if not self.conectar_bd():
+                print("  Error: No se pudo conectar a la base de datos")
+                return 0
+            
+            print(f"\n[PROCESANDO] Software de: {os.path.basename(ruta_archivo)}")
+            
+            # Verificar que el archivo existe
+            if not os.path.exists(ruta_archivo):
+                print(f"  ERROR: El archivo no existe: {ruta_archivo}")
+                return 0
+            
+            # Extraer nombre del grupo del nombre del archivo
+            nombre_archivo = os.path.basename(ruta_archivo)
+            try:
+                nombre_grupo = nombre_archivo.split('. ', 1)[1].replace('.xlsx', '')
+            except:
+                nombre_grupo = nombre_archivo.replace('.xlsx', '')
+            
+            print(f"  Grupo: {nombre_grupo}")
+            
+            # Cargar el libro de Excel
+            excel_data = pd.ExcelFile(ruta_archivo)
+            
+            # Buscar hoja de software
+            hoja_software = None
+            for hoja in excel_data.sheet_names:
+                hoja_normalizada = self.normalizar_texto(hoja)
+                if 'software' in hoja_normalizada or 'softwares' in hoja_normalizada:
+                    hoja_software = hoja
+                    break
+            
+            if not hoja_software:
+                print("  No se encontro hoja de software")
+                return 0
+            
+            print(f"  Hoja encontrada: '{hoja_software}'")
+            
+            # Procesar la hoja
+            df = pd.read_excel(ruta_archivo, sheet_name=hoja_software, header=None)
+            total_nuevos = self.procesar_software(df, nombre_grupo)
+            
+            while self.cursor and self.cursor.nextset():
+                pass
+                
+        except Exception as e:
+            print(f"Error procesando archivo Excel: {e}")
+            import traceback
+            traceback.print_exc()
+        finally:
+            self.cerrar_conexion()
+        
+        return total_nuevos
 
 # Función principal para ser llamada desde mainBD.py
 def procesar(ruta_archivo_excel, url_index):
@@ -411,3 +470,9 @@ def procesar(ruta_archivo_excel, url_index):
         print(f"  Error en guardar_software: {e}")
     finally:
         guardar.cerrar_conexion()
+
+def procesar_con_estadisticas(ruta_archivo_excel, url_index):
+    """Procesa y retorna cuántos softwares NUEVOS se agregaron"""
+    guardar = GuardarSoftware()
+    total_nuevos = guardar.procesar_con_estadisticas(ruta_archivo_excel, url_index)
+    return total_nuevos

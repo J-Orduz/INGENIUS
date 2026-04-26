@@ -160,13 +160,13 @@ class GuardarCapituloLibro:
         try:
             # Verificar que tenemos los datos mínimos
             if not datos_capitulo.get('titulo'):
-                print(f"     Capítulo sin título, omitiendo")
+                print(f"     Capitulo sin titulo, omitiendo")
                 return False
             
             # Verificar que tenemos año válido
             anio = datos_capitulo.get('anio')
             if not anio:
-                print(f"     Capítulo sin año, omitiendo: {datos_capitulo.get('titulo', '')[:50]}...")
+                print(f"     Capitulo sin año, omitiendo: {datos_capitulo.get('titulo', '')[:50]}...")
                 return False
             
             # Obtener ID del grupo
@@ -195,7 +195,7 @@ class GuardarCapituloLibro:
             
             if existente:
                 print(f"     Capitulo ya existe (ID: {existente['id_capitulo']})")
-                return True
+                return False
             
             # Insertar nuevo capítulo
             query = """
@@ -282,7 +282,7 @@ class GuardarCapituloLibro:
         try:
             print(f"    Procesando capitulos de libro...")
             i = 0
-            total_capitulos = 0
+            total_nuevos = 0
             
             while i < len(df):
                 try:
@@ -348,7 +348,7 @@ class GuardarCapituloLibro:
                                 }
                                 
                                 if self.guardar(capitulo, nombre_grupo):
-                                    total_capitulos += 1
+                                    total_nuevos += 1
                                 
                                 i += 3  # Saltamos CHULO también
                             else:
@@ -395,7 +395,7 @@ class GuardarCapituloLibro:
                                 }
                                 
                                 if self.guardar(capitulo, nombre_grupo):
-                                    total_capitulos += 1
+                                    total_nuevos += 1
                                 
                                 i += 3
                             else:
@@ -408,10 +408,68 @@ class GuardarCapituloLibro:
                     i += 1
                     continue
             
-            print(f"    Total capitulos guardados: {total_capitulos}")
+            print(f"    Total capitulos guardados: {total_nuevos}")
             
         except Exception as e:
             print(f"Error procesando capitulos de libro: {e}")
+
+    def procesar_con_estadisticas(self, ruta_archivo, url_index):
+        """Procesa y retorna cuántos capítulos NUEVOS se agregaron"""
+        total_nuevos = 0
+        
+        try:
+            if not self.conectar_bd():
+                print("  Error: No se pudo conectar a la base de datos")
+                return 0
+            
+            print(f"\n[PROCESANDO] Capitulos de libro de: {os.path.basename(ruta_archivo)}")
+            
+            # Verificar que el archivo existe
+            if not os.path.exists(ruta_archivo):
+                print(f"  ERROR: El archivo no existe: {ruta_archivo}")
+                return 0
+            
+            # Extraer nombre del grupo del nombre del archivo
+            nombre_archivo = os.path.basename(ruta_archivo)
+            try:
+                nombre_grupo = nombre_archivo.split('. ', 1)[1].replace('.xlsx', '')
+            except:
+                nombre_grupo = nombre_archivo.replace('.xlsx', '')
+            
+            print(f"  Grupo: {nombre_grupo}")
+            
+            # Cargar el libro de Excel
+            excel_data = pd.ExcelFile(ruta_archivo)
+            
+            # Buscar hoja de capítulos de libro
+            hoja_capitulos = None
+            for hoja in excel_data.sheet_names:
+                hoja_normalizada = self.normalizar_texto(hoja)
+                if ('capitulos' in hoja_normalizada and 'libro' in hoja_normalizada) or 'capitulos de libro' in hoja_normalizada:
+                    hoja_capitulos = hoja
+                    break
+            
+            if not hoja_capitulos:
+                print("  No se encontro hoja de capítulos de libro")
+                return 0
+            
+            print(f"  Hoja encontrada: '{hoja_capitulos}'")
+            
+            # Procesar la hoja
+            df = pd.read_excel(ruta_archivo, sheet_name=hoja_capitulos, header=None)
+            total_nuevos = self.procesar_capitulos(df, nombre_grupo)
+            
+            while self.cursor and self.cursor.nextset():
+                pass
+                
+        except Exception as e:
+            print(f"Error procesando archivo Excel: {e}")
+            import traceback
+            traceback.print_exc()
+        finally:
+            self.cerrar_conexion()
+        
+        return total_nuevos
 
 
 # Función principal para ser llamada desde mainBD.py
@@ -430,3 +488,9 @@ def procesar(ruta_archivo_excel, url_index):
         print(f"  Error en guardar_cap_libro: {e}")
     finally:
         guardar.cerrar_conexion()
+
+def procesar_con_estadisticas(ruta_archivo_excel, url_index):
+    """Procesa y retorna cuántos capítulos NUEVOS se agregaron"""
+    guardar = GuardarCapituloLibro()
+    total_nuevos = guardar.procesar_con_estadisticas(ruta_archivo_excel, url_index)
+    return total_nuevos

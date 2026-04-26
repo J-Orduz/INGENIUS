@@ -264,7 +264,7 @@ class GuardarLibro:
             
             if existente:
                 print(f"     Libro ya existe (ID: {existente['id_libro']})")
-                return True
+                return False
             
             # Insertar nuevo libro
             query = """
@@ -367,7 +367,7 @@ class GuardarLibro:
         try:
             print(f"    Procesando libros principales (formato con año separado)...")
             i = 0
-            total_libros = 0
+            total_nuevos = 0
             
             while i < len(df):
                 try:
@@ -434,7 +434,7 @@ class GuardarLibro:
                             }
                             
                             if self.guardar(libro, nombre_grupo):
-                                total_libros += 1
+                                total_nuevos += 1
                             
                             # Avanzar 6 filas (más el CHULO si existe)
                             i += 7 if verificacion else 6
@@ -448,7 +448,8 @@ class GuardarLibro:
                     i += 1
                     continue
             
-            print(f"    Total libros principales guardados: {total_libros}")
+            print(f"    Total libros principales guardados: {total_nuevos}")
+            return total_nuevos
             
         except Exception as e:
             print(f"Error procesando libros principales: {e}")
@@ -458,7 +459,7 @@ class GuardarLibro:
         try:
             print(f"    Procesando otros libros (formato compacto)...")
             i = 0
-            total_libros = 0
+            total_nuevos = 0
             
             while i < len(df):
                 try:
@@ -507,7 +508,7 @@ class GuardarLibro:
                                 }
                                 
                                 if self.guardar(libro, nombre_grupo):
-                                    total_libros += 1
+                                    total_nuevos += 1
                                 
                                 i += 4  # Saltar CHULO incluido
                             else:
@@ -541,7 +542,7 @@ class GuardarLibro:
                                 }
                                 
                                 if self.guardar(libro, nombre_grupo):
-                                    total_libros += 1
+                                    total_nuevos += 1
                                 
                                 i += 3
                             else:
@@ -554,10 +555,85 @@ class GuardarLibro:
                     i += 1
                     continue
             
-            print(f"    Total otros libros guardados: {total_libros}")
+            print(f"    Total otros libros guardados: {total_nuevos}")
+            return total_nuevos
             
         except Exception as e:
             print(f"Error procesando otros libros: {e}")
+    
+    def procesar_con_estadisticas(self, ruta_archivo, url_index):
+        """Procesa y retorna cuántos libros NUEVOS se agregaron"""
+        total_nuevos = 0
+        
+        try:
+            if not self.conectar_bd():
+                print("  Error: No se pudo conectar a la base de datos")
+                return 0
+            
+            print(f"\n[PROCESANDO] Libros de: {os.path.basename(ruta_archivo)}")
+            
+            # Verificar que el archivo existe
+            if not os.path.exists(ruta_archivo):
+                print(f"  ERROR: El archivo no existe: {ruta_archivo}")
+                return 0
+            
+            # Extraer nombre del grupo del nombre del archivo
+            nombre_archivo = os.path.basename(ruta_archivo)
+            try:
+                nombre_grupo = nombre_archivo.split('. ', 1)[1].replace('.xlsx', '')
+            except:
+                nombre_grupo = nombre_archivo.replace('.xlsx', '')
+            
+            print(f"  Grupo: {nombre_grupo}")
+            
+            # Cargar el libro de Excel
+            excel_data = pd.ExcelFile(ruta_archivo)
+            
+            # Buscar hojas de libros
+            hojas_libros = []
+            for hoja in excel_data.sheet_names:
+                hoja_normalizada = self.normalizar_texto(hoja)
+                if 'libros publicados' in hoja_normalizada:
+                    hojas_libros.append(hoja)
+                elif 'otros libros publicados' in hoja_normalizada:
+                    hojas_libros.append(hoja)
+                elif 'libros de divulgacion' in hoja_normalizada:
+                    hojas_libros.append(hoja)
+            
+            if not hojas_libros:
+                print("  No se encontraron hojas de libros")
+                return 0
+            
+            print(f"  Hojas de libros encontradas: {hojas_libros}")
+            
+            # Procesar cada hoja de libros
+            for hoja in hojas_libros:
+                try:
+                    print(f"\n  Procesando hoja: '{hoja}'")
+                    df = pd.read_excel(ruta_archivo, sheet_name=hoja, header=None)
+                    
+                    # Detectar qué tipo de hoja es para usar el método adecuado
+                    hoja_normalizada = self.normalizar_texto(hoja)
+                    if 'otros' in hoja_normalizada:
+                        total_nuevos += self.procesar_libros_otros(df, nombre_grupo)
+                    else:
+                        total_nuevos += self.procesar_libros_principales(df, nombre_grupo)
+                        
+                except Exception as e:
+                    print(f"  Error procesando hoja {hoja}: {e}")
+                    continue
+            
+            while self.cursor and self.cursor.nextset():
+                pass
+                
+        except Exception as e:
+            print(f"Error procesando archivo Excel: {e}")
+            import traceback
+            traceback.print_exc()
+        finally:
+            self.cerrar_conexion()
+        
+        return total_nuevos
 
 
 # Función principal para ser llamada desde mainBD.py
@@ -576,3 +652,9 @@ def procesar(ruta_archivo_excel, url_index):
         print(f"  Error en guardar_libro: {e}")
     finally:
         guardar.cerrar_conexion()
+
+def procesar_con_estadisticas(ruta_archivo_excel, url_index):
+    """Procesa y retorna cuántos libros NUEVOS se agregaron"""
+    guardar = GuardarLibro()
+    total_nuevos = guardar.procesar_con_estadisticas(ruta_archivo_excel, url_index)
+    return total_nuevos

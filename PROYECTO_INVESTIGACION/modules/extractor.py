@@ -623,23 +623,23 @@ async def actualizar_productos(urls):
     resultados = await procesar_urls(urls)
     return resultados
 
-#Punto de entrada principal
-if __name__ == "__main__":
-    print("Iniciando proceso de extracción...")
-    print(f"Los archivos Excel se guardarán en: {ruta_excel}")
+# #Punto de entrada principal
+# if __name__ == "__main__":
+#     print("Iniciando proceso de extracción...")
+#     print(f"Los archivos Excel se guardarán en: {ruta_excel}")
     
-    # Crear un nuevo event loop
-    try:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        loop.run_until_complete(main())
-    except KeyboardInterrupt:
-        print("\nProceso interrumpido por el usuario")
-    except Exception as e:
-        print(f"\nError durante la ejecución: {e}")
-    finally:
-        # Cerrar el loop
-        try:
-            loop.close()
-        except:
-            pass
+#     # Crear un nuevo event loop
+#     try:
+#         loop = asyncio.new_event_loop()
+#         asyncio.set_event_loop(loop)
+#         loop.run_until_complete(main())
+#     except KeyboardInterrupt:
+#         print("\nProceso interrumpido por el usuario")
+#     except Exception as e:
+#         print(f"\nError durante la ejecución: {e}")
+#     finally:
+#         # Cerrar el loop
+#         try:
+#             loop.close()
+#         except:
+#             pass

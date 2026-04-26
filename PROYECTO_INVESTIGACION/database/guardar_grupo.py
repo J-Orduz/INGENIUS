@@ -112,7 +112,7 @@ class GuardarGrupo:
             query = """
                 INSERT INTO GRUPOINVESTIGACION 
                 (id_proyecto, cod_minciencias, nombre_grupo, sigla, director, 
-                 clasificacion, lineas_investigacion, num_proyectos_recursos_internos, 
+                 clasificacion, lineas_investigacion, num_proyectos_recursos_especie, 
                  correo, areas_conocimiento, link_gruplac, link_pagina_web, estado)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
@@ -126,7 +126,7 @@ class GuardarGrupo:
                 self.limpiar_texto(datos_grupo.get('director', 'SIN DIRECTOR')),
                 self.limpiar_texto(datos_grupo.get('clasificacion', 'No reconocido')),
                 self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS'))[:400],
-                0,  # num_proyectos_recursos_internos por defecto
+                0,  # num_proyectos_recursos_especie por defecto
                 info_adicional.get('correo', '')[:100],
                 info_adicional.get('areas_conocimiento', '')[:400],
                 info_adicional.get('link_gruplac', '')[:200],

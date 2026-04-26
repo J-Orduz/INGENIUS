@@ -204,7 +204,7 @@ class GuardarTrabajoDirigido:
             
             if existente:
                 print(f"     Trabajo ya existe (ID: {existente['id_trabajo']})")
-                return True
+                return False
             
             # Insertar nuevo trabajo
             query = """
@@ -291,7 +291,7 @@ class GuardarTrabajoDirigido:
         try:
             print(f"    Procesando trabajos dirigidos...")
             i = 0
-            total_trabajos = 0
+            total_nuevos = 0
             chulo_pendiente = False  # Variable para recordar si hay un CHULO pendiente para el próximo trabajo
             
             while i < len(df):
@@ -380,7 +380,7 @@ class GuardarTrabajoDirigido:
                             }
                             
                             if self.guardar(trabajo, nombre_grupo):
-                                total_trabajos += 1
+                                total_nuevos += 1
                             
                             # Avanzar 9 filas
                             i += 9
@@ -395,10 +395,69 @@ class GuardarTrabajoDirigido:
                     i += 1
                     continue
             
-            print(f"    Total trabajos dirigidos guardados: {total_trabajos}")
+            print(f"    Total trabajos dirigidos guardados: {total_nuevos}")
+            return total_nuevos
             
         except Exception as e:
             print(f"Error procesando trabajos dirigidos: {e}")
+    
+    def procesar_con_estadisticas(self, ruta_archivo, url_index):
+        """Procesa y retorna cuántos trabajos dirigidos NUEVOS se agregaron"""
+        total_nuevos = 0
+        
+        try:
+            if not self.conectar_bd():
+                print("  Error: No se pudo conectar a la base de datos")
+                return 0
+            
+            print(f"\n[PROCESANDO] Trabajos dirigidos de: {os.path.basename(ruta_archivo)}")
+            
+            # Verificar que el archivo existe
+            if not os.path.exists(ruta_archivo):
+                print(f"  ERROR: El archivo no existe: {ruta_archivo}")
+                return 0
+            
+            # Extraer nombre del grupo del nombre del archivo
+            nombre_archivo = os.path.basename(ruta_archivo)
+            try:
+                nombre_grupo = nombre_archivo.split('. ', 1)[1].replace('.xlsx', '')
+            except:
+                nombre_grupo = nombre_archivo.replace('.xlsx', '')
+            
+            print(f"  Grupo: {nombre_grupo}")
+            
+            # Cargar el libro de Excel
+            excel_data = pd.ExcelFile(ruta_archivo)
+            
+            # Buscar hoja de trabajos dirigidos
+            hoja_trabajos = None
+            for hoja in excel_data.sheet_names:
+                hoja_normalizada = self.normalizar_texto(hoja)
+                if 'trabajos dirigidos' in hoja_normalizada or 'trabajos dirigidos/turorias' in hoja_normalizada:
+                    hoja_trabajos = hoja
+                    break
+            
+            if not hoja_trabajos:
+                print("  No se encontro hoja de trabajos dirigidos")
+                return 0
+            
+            print(f"  Hoja encontrada: '{hoja_trabajos}'")
+            
+            # Procesar la hoja
+            df = pd.read_excel(ruta_archivo, sheet_name=hoja_trabajos, header=None)
+            total_nuevos = self.procesar_trabajos(df, nombre_grupo)
+            
+            while self.cursor and self.cursor.nextset():
+                pass
+                
+        except Exception as e:
+            print(f"Error procesando archivo Excel: {e}")
+            import traceback
+            traceback.print_exc()
+        finally:
+            self.cerrar_conexion()
+        
+        return total_nuevos
 
 
 # Función principal para ser llamada desde mainBD.py
@@ -417,3 +476,9 @@ def procesar(ruta_archivo_excel, url_index):
         print(f"  Error en guardar_trabajo_dirigido: {e}")
     finally:
         guardar.cerrar_conexion()
+
+def procesar_con_estadisticas(ruta_archivo_excel, url_index):
+    """Procesa y retorna cuántos trabajos dirigidos NUEVOS se agregaron"""
+    guardar = GuardarTrabajoDirigido()
+    total_nuevos = guardar.procesar_con_estadisticas(ruta_archivo_excel, url_index)
+    return total_nuevos
