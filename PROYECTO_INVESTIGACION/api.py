@@ -813,11 +813,14 @@ async def obtener_grupos_por_proyecto(
     id_proyecto: int = Body(..., embed=True, description="ID del proyecto curricular")
 ):
     """
-    Obtiene todos los grupos que pertenecen a un proyecto curricular específico
+    Obtiene todos los grupos que pertenecen a un proyecto curricular específico,
+    incluyendo:
+    - Los que tienen este proyecto como principal (id_proyecto)
+    - Los que tienen este proyecto como adicional (PROYECTOS_GRUPO)
     """
     try:
         from modules import grupos as grupos_mod
-        datos = grupos_mod.obtener_grupos_por_proyecto(id_proyecto)
+        datos = grupos_mod.obtener_grupos_por_proyecto_completo(id_proyecto)
         
         if not datos:
             return {

@@ -583,6 +583,87 @@ class Grupos:
         except Exception as e:
             print(f"Error obteniendo proyectos adicionales: {e}")
             return []
+    
+    def obtener_grupos_por_proyecto_completo(self, id_proyecto: int):
+        """
+        Obtiene todos los grupos que pertenecen a un proyecto curricular específico,
+        incluyendo:
+        - Los que tienen id_proyecto = id_proyecto (grupos principales)
+        - Los que están en PROYECTOS_GRUPO (grupos adicionales)
+        Retorna una lista de diccionarios
+        """
+        try:
+            if not self.conectar_bd():
+                print("Error: No se pudo conectar a la base de datos")
+                return []
+            
+            query = """
+                SELECT 
+                    g.id_grupo,
+                    g.id_proyecto,
+                    p.nombre_proyecto AS proyecto_curricular,
+                    g.cod_minciencias,
+                    g.nombre_grupo,
+                    g.sigla,
+                    g.director,
+                    g.clasificacion,
+                    g.lineas_investigacion,
+                    g.num_proyectos_recursos_especie,
+                    g.correo,
+                    g.areas_conocimiento,
+                    g.link_gruplac,
+                    g.link_pagina_web,
+                    g.estado,
+                    g.varios_proyectos_curriculares,
+                    CASE 
+                        WHEN g.id_proyecto = %s THEN 'principal'
+                        ELSE 'adicional'
+                    END AS tipo_asociacion
+                FROM GRUPOINVESTIGACION g
+                LEFT JOIN PROYECTOS_CURRICULARES p ON g.id_proyecto = p.id_proyecto
+                WHERE g.id_proyecto = %s
+                UNION
+                SELECT 
+                    g.id_grupo,
+                    g.id_proyecto,
+                    p.nombre_proyecto AS proyecto_curricular,
+                    g.cod_minciencias,
+                    g.nombre_grupo,
+                    g.sigla,
+                    g.director,
+                    g.clasificacion,
+                    g.lineas_investigacion,
+                    g.num_proyectos_recursos_especie,
+                    g.correo,
+                    g.areas_conocimiento,
+                    g.link_gruplac,
+                    g.link_pagina_web,
+                    g.estado,
+                    g.varios_proyectos_curriculares,
+                    'adicional' AS tipo_asociacion
+                FROM PROYECTOS_GRUPO pg
+                JOIN GRUPOINVESTIGACION g ON pg.id_grupo = g.id_grupo
+                LEFT JOIN PROYECTOS_CURRICULARES p ON g.id_proyecto = p.id_proyecto
+                WHERE pg.id_proyecto = %s
+                ORDER BY nombre_grupo
+            """
+            
+            self.cursor.execute(query, (id_proyecto, id_proyecto, id_proyecto))
+            resultados = self.cursor.fetchall()
+            
+            # Consumir resultados pendientes
+            while self.cursor.nextset():
+                pass
+            
+            return resultados
+            
+        except Exception as e:
+            print(f"Error obteniendo grupos por proyecto completo {id_proyecto}: {e}")
+            import traceback
+            traceback.print_exc()
+            return []
+        finally:
+            self.cerrar_conexion()
 
 # Funciones globales para uso desde la API
 def obtener_todos_los_grupos():
@@ -616,3 +697,8 @@ def eliminar_grupo(id_grupo: int) -> Dict[str, Any]:
     """Función global para eliminar un grupo"""
     grupos = Grupos()
     return grupos.eliminar_grupo(id_grupo)
+
+def obtener_grupos_por_proyecto_completo(id_proyecto: int):
+    """Función global para obtener grupos por proyecto incluyendo adicionales"""
+    grupos = Grupos()
+    return grupos.obtener_grupos_por_proyecto_completo(id_proyecto)

@@ -1,24 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { 
-  obtenerGraficoPastelPorTipo, 
-  obtenerGraficoBarrasPorProyectos,
-  obtenerGruposFiltro,
-  obtenerProyectosFiltro,
-  obtenerTiposProductoFiltro,
-  obtenerClasificacionesFiltro,
-  consultarProductividad,
-  obtenerGruposPorProyecto,
-  exportarResultadosProductividad
-} from '../services/api';
-import type { 
-  DatoTipoProductoPastel, 
-  RespuestaGraficoBarras, 
-  GrupoSimple, 
-  ProyectoSimple,
-  FiltrosProductividad,
-  ProductoResultado
-} from '../services/api';
+import { obtenerGraficoPastelPorTipo, obtenerGraficoBarrasPorProyectos, obtenerGruposFiltro, obtenerProyectosFiltro, obtenerTiposProductoFiltro, obtenerClasificacionesFiltro, consultarProductividad,
+  obtenerGruposPorProyecto, exportarResultadosProductividad} from '../services/api';
+import type { DatoTipoProductoPastel, RespuestaGraficoBarras, GrupoSimple, ProyectoSimple, FiltrosProductividad, ProductoResultado} from '../services/api';
 import ResumenFiltros from '../components/ResumenFiltros';
 import EstadisticasProductos from '../components/EstadisticasProductos';
 import TablaResultados from '../components/TablaResultados';

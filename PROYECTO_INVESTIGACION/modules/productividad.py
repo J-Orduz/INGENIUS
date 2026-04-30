@@ -161,6 +161,39 @@ class Productividad:
                 if not nombre_revista_issn:
                     print(f"Advertencia: No se encontró revista para el ISSN {issn}")
             
+            # Si hay filtro por proyecto, obtener los IDs de los grupos asociados a ese proyecto
+            grupos_ids_por_proyecto = None
+            if nombre_proyecto:
+                # Obtener el ID del proyecto por su nombre
+                query_proyecto = "SELECT id_proyecto FROM PROYECTOS_CURRICULARES WHERE nombre_proyecto = %s"
+                self.cursor.execute(query_proyecto, (nombre_proyecto,))
+                proyecto_result = self.cursor.fetchone()
+                while self.cursor.nextset():
+                    pass
+                
+                if proyecto_result:
+                    id_proyecto = proyecto_result['id_proyecto']
+                    
+                    # Obtener todos los grupos asociados a este proyecto
+                    query_grupos = """
+                        SELECT DISTINCT g.id_grupo
+                        FROM GRUPOINVESTIGACION g
+                        WHERE g.id_proyecto = %s
+                        UNION
+                        SELECT pg.id_grupo
+                        FROM PROYECTOS_GRUPO pg
+                        WHERE pg.id_proyecto = %s
+                    """
+                    self.cursor.execute(query_grupos, (id_proyecto, id_proyecto))
+                    grupos_asociados = self.cursor.fetchall()
+                    while self.cursor.nextset():
+                        pass
+                    
+                    grupos_ids_por_proyecto = [row['id_grupo'] for row in grupos_asociados]
+                    print(f"Proyecto '{nombre_proyecto}' tiene {len(grupos_ids_por_proyecto)} grupos asociados (incluyendo adicionales)")
+                else:
+                    print(f"No se encontró el proyecto: {nombre_proyecto}")
+
             # Procesar cada tabla
             for tabla in tablas:
                 # Si hay filtro ISSN y NO es la tabla ARTICULOS, saltar esta tabla
@@ -206,8 +239,10 @@ class Productividad:
                 
                 if nombre_grupo:
                     where_conditions.append(f"g.nombre_grupo = '{nombre_grupo}'")
-                elif nombre_proyecto:
-                    where_conditions.append(f"p.nombre_proyecto = '{nombre_proyecto}'")
+                elif nombre_proyecto and grupos_ids_por_proyecto:
+                    # Usar los IDs de grupos asociados al proyecto (incluyendo adicionales)
+                    placeholders = ','.join(['%s'] * len(grupos_ids_por_proyecto))
+                    where_conditions.append(f"g.id_grupo IN ({placeholders})")
                 
                 # Aplicar filtro de clasificación si existe y es la tabla de artículos
                 if clasificacion and tabla['nombre_tabla'] == 'ARTICULOS':
@@ -220,8 +255,15 @@ class Productividad:
                 if where_conditions:
                     query += " WHERE " + " AND ".join(where_conditions)
                 
-                self.cursor.execute(query)
+                # Ejecutar consulta con los parámetros adecuados
+                if nombre_proyecto and grupos_ids_por_proyecto and not nombre_grupo:
+                    self.cursor.execute(query, grupos_ids_por_proyecto)
+                else:
+                    self.cursor.execute(query)
+                
                 registros = self.cursor.fetchall()
+                while self.cursor.nextset():
+                    pass
                 
                 # Procesar cada registro para extraer año y aplicar filtros adicionales
                 for reg in registros:

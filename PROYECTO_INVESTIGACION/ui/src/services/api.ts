@@ -634,6 +634,7 @@ export interface GrupoSimple {
   proyecto: string;
   varios_proyectos_curriculares?: boolean;
   proyectos_adicionales?: { id_proyecto: number; nombre_proyecto: string }[]; 
+  tipo_asociacion?: 'principal' | 'adicional';
 }
 
 export interface ProyectoSimple {

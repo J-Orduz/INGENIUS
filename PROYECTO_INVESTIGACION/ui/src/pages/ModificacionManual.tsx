@@ -37,7 +37,6 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [proyectosAdicionales, setProyectosAdicionales] = useState<number[]>([]);
-  const [proyectosDisponibles, setProyectosDisponibles] = useState<ProyectoSimple[]>([]);
 
   // Cargar grupos y proyectos
   useEffect(() => {
