@@ -54,7 +54,8 @@ class Grupos:
                     g.areas_conocimiento,
                     g.link_gruplac,
                     g.link_pagina_web,
-                    g.estado
+                    g.estado,
+                    g.varios_proyectos_curriculares
                 FROM GRUPOINVESTIGACION g
                 LEFT JOIN PROYECTOS_CURRICULARES p ON g.id_proyecto = p.id_proyecto
                 ORDER BY g.nombre_grupo
@@ -67,6 +68,13 @@ class Grupos:
             while self.cursor.nextset():
                 pass
             
+            # Para cada grupo, obtener proyectos adicionales si varios_proyectos_curriculares es True
+            for grupo in resultados:
+                if grupo.get('varios_proyectos_curriculares'):
+                    grupo['proyectos_adicionales'] = self.obtener_proyectos_adicionales_por_grupo(grupo['id_grupo'])
+                else:
+                    grupo['proyectos_adicionales'] = []
+
             return resultados
             
         except Exception as e:
@@ -324,6 +332,18 @@ class Grupos:
                     'error': f'No existe un grupo con ID: {id_grupo}'
                 }
             
+            self.cursor.execute("SELECT id_proyecto FROM GRUPOINVESTIGACION WHERE id_grupo = %s", (id_grupo,))
+            current_row = self.cursor.fetchone()
+            current_id_proyecto = current_row['id_proyecto'] if current_row else None
+            while self.cursor.nextset():
+                pass
+
+            # Obtener los proyectos adicionales actuales
+            self.cursor.execute("SELECT id_proyecto FROM PROYECTOS_GRUPO WHERE id_grupo = %s", (id_grupo,))
+            current_adicionales = [row['id_proyecto'] for row in self.cursor.fetchall()]
+            while self.cursor.nextset():
+                pass
+            
             # Campos permitidos para actualización
             campos_permitidos = [
                 'id_proyecto',
@@ -346,6 +366,45 @@ class Grupos:
                 if campo in datos and datos[campo] is not None:
                     campos_a_actualizar[campo] = datos[campo]
             
+            # Manejar proyectos adicionales
+            nuevos_proyectos_adicionales = datos.get('proyectos_adicionales', [])
+
+            # Si el proyecto principal cambió, eliminar ese proyecto de PROYECTOS_GRUPO si existía
+            if 'id_proyecto' in campos_a_actualizar:
+                nuevo_id_proyecto = campos_a_actualizar['id_proyecto']
+                # Verificar si el nuevo proyecto principal ya estaba en PROYECTOS_GRUPO como adicional
+                if nuevo_id_proyecto in current_adicionales:
+                    self.cursor.execute(
+                        "DELETE FROM PROYECTOS_GRUPO WHERE id_grupo = %s AND id_proyecto = %s",
+                        (id_grupo, nuevo_id_proyecto)
+                    )
+                    self.connection.commit()
+                    print(f"  Eliminado proyecto {nuevo_id_proyecto} de PROYECTOS_GRUPO porque ahora es el proyecto principal")
+                    # Actualizar la lista de adicionales actuales
+                    current_adicionales.remove(nuevo_id_proyecto)
+            
+            # Si se modificaron los proyectos adicionales
+            # Verificar si hubo cambio en los proyectos adicionales
+            if set(nuevos_proyectos_adicionales) != set(current_adicionales):
+                # Eliminar todos los proyectos adicionales actuales
+                self.cursor.execute("DELETE FROM PROYECTOS_GRUPO WHERE id_grupo = %s", (id_grupo,))
+                self.connection.commit()
+                
+                # Insertar los nuevos proyectos adicionales
+                for id_proyecto in nuevos_proyectos_adicionales:
+                    # Verificar que no sea el proyecto principal (para no duplicar)
+                    final_id_proyecto = campos_a_actualizar.get('id_proyecto', current_id_proyecto)
+                    if id_proyecto != final_id_proyecto:
+                        self.cursor.execute(
+                            "INSERT INTO PROYECTOS_GRUPO (id_proyecto, id_grupo) VALUES (%s, %s)",
+                            (id_proyecto, id_grupo)
+                        )
+                        print(f"  Insertado proyecto adicional {id_proyecto} para grupo {id_grupo}")
+                self.connection.commit()
+
+            varios_proyectos = len(nuevos_proyectos_adicionales) > 0
+            campos_a_actualizar['varios_proyectos_curriculares'] = varios_proyectos
+
             if not campos_a_actualizar:
                 return {
                     'success': False,
@@ -365,8 +424,6 @@ class Grupos:
             
             self.cursor.execute(query, valores)
             self.connection.commit()
-            
-            # Consumir resultados pendientes
             while self.cursor.nextset():
                 pass
             
@@ -412,7 +469,8 @@ class Grupos:
                     g.areas_conocimiento,
                     g.link_gruplac,
                     g.link_pagina_web,
-                    g.estado
+                    g.estado,
+                    g.varios_proyectos_curriculares
                 FROM GRUPOINVESTIGACION g
                 LEFT JOIN PROYECTOS_CURRICULARES p ON g.id_proyecto = p.id_proyecto
                 WHERE g.id_grupo = %s
@@ -424,6 +482,22 @@ class Grupos:
             # Consumir resultados pendientes
             while self.cursor.nextset():
                 pass
+
+            if resultado:
+                # Obtener proyectos adicionales
+                self.cursor.execute("""
+                    SELECT p.id_proyecto, p.nombre_proyecto
+                    FROM PROYECTOS_GRUPO pg
+                    JOIN PROYECTOS_CURRICULARES p ON pg.id_proyecto = p.id_proyecto
+                    WHERE pg.id_grupo = %s
+                """, (id_grupo,))
+                
+                proyectos_adicionales = self.cursor.fetchall()
+            
+                while self.cursor.nextset():
+                    pass
+
+                resultado['proyectos_adicionales'] = proyectos_adicionales if proyectos_adicionales else []
             
             return resultado
             
@@ -489,6 +563,26 @@ class Grupos:
             }
         finally:
             self.cerrar_conexion()
+
+    def obtener_proyectos_adicionales_por_grupo(self, id_grupo: int):
+        """Obtiene los proyectos curriculares adicionales de un grupo"""
+        try:
+            query = """
+                SELECT p.id_proyecto, p.nombre_proyecto
+                FROM PROYECTOS_GRUPO pg
+                JOIN PROYECTOS_CURRICULARES p ON pg.id_proyecto = p.id_proyecto
+                WHERE pg.id_grupo = %s
+            """
+            self.cursor.execute(query, (id_grupo,))
+            resultados = self.cursor.fetchall()
+            
+            while self.cursor.nextset():
+                pass
+            
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo proyectos adicionales: {e}")
+            return []
 
 # Funciones globales para uso desde la API
 def obtener_todos_los_grupos():

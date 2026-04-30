@@ -36,11 +36,22 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
   });
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [proyectosAdicionales, setProyectosAdicionales] = useState<number[]>([]);
+  const [proyectosDisponibles, setProyectosDisponibles] = useState<ProyectoSimple[]>([]);
 
   // Cargar grupos y proyectos
   useEffect(() => {
     cargarDatos();
   }, []);
+
+  useEffect(() => {
+    if (selectedGroup && proyectos.length > 0) {
+      const proyectoPrincipal = proyectos.find(p => p.id_proyecto === selectedGroup.id_proyecto);
+      if (proyectoPrincipal && formData.id_proyecto !== proyectoPrincipal.nombre_proyecto) {
+        setFormData(prev => ({ ...prev, id_proyecto: proyectoPrincipal.nombre_proyecto }));
+      }
+    }
+  }, [proyectos, selectedGroup]);
 
   useEffect(() => {
     if (searchTerm.trim() === '') {
@@ -54,6 +65,21 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
       setFilteredGrupos(filtered);
     }
   }, [searchTerm, grupos]);
+
+  // Limpiar proyectos adicionales si alguno coincide con el proyecto principal actual
+  useEffect(() => {
+  // Buscar el ID del proyecto actual por su nombre
+  const proyectoActual = proyectos.find(p => p.nombre_proyecto === formData.id_proyecto);
+  const idProyectoActual = proyectoActual?.id_proyecto;
+  
+  if (idProyectoActual) {
+    // Filtrar proyectos adicionales que no sean el proyecto principal
+    const nuevosAdicionales = proyectosAdicionales.filter(id => id !== idProyectoActual);
+    if (nuevosAdicionales.length !== proyectosAdicionales.length) {
+      setProyectosAdicionales(nuevosAdicionales);
+    }
+  }
+}, [formData.id_proyecto, proyectos, proyectosAdicionales]);
 
   const cargarDatos = async () => {
     setLoading(true);
@@ -83,8 +109,10 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
 
   const handleGroupSelect = (grupo: GrupoCompleto) => {
     setSelectedGroup(grupo);
+    // Buscar el nombre del proyecto por su ID
+    const proyectoPrincipal = proyectos.find(p => p.id_proyecto === grupo.id_proyecto);
     setFormData({
-      id_proyecto: grupo.id_proyecto?.toString() || '',
+      id_proyecto: proyectoPrincipal?.nombre_proyecto || '',
       cod_minciencias: grupo.cod_minciencias || '',
       nombre_grupo: grupo.nombre_grupo || '',
       sigla: grupo.sigla || '',
@@ -97,7 +125,24 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
       link_gruplac: grupo.link_gruplac || '',
       link_pagina_web: grupo.link_pagina_web || ''
     });
+    // Cargar proyectos adicionales
+    if (grupo.proyectos_adicionales) {
+      setProyectosAdicionales(grupo.proyectos_adicionales.map(p => p.id_proyecto));
+    } else {
+      setProyectosAdicionales([]);
+    }
     setSaveMessage(null);
+  };
+
+  // Función para manejar proyectos adicionales
+  const handleAgregarProyectoAdicional = (idProyecto: number) => {
+    if (!proyectosAdicionales.includes(idProyecto)) {
+      setProyectosAdicionales([...proyectosAdicionales, idProyecto]);
+    }
+  };
+
+  const handleEliminarProyectoAdicional = (idProyecto: number) => {
+    setProyectosAdicionales(proyectosAdicionales.filter(id => id !== idProyecto));
   };
 
   const handleInputChange = (field: string, value: string) => {
@@ -148,6 +193,11 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
       }
       if (formData.link_pagina_web !== (selectedGroup.link_pagina_web || '')) {
         updatedFields.link_pagina_web = formData.link_pagina_web;
+      }
+      // Agregar proyectos adicionales si cambiaron
+      const proyectosOriginales = selectedGroup?.proyectos_adicionales?.map(p => p.id_proyecto) || [];
+      if (JSON.stringify(proyectosAdicionales.sort()) !== JSON.stringify(proyectosOriginales.sort())) {
+        updatedFields.proyectos_adicionales = proyectosAdicionales;
       }
       
       // Manejar proyecto curricular (convertir nombre a ID)
@@ -262,7 +312,7 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
 
   // Vista del formulario de edición
   if (selectedGroup) {
-    const clasificaciones = ['A1', 'A2', 'B', 'C'];
+    const clasificaciones = ['A', 'A1', 'B', 'C', 'Reconocido', 'No reconocido'];
     
     return (
       <div className="modificacion-manual-container">
@@ -439,6 +489,65 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
                     onChange={(e) => handleInputChange('link_pagina_web', e.target.value)}
                     placeholder="https://..."
                   />
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Proyectos Curriculares Adicionales</label>
+                  <div className="proyectos-adicionales-container">
+                    <select 
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value) {
+                          handleAgregarProyectoAdicional(parseInt(value));
+                          // Resetear el select después de agregar
+                          e.target.value = "";
+                        }
+                      }}
+                      value=""
+                      className="form-select"
+                    >
+                      <option value="">Seleccionar proyecto adicional...</option>
+                      {proyectos
+                        .filter(p => {
+                          const proyectoPrincipal  = proyectos.find(proy => proy.nombre_proyecto === formData.id_proyecto);
+                          const idProyectoActual = proyectoPrincipal?.id_proyecto;
+                          // Si no hay proyecto principal seleccionado, solo excluir los ya agregados
+                          if (!idProyectoActual) {
+                            return !proyectosAdicionales.includes(p.id_proyecto);
+                          }
+                          // Excluir proyecto principal y los ya agregados
+                            return p.id_proyecto !== idProyectoActual && !proyectosAdicionales.includes(p.id_proyecto);
+                          })
+                          .map(p => (
+                            <option key={p.id_proyecto} value={p.id_proyecto}>
+                              {p.nombre_proyecto}
+                            </option>
+                          ))}
+                      </select>
+                    
+                    <div className="proyectos-lista">
+                      {proyectosAdicionales.map(idProyecto => {
+                        const proyecto = proyectos.find(p => p.id_proyecto === idProyecto);
+                        return (
+                          <div key={idProyecto} className="proyecto-tag">
+                            <span>{proyecto?.nombre_proyecto}</span>
+                            <button 
+                              type="button" 
+                              onClick={() => handleEliminarProyectoAdicional(idProyecto)}
+                              className="btn-eliminar-tag"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {proyectosAdicionales.length > 0 && (
+                      <p className="nota-proyectos">
+                        El grupo pertenece a {proyectosAdicionales.length + (formData.id_proyecto ? 1 : 0)} proyecto(s) curricular(es)
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
 

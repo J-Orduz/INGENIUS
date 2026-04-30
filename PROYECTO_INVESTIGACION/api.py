@@ -992,7 +992,8 @@ async def actualizar_grupo_parcial(
     correo: Optional[str] = Body(None, description="Correo electrónico del grupo"),
     areas_conocimiento: Optional[str] = Body(None, description="Áreas de conocimiento"),
     link_gruplac: Optional[str] = Body(None, description="Enlace al GrupLAC"),
-    link_pagina_web: Optional[str] = Body(None, description="Enlace a la página web del grupo")
+    link_pagina_web: Optional[str] = Body(None, description="Enlace a la página web del grupo"),
+    proyectos_adicionales: Optional[List[int]] = Body(None, description="Lista de IDs de proyectos curriculares adicionales")
 ):
     """
     Actualiza parcialmente los datos de un grupo de investigación (PATCH)
@@ -1012,6 +1013,7 @@ async def actualizar_grupo_parcial(
     - **areas_conocimiento**: Áreas de conocimiento
     - **link_gruplac**: Enlace al GrupLAC
     - **link_pagina_web**: Enlace a la página web del grupo
+    - **proyectos_adicionales**: Lista de IDs de proyectos curriculares adicionales
     """
     try:
         from modules import grupos as update_mod
@@ -1043,6 +1045,8 @@ async def actualizar_grupo_parcial(
             datos_actualizar['link_gruplac'] = link_gruplac
         if link_pagina_web is not None:
             datos_actualizar['link_pagina_web'] = link_pagina_web
+        if proyectos_adicionales is not None:
+            datos_actualizar['proyectos_adicionales'] = proyectos_adicionales
         
         resultado = update_mod.actualizar_grupo(id_grupo, datos_actualizar)
         

@@ -11,15 +11,24 @@ CREATE TABLE GRUPOINVESTIGACION(
      sigla VARCHAR(25) NOT NULL, 
      director VARCHAR(100) NOT NULL, 
      clasificacion VARCHAR(25) NOT NULL, 
-     lineas_investigacion VARCHAR(400) NOT NULL, 
+     lineas_investigacion VARCHAR(1000) NOT NULL, 
      num_proyectos_recursos_especie INT, 
      correo VARCHAR(100),
      areas_conocimiento VARCHAR(400),
      link_gruplac VARCHAR(200),
      link_pagina_web VARCHAR(200),
      estado int NOT NULL, 
+     varios_proyectos_curriculares BOOL DEFAULT false,
 	FOREIGN KEY (id_proyecto) REFERENCES PROYECTOS_CURRICULARES(id_proyecto) 
 ); 
+
+CREATE TABLE PROYECTOS_GRUPO(
+	id_proyecto INT,
+    id_grupo INT,
+    PRIMARY KEY (id_proyecto, id_grupo),
+    FOREIGN KEY (id_proyecto) REFERENCES PROYECTOS_CURRICULARES(id_proyecto),
+    FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION (id_grupo)
+);
 
 CREATE TABLE ARTICULOS( 
      id_articulo INT PRIMARY KEY AUTO_INCREMENT, 
@@ -28,13 +37,13 @@ CREATE TABLE ARTICULOS(
      titulo VARCHAR(300) NOT NULL, 
      anio YEAR, 
      doi VARCHAR(50), 
-     autores VARCHAR(150), 
+     autores VARCHAR(300), 
      nombre_revista VARCHAR(200),
      tipo_revista INT, 
      clasificacion VARCHAR(4),
      verificacion INT, 
      estado INT, 
-     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) 
+     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE
 ); 
 
 CREATE TABLE SOFTWARE( 
@@ -51,7 +60,7 @@ CREATE TABLE SOFTWARE(
      autores VARCHAR(150), 
      verificacion INT, 
      estado INT, 
-     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) 
+     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE
 ); 
 
 CREATE TABLE TRABAJOS_DIRIGIDOS( 
@@ -66,7 +75,7 @@ CREATE TABLE TRABAJOS_DIRIGIDOS(
      tutor VARCHAR(200), 
      verificacion INT, 
      estado INT, 
-     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) 
+     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE
 ); 
 
 CREATE TABLE EVENTOS_CIENTIFICOS( 
@@ -83,7 +92,7 @@ CREATE TABLE EVENTOS_CIENTIFICOS(
      tipo_vinculacion VARCHAR(200), 
      verificacion INT, 
      estado INT, 
-     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) 
+     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE
 ); 
 
 CREATE TABLE CAPITULOS_LIBROS( 
@@ -98,7 +107,7 @@ CREATE TABLE CAPITULOS_LIBROS(
      autores VARCHAR(150), 
      verificacion INT, 
      estado INT, 
-     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) 
+     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE
 ); 
 
 CREATE TABLE LIBROS( 
@@ -112,7 +121,7 @@ CREATE TABLE LIBROS(
      autores VARCHAR(150), 
      verificacion INT, 
      estado INT, 
-     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) 
+     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE
 ); 
 
 CREATE TABLE PROTOTIPOS( 
@@ -123,5 +132,5 @@ CREATE TABLE PROTOTIPOS(
      anio YEAR, 
      disponibilidad VARCHAR(50), 
      autores VARCHAR(150), 
-     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) 
+     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE
 ); 

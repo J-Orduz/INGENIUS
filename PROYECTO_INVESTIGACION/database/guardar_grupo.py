@@ -77,6 +77,10 @@ class GuardarGrupo:
 
             while self.cursor.nextset():
                 pass
+
+            # Nuevos campos para múltiples proyectos
+            proyectos_adicionales = info_adicional.get('proyectos_adicionales', [])
+            varios_proyectos = len(proyectos_adicionales) > 0
             
             if existente:
                 # Actualizar el grupo existente con los nuevos campos
@@ -89,7 +93,8 @@ class GuardarGrupo:
                         link_pagina_web = %s,
                         director = %s,
                         clasificacion = %s,
-                        lineas_investigacion = %s
+                        lineas_investigacion = %s,
+                        varios_proyectos_curriculares = %s
                     WHERE id_grupo = %s
                 """
                 valores_update = (
@@ -99,11 +104,25 @@ class GuardarGrupo:
                     info_adicional.get('link_pagina_web', '')[:200],
                     self.limpiar_texto(datos_grupo.get('director', 'SIN DIRECTOR')),
                     self.limpiar_texto(datos_grupo.get('clasificacion', 'No reconocido')),
-                    self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS'))[:400],
+                    self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS'))[:1000],
+                    varios_proyectos,
                     existente['id_grupo']
                 )
                 self.cursor.execute(query_update, valores_update)
                 self.connection.commit()
+
+                # Actualizar proyectos adicionales en PROYECTOS_GRUPO
+                if varios_proyectos:
+                    # Eliminar relaciones existentes
+                    self.cursor.execute("DELETE FROM PROYECTOS_GRUPO WHERE id_grupo = %s", (existente['id_grupo'],))
+                    self.connection.commit()
+                    
+                    # Insertar nuevas relaciones
+                    for id_proyecto in proyectos_adicionales:
+                        self.cursor.execute("INSERT INTO PROYECTOS_GRUPO (id_proyecto, id_grupo) VALUES (%s, %s)", 
+                                        (id_proyecto, existente['id_grupo']))
+                    self.connection.commit()
+
                 self.id_grupo_actual = existente['id_grupo']
                 print(f"  Grupo actualizado correctamente con ID: {self.id_grupo_actual}")
                 return self.id_grupo_actual
@@ -113,8 +132,9 @@ class GuardarGrupo:
                 INSERT INTO GRUPOINVESTIGACION 
                 (id_proyecto, cod_minciencias, nombre_grupo, sigla, director, 
                  clasificacion, lineas_investigacion, num_proyectos_recursos_especie, 
-                 correo, areas_conocimiento, link_gruplac, link_pagina_web, estado)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 correo, areas_conocimiento, link_gruplac, link_pagina_web, estado,
+                 varios_proyectos_curriculares)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             
             # Valores por defecto para campos obligatorios pero no disponibles
@@ -125,18 +145,26 @@ class GuardarGrupo:
                 self.limpiar_texto(datos_grupo.get('sigla', datos_grupo.get('nombre_grupo', '')[:20])),
                 self.limpiar_texto(datos_grupo.get('director', 'SIN DIRECTOR')),
                 self.limpiar_texto(datos_grupo.get('clasificacion', 'No reconocido')),
-                self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS'))[:400],
+                self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS'))[:1000],
                 0,  # num_proyectos_recursos_especie por defecto
                 info_adicional.get('correo', '')[:100],
                 info_adicional.get('areas_conocimiento', '')[:400],
                 info_adicional.get('link_gruplac', '')[:200],
                 info_adicional.get('link_pagina_web', '')[:200],
-                1   # estado activo
+                1,   # estado activo
+                varios_proyectos
             )
-            
+
             self.cursor.execute(query, valores)
             self.connection.commit()
             self.id_grupo_actual = self.cursor.lastrowid
+
+            # Insertar proyectos adicionales
+            if varios_proyectos:
+                for id_proyecto in proyectos_adicionales:
+                    self.cursor.execute("INSERT INTO PROYECTOS_GRUPO (id_proyecto, id_grupo) VALUES (%s, %s)", 
+                                    (id_proyecto, self.id_grupo_actual))
+                self.connection.commit()
 
             # Consumir cualquier resultado pendiente después del INSERT
             while self.cursor.nextset():
@@ -266,9 +294,20 @@ class GuardarGrupo:
                     if index + 1 < len(df):
                         valor_clasificacion = df.iloc[index + 1, 0]
                         if pd.notna(valor_clasificacion):
-                            clasificacion = self.limpiar_texto(valor_clasificacion)
-                            datos_grupo['clasificacion'] = clasificacion
-                            print(f"         Clasificación guardada: '{clasificacion}'")
+                            clasificacion_raw = self.limpiar_texto(valor_clasificacion)
+                            clasificacion_normalizada = self.normalizar_texto(clasificacion_raw)
+
+                            # Verificar si el valor es "Área de conocimiento" (o su forma normalizada)
+                            if 'area de conocimiento' in clasificacion_normalizada or 'área de conocimiento' in clasificacion_normalizada:
+                                datos_grupo['clasificacion'] = 'No reconocido'
+                                print(f"         Se encontró 'Área de conocimiento' en lugar de clasificación, asignando: 'No reconocido'")
+                            else:
+                                datos_grupo['clasificacion'] = clasificacion_raw
+                                print(f"         Clasificación guardada: '{clasificacion_raw}'")
+                                
+                            # clasificacion = self.limpiar_texto(valor_clasificacion)
+                            # datos_grupo['clasificacion'] = clasificacion
+                            # print(f"         Clasificación guardada: '{clasificacion}'")
                 
                 # Buscar sigla
                 elif 'sigla' in texto_normalizado or 'acronimo' in texto_normalizado or 'acrónimo' in texto_normalizado:
@@ -327,7 +366,7 @@ class GuardarGrupo:
                             print(f"        Linea encontrada: '{linea_limpia[:50]}...'")
             
             if lineas:
-                datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:400]
+                datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:1000]
                 print(f"      Total lineas encontradas: {len(lineas)}")
             else:
                 # Si no encontramos líneas con el método anterior, intentar recolectar todo lo que no sea título
@@ -346,8 +385,9 @@ class GuardarGrupo:
                         lineas.append(linea_limpia)
                 
                 if lineas:
-                    datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:400]
-                    print(f"      Lineas encontradas (metodo alternativo): {len(lineas)}")
+                    datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:1000]
+                    print(f"      Lineas encontradas (metodo alternativo): {len(lineas)}"
+                    )
                 else:
                     datos_grupo['lineas_investigacion'] = "SIN LINEAS REGISTRADAS"
                     print(f"      No se encontraron lineas de investigacion")

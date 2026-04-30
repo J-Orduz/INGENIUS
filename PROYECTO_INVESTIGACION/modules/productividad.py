@@ -436,11 +436,13 @@ class Productividad:
         }
     
     def consultar_grupos(self):
-        """Consulta todos los grupos de investigación"""
+        """Consulta todos los grupos de investigación con sus proyectos asociados
+        (proyecto principal y proyectos adicionales)"""
         try:
             if not self.conectar_bd():
                 return []
             
+            # Primero obtener todos los grupos con su proyecto principal
             query = """
                 SELECT 
                     g.id_grupo, 
@@ -449,32 +451,93 @@ class Productividad:
                     g.sigla, 
                     g.director, 
                     g.clasificacion,
-                    p.nombre_proyecto AS proyecto
+                    p.nombre_proyecto AS proyecto_principal,
+                    g.varios_proyectos_curriculares
                 FROM GRUPOINVESTIGACION g
                 LEFT JOIN PROYECTOS_CURRICULARES p ON g.id_proyecto = p.id_proyecto
                 ORDER BY g.nombre_grupo
             """
             self.cursor.execute(query)
-            return self.cursor.fetchall()
+            grupos = self.cursor.fetchall()
+            
+            while self.cursor.nextset():
+                pass
+            
+            # Para cada grupo, obtener sus proyectos adicionales
+            resultados = []
+            for grupo in grupos:
+                grupo_dict = dict(grupo)
+                
+                # Obtener proyectos adicionales si el grupo tiene varios_proyectos_curriculares = True
+                if grupo_dict.get('varios_proyectos_curriculares'):
+                    query_adicionales = """
+                        SELECT p.id_proyecto, p.nombre_proyecto
+                        FROM PROYECTOS_GRUPO pg
+                        JOIN PROYECTOS_CURRICULARES p ON pg.id_proyecto = p.id_proyecto
+                        WHERE pg.id_grupo = %s
+                    """
+                    self.cursor.execute(query_adicionales, (grupo_dict['id_grupo'],))
+                    proyectos_adicionales = self.cursor.fetchall()
+                    
+                    while self.cursor.nextset():
+                        pass
+                    
+                    # Construir la cadena de proyectos para mostrar
+                    proyectos_nombres = [grupo_dict.get('proyecto_principal', '')]
+                    for proy in proyectos_adicionales:
+                        if proy['nombre_proyecto'] != grupo_dict.get('proyecto_principal'):
+                            proyectos_nombres.append(proy['nombre_proyecto'])
+                    
+                    # Unir los nombres de los proyectos con coma
+                    grupo_dict['proyecto'] = ', '.join([p for p in proyectos_nombres if p])
+                    grupo_dict['proyectos_adicionales'] = list(proyectos_adicionales)
+                else:
+                    grupo_dict['proyecto'] = grupo_dict.get('proyecto_principal', '')
+                    grupo_dict['proyectos_adicionales'] = []
+                
+                # Eliminar el campo auxiliar
+                if 'proyecto_principal' in grupo_dict:
+                    del grupo_dict['proyecto_principal']
+                
+                resultados.append(grupo_dict)
+            
+            return resultados
+            
         except Exception as e:
             print(f"Error consultando grupos: {e}")
+            import traceback
+            traceback.print_exc()
             return []
         finally:
             self.cerrar_conexion()
     
     def consultar_proyectos(self):
-        """Consulta todos los proyectos curriculares"""
+        """Consulta todos los proyectos curriculares que tienen al menos un grupo asociado
+        (ya sea como proyecto principal o como proyecto adicional en PROYECTOS_GRUPO)"""
         try:
             if not self.conectar_bd():
                 return []
             
             query = """
-                SELECT id_proyecto, nombre_proyecto
-                FROM PROYECTOS_CURRICULARES
-                ORDER BY nombre_proyecto
+                SELECT DISTINCT 
+                    p.id_proyecto, 
+                    p.nombre_proyecto
+                FROM PROYECTOS_CURRICULARES p
+                WHERE EXISTS (
+                    SELECT 1 FROM GRUPOINVESTIGACION g WHERE g.id_proyecto = p.id_proyecto
+                    UNION
+                    SELECT 1 FROM PROYECTOS_GRUPO pg WHERE pg.id_proyecto = p.id_proyecto
+                )
+                ORDER BY p.nombre_proyecto
             """
             self.cursor.execute(query)
-            return self.cursor.fetchall()
+            resultados = self.cursor.fetchall()
+            
+            # Consumir resultados pendientes
+            while self.cursor.nextset():
+                pass
+            
+            return resultados
         except Exception as e:
             print(f"Error consultando proyectos: {e}")
             return []
@@ -761,7 +824,7 @@ class Productividad:
         """
         Obtiene los datos para el gráfico de barras agrupado: 
         por cada proyecto curricular, muestra barras para cada tipo de producto
-        
+        También toma los proyectos adicionales de los grupos (PROYECTOS_GRUPO)
         Retorna:
         {
             'proyectos': ['Ingeniería de Sistemas', 'Ingeniería Catastral', ...],
@@ -777,96 +840,183 @@ class Productividad:
                 print("Error: No se pudo conectar a la base de datos")
                 return None
             
-            # Construir condición de fechas
-            fecha_condition = ""
-            params = []
+            # Construir condición de fechas para cada tipo de tabla
+            def build_date_condition(table_alias):
+                if anio_inicio and anio_fin:
+                    return f"AND {table_alias}.anio BETWEEN %s AND %s"
+                elif anio_inicio:
+                    return f"AND {table_alias}.anio >= %s"
+                elif anio_fin:
+                    return f"AND {table_alias}.anio <= %s"
+                return ""
             
-            if anio_inicio and anio_fin:
-                fecha_condition = "AND a.anio BETWEEN %s AND %s"
-            elif anio_inicio:
-                fecha_condition = "AND a.anio >= %s"
-            elif anio_fin:
-                fecha_condition = "AND a.anio <= %s"
-            
-            # Consulta para obtener productos por proyecto y tipo
-            query = f"""
+            # Consulta para obtener todos los grupos por proyecto (principales + adicionales)
+            # Primero obtenemos los proyectos y sus grupos
+            query_grupos_por_proyecto = """
                 SELECT 
                     p.id_proyecto,
                     p.nombre_proyecto,
-                    COALESCE((
-                        SELECT COUNT(*) 
-                        FROM GRUPOINVESTIGACION g
-                        JOIN ARTICULOS a ON a.id_grupo = g.id_grupo
-                        WHERE g.id_proyecto = p.id_proyecto
-                        {fecha_condition.replace('a.', 'a.') if fecha_condition else ''}
-                    ), 0) AS articulos,
-                    
-                    COALESCE((
-                        SELECT COUNT(*) 
-                        FROM GRUPOINVESTIGACION g
-                        JOIN LIBROS l ON l.id_grupo = g.id_grupo
-                        WHERE g.id_proyecto = p.id_proyecto
-                        {fecha_condition.replace('a.', 'l.') if fecha_condition else ''}
-                    ), 0) AS libros,
-                    
-                    COALESCE((
-                        SELECT COUNT(*) 
-                        FROM GRUPOINVESTIGACION g
-                        JOIN CAPITULOS_LIBROS cl ON cl.id_grupo = g.id_grupo
-                        WHERE g.id_proyecto = p.id_proyecto
-                        {fecha_condition.replace('a.', 'cl.') if fecha_condition else ''}
-                    ), 0) AS capitulos,
-                    
-                    COALESCE((
-                        SELECT COUNT(*) 
-                        FROM GRUPOINVESTIGACION g
-                        JOIN SOFTWARE s ON s.id_grupo = g.id_grupo
-                        WHERE g.id_proyecto = p.id_proyecto
-                        {fecha_condition.replace('a.', 's.') if fecha_condition else ''}
-                    ), 0) AS software,
-                    
-                    COALESCE((
-                        SELECT COUNT(*) 
-                        FROM GRUPOINVESTIGACION g
-                        JOIN PROTOTIPOS pr ON pr.id_grupo = g.id_grupo
-                        WHERE g.id_proyecto = p.id_proyecto
-                        {fecha_condition.replace('a.', 'pr.') if fecha_condition else ''}
-                    ), 0) AS prototipos,
-                    
-                    COALESCE((
-                        SELECT COUNT(*) 
-                        FROM GRUPOINVESTIGACION g
-                        JOIN TRABAJOS_DIRIGIDOS td ON td.id_grupo = g.id_proyecto
-                        WHERE g.id_proyecto = p.id_proyecto
-                    ), 0) AS trabajos_dirigidos,
-                    
-                    COALESCE((
-                        SELECT COUNT(*) 
-                        FROM GRUPOINVESTIGACION g
-                        JOIN EVENTOS_CIENTIFICOS ec ON ec.id_grupo = g.id_grupo
-                        WHERE g.id_proyecto = p.id_proyecto
-                    ), 0) AS eventos_cientificos
-                    
+                    g.id_grupo
                 FROM PROYECTOS_CURRICULARES p
-                ORDER BY p.nombre_proyecto
+                LEFT JOIN GRUPOINVESTIGACION g ON g.id_proyecto = p.id_proyecto
+                UNION
+                SELECT 
+                    p.id_proyecto,
+                    p.nombre_proyecto,
+                    pg.id_grupo
+                FROM PROYECTOS_CURRICULARES p
+                INNER JOIN PROYECTOS_GRUPO pg ON pg.id_proyecto = p.id_proyecto
             """
             
-            # Preparar parámetros
-            if anio_inicio and anio_fin:
-                params = [anio_inicio, anio_fin, anio_inicio, anio_fin, 
-                        anio_inicio, anio_fin, anio_inicio, anio_fin,
-                        anio_inicio, anio_fin]
-            elif anio_inicio:
-                params = [anio_inicio, anio_inicio, anio_inicio, anio_inicio, anio_inicio]
-            elif anio_fin:
-                params = [anio_fin, anio_fin, anio_fin, anio_fin, anio_fin]
-            
-            self.cursor.execute(query, params)
-            resultados = self.cursor.fetchall()
-            
-            # Consumir resultados pendientes
+            self.cursor.execute(query_grupos_por_proyecto)
+            grupos_por_proyecto = self.cursor.fetchall()
             while self.cursor.nextset():
                 pass
+            
+            # Organizar grupos por proyecto
+            proyectos_map = {}
+            for row in grupos_por_proyecto:
+                id_proyecto = row['id_proyecto']
+                nombre_proyecto = row['nombre_proyecto']
+                id_grupo = row['id_grupo']
+                
+                if id_proyecto not in proyectos_map:
+                    proyectos_map[id_proyecto] = {
+                        'nombre': nombre_proyecto,
+                        'grupos': []
+                    }
+                if id_grupo:
+                    proyectos_map[id_proyecto]['grupos'].append(id_grupo)
+            
+            # Para cada proyecto, contar productos por tipo
+            resultados = []
+            
+            for id_proyecto, data in proyectos_map.items():
+                nombre_proyecto = data['nombre']
+                grupos_ids = data['grupos']
+                
+                if not grupos_ids:
+                    # Si no hay grupos, agregar con ceros
+                    resultados.append({
+                        'nombre_proyecto': nombre_proyecto,
+                        'articulos': 0,
+                        'libros': 0,
+                        'capitulos': 0,
+                        'software': 0,
+                        'prototipos': 0,
+                        'trabajos_dirigidos': 0,
+                        'eventos_cientificos': 0
+                    })
+                    continue
+                
+                # Crear placeholders para la consulta IN
+                placeholders = ','.join(['%s'] * len(grupos_ids))
+                
+                # Contar artículos
+                date_cond = build_date_condition('a')
+                query_articulos = f"""
+                    SELECT COUNT(*) as total
+                    FROM ARTICULOS a
+                    WHERE a.id_grupo IN ({placeholders})
+                    {date_cond}
+                """
+                params = list(grupos_ids)
+                if anio_inicio and anio_fin:
+                    params.extend([anio_inicio, anio_fin])
+                elif anio_inicio:
+                    params.append(anio_inicio)
+                elif anio_fin:
+                    params.append(anio_fin)
+                
+                self.cursor.execute(query_articulos, params)
+                total_articulos = self.cursor.fetchone()['total']
+                while self.cursor.nextset():
+                    pass
+                
+                # Contar libros
+                date_cond = build_date_condition('l')
+                query_libros = f"""
+                    SELECT COUNT(*) as total
+                    FROM LIBROS l
+                    WHERE l.id_grupo IN ({placeholders})
+                    {date_cond}
+                """
+                self.cursor.execute(query_libros, params[:len(grupos_ids)] + (params[len(grupos_ids):] if len(params) > len(grupos_ids) else []))
+                total_libros = self.cursor.fetchone()['total']
+                while self.cursor.nextset():
+                    pass
+                
+                # Contar capítulos
+                date_cond = build_date_condition('c')
+                query_capitulos = f"""
+                    SELECT COUNT(*) as total
+                    FROM CAPITULOS_LIBROS c
+                    WHERE c.id_grupo IN ({placeholders})
+                    {date_cond}
+                """
+                self.cursor.execute(query_capitulos, params[:len(grupos_ids)] + (params[len(grupos_ids):] if len(params) > len(grupos_ids) else []))
+                total_capitulos = self.cursor.fetchone()['total']
+                while self.cursor.nextset():
+                    pass
+                
+                # Contar software
+                date_cond = build_date_condition('s')
+                query_software = f"""
+                    SELECT COUNT(*) as total
+                    FROM SOFTWARE s
+                    WHERE s.id_grupo IN ({placeholders})
+                    {date_cond}
+                """
+                self.cursor.execute(query_software, params[:len(grupos_ids)] + (params[len(grupos_ids):] if len(params) > len(grupos_ids) else []))
+                total_software = self.cursor.fetchone()['total']
+                while self.cursor.nextset():
+                    pass
+                
+                # Contar prototipos
+                date_cond = build_date_condition('p')
+                query_prototipos = f"""
+                    SELECT COUNT(*) as total
+                    FROM PROTOTIPOS p
+                    WHERE p.id_grupo IN ({placeholders})
+                    {date_cond}
+                """
+                self.cursor.execute(query_prototipos, params[:len(grupos_ids)] + (params[len(grupos_ids):] if len(params) > len(grupos_ids) else []))
+                total_prototipos = self.cursor.fetchone()['total']
+                while self.cursor.nextset():
+                    pass
+                
+                # Contar trabajos dirigidos (no tienen año, no aplica filtro de fecha)
+                query_trabajos = f"""
+                    SELECT COUNT(*) as total
+                    FROM TRABAJOS_DIRIGIDOS td
+                    WHERE td.id_grupo IN ({placeholders})
+                """
+                self.cursor.execute(query_trabajos, grupos_ids)
+                total_trabajos = self.cursor.fetchone()['total']
+                while self.cursor.nextset():
+                    pass
+                
+                # Contar eventos científicos (no tienen año, no aplica filtro de fecha)
+                query_eventos = f"""
+                    SELECT COUNT(*) as total
+                    FROM EVENTOS_CIENTIFICOS ec
+                    WHERE ec.id_grupo IN ({placeholders})
+                """
+                self.cursor.execute(query_eventos, grupos_ids)
+                total_eventos = self.cursor.fetchone()['total']
+                while self.cursor.nextset():
+                    pass
+                
+                resultados.append({
+                    'nombre_proyecto': nombre_proyecto,
+                    'articulos': total_articulos,
+                    'libros': total_libros,
+                    'capitulos': total_capitulos,
+                    'software': total_software,
+                    'prototipos': total_prototipos,
+                    'trabajos_dirigidos': total_trabajos,
+                    'eventos_cientificos': total_eventos
+                })
             
             if not resultados:
                 return None
@@ -875,8 +1025,7 @@ class Productividad:
             proyectos = []
             datos = []
             
-            # Tipos de producto en orden
-            tipos_producto = ['articulos', 'libros', 'capitulos', 'software', 'prototipos', 'trabajos_dirigidos', 'eventos_cientificos']
+            # Nombres de tipos para mostrar
             nombres_tipos = ['Artículos', 'Libros', 'Capítulos', 'Software', 'Prototipos', 'Trabajos Dirigidos', 'Eventos Científicos']
             
             for row in resultados:
@@ -941,6 +1090,38 @@ class Productividad:
                 estadisticas['eventos_cientificos'] += 1
         
         return estadisticas
+
+    def obtener_grupos_por_proyecto_completo(id_proyecto):
+        """
+        Obtiene todos los grupos asociados a un proyecto:
+        - Los que tienen id_proyecto = id_proyecto (grupos principales)
+        - Los que están en PROYECTOS_GRUPO (grupos adicionales)
+        """
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        query = """
+            SELECT DISTINCT g.id_grupo
+            FROM GRUPOINVESTIGACION g
+            WHERE g.id_proyecto = %s
+            UNION
+            SELECT pg.id_grupo
+            FROM PROYECTOS_GRUPO pg
+            WHERE pg.id_proyecto = %s
+        """
+        
+        cursor.execute(query, (id_proyecto, id_proyecto))
+        resultados = cursor.fetchall()
+        
+        while cursor.nextset():
+            pass
+        
+        grupos_ids = [row['id_grupo'] for row in resultados]
+        
+        cursor.close()
+        conn.close()
+        
+        return grupos_ids
 
 # Funciones globales para uso desde la interfaz gráfica
 def consultar_productividad(filtros):

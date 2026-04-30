@@ -240,6 +240,8 @@ export interface GrupoCompleto {
   link_gruplac: string;
   link_pagina_web: string;
   estado: number;
+  varios_proyectos_curriculares?: boolean;
+  proyectos_adicionales?: { id_proyecto: number; nombre_proyecto: string }[];
 }
 
 export interface ProductosGrupo {
@@ -630,6 +632,8 @@ export interface GrupoSimple {
   id_grupo: number;
   nombre_grupo: string;
   proyecto: string;
+  varios_proyectos_curriculares?: boolean;
+  proyectos_adicionales?: { id_proyecto: number; nombre_proyecto: string }[]; 
 }
 
 export interface ProyectoSimple {

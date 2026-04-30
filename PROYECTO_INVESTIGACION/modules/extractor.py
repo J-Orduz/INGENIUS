@@ -47,7 +47,7 @@ def Base_Excel(df, urlc, grupo, ruta):
     # Si hay carácteres que no se puedan pasar en excel se hace un try - catch
     try:
         # Crear nombre de archivo seguro (eliminar caracteres no permitidos)
-        nombre_archivo = str(urlc) + '. ' + grupo + '.xlsx'
+        nombre_archivo = grupo + '.xlsx'
         # Reemplazar caracteres no permitidos en nombres de archivo
         nombre_archivo = nombre_archivo.replace('/', '-').replace('\\', '-').replace(':', '-').replace('*', '-').replace('?', '-').replace('"', '-').replace('<', '-').replace('>', '-').replace('|', '-')
         ruta_completa = os.path.join(ruta, nombre_archivo)
@@ -253,7 +253,7 @@ async def main():
             }
             
             # Crear nombre de archivo seguro
-            nombre_archivo = str(urlc) + '. ' + grupo + '.xlsx'
+            nombre_archivo = grupo + '.xlsx'
             nombre_archivo = nombre_archivo.replace('/', '-').replace('\\', '-').replace(':', '-').replace('*', '-').replace('?', '-').replace('"', '-').replace('<', '-').replace('>', '-').replace('|', '-')
             ruta_completa = os.path.join(ruta_excel, nombre_archivo)
             
@@ -526,7 +526,7 @@ async def procesar_urls(urls_actualizar):
                 'link_pagina_web': link_pagina_web
             }
             
-            nombre_archivo = str(urlc) + '. ' + grupo + '.xlsx'
+            nombre_archivo = grupo + '.xlsx'
             nombre_archivo = nombre_archivo.replace('/', '-').replace('\\', '-').replace(':', '-').replace('*', '-').replace('?', '-').replace('"', '-').replace('<', '-').replace('>', '-').replace('|', '-')
             ruta_completa = os.path.join(ruta_excel, nombre_archivo)
             
