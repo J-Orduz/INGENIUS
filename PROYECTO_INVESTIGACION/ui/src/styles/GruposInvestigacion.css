@@ -762,3 +762,55 @@
   transform: scale(1.05);
   transition: transform 0.2s ease;
 }
+
+/* Estilos para proyectos en la card */
+.proyectos-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+.proyecto-principal {
+  font-weight: 500;
+  color: #1565c0;
+}
+
+.proyectos-adicionales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.proyecto-adicional-badge {
+  display: inline-block;
+  background-color: #e8f5e9;
+  color: #2e7d32;
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 12px;
+  border: 1px solid #a5d6a7;
+}
+
+/* Estilos para proyectos en la vista de detalle */
+.proyecto-principal-detalle {
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+.proyectos-adicionales-detalle {
+  margin-top: 0.5rem;
+  padding-left: 1rem;
+  border-left: 3px solid #4caf50;
+}
+
+.proyectos-adicionales-detalle ul {
+  margin: 0.25rem 0 0 1rem;
+  padding: 0;
+}
+
+.proyectos-adicionales-detalle li {
+  margin: 0.25rem 0;
+  color: #555;
+}

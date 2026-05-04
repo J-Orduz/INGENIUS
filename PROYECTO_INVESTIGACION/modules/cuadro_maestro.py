@@ -30,6 +30,9 @@ class CuadroMaestro:
     def obtener_cuadro_maestro_por_proyecto(self, id_proyecto: int):
         """
         Obtiene el cuadro maestro para todos los grupos de un proyecto curricular específico
+        Incluye:
+        - Grupos con id_proyecto = id_proyecto (principales)
+        - Grupos en PROYECTOS_GRUPO (adicionales)
         Retorna una lista de diccionarios con los datos de cada grupo del proyecto
         """
         try:
@@ -46,17 +49,21 @@ class CuadroMaestro:
             self.cursor.execute(query_proyecto, (id_proyecto,))
             proyecto_info = self.cursor.fetchone()
             
+            while self.cursor.nextset():
+                pass
+            
             if not proyecto_info:
                 print(f"No se encontró el proyecto con ID: {id_proyecto}")
                 return None
             
-            # Consulta para obtener los datos de cada grupo del proyecto
+            # Consulta para obtener los grupos del proyecto (principales + adicionales)
             query = """
                 SELECT 
                     g.id_grupo,
                     g.nombre_grupo,
                     g.cod_minciencias,
                     g.clasificacion,
+                    g.varios_proyectos_curriculares,
                     COALESCE((
                         SELECT COUNT(*) 
                         FROM ARTICULOS a 
@@ -87,22 +94,81 @@ class CuadroMaestro:
                         SELECT COUNT(*) 
                         FROM SOFTWARE s 
                         WHERE s.id_grupo = g.id_grupo 
-                    ), 0) AS software
+                    ), 0) AS software,
+                    
+                    CASE 
+                        WHEN g.id_proyecto = %s THEN 'principal'
+                        ELSE 'adicional'
+                    END AS tipo_asociacion
                     
                 FROM GRUPOINVESTIGACION g
                 WHERE g.id_proyecto = %s
-                ORDER BY g.nombre_grupo
+                UNION
+                SELECT 
+                    g.id_grupo,
+                    g.nombre_grupo,
+                    g.cod_minciencias,
+                    g.clasificacion,
+                    g.varios_proyectos_curriculares,
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM ARTICULOS a 
+                        WHERE a.id_grupo = g.id_grupo 
+                        AND a.tipo_revista = 1
+                    ), 0) AS articulos_nacionales,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM ARTICULOS a 
+                        WHERE a.id_grupo = g.id_grupo 
+                        AND a.tipo_revista = 2
+                    ), 0) AS articulos_internacionales,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM LIBROS l 
+                        WHERE l.id_grupo = g.id_grupo
+                    ), 0) AS libros,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM CAPITULOS_LIBROS cl 
+                        WHERE cl.id_grupo = g.id_grupo 
+                    ), 0) AS capitulos,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM SOFTWARE s 
+                        WHERE s.id_grupo = g.id_grupo 
+                    ), 0) AS software,
+                    
+                    'adicional' AS tipo_asociacion
+                    
+                FROM PROYECTOS_GRUPO pg
+                JOIN GRUPOINVESTIGACION g ON pg.id_grupo = g.id_grupo
+                WHERE pg.id_proyecto = %s
+                ORDER BY nombre_grupo
             """
             
-            self.cursor.execute(query, (id_proyecto,))
+            self.cursor.execute(query, (id_proyecto, id_proyecto, id_proyecto))
             resultados = self.cursor.fetchall()
+            
+            while self.cursor.nextset():
+                pass
             
             if not resultados:
                 return {
                     'id_proyecto': id_proyecto,
                     'nombre_proyecto': proyecto_info['nombre_proyecto'],
                     'total_grupos': 0,
-                    'grupos': []
+                    'grupos': [],
+                    'totales': {
+                        'articulos_nacionales': 0,
+                        'articulos_internacionales': 0,
+                        'libros_capitulos': 0,
+                        'software': 0,
+                        'total_productos': 0
+                    }
                 }
             
             # Procesar los resultados para cada grupo
@@ -115,7 +181,14 @@ class CuadroMaestro:
                 'total_productos': 0
             }
             
+            # Para evitar duplicados por si un grupo aparece en ambas consultas
+            grupos_vistos = set()
+            
             for row in resultados:
+                if row['id_grupo'] in grupos_vistos:
+                    continue
+                grupos_vistos.add(row['id_grupo'])
+                
                 libros_capitulos = row['libros'] + row['capitulos']
                 total_productos = (row['articulos_nacionales'] + 
                                 row['articulos_internacionales'] + 
@@ -127,7 +200,7 @@ class CuadroMaestro:
                     'nombre_grupo': row['nombre_grupo'],
                     'cod_minciencias': row['cod_minciencias'] or '',
                     'clasificacion': row['clasificacion'],
-                    'num_proyectos_recursos_especie': 0, 
+                    'num_proyectos_recursos_especie': 0,
                     'articulos_nacionales': row['articulos_nacionales'],
                     'articulos_internacionales': row['articulos_internacionales'],
                     'libros_capitulos': libros_capitulos,
@@ -153,6 +226,8 @@ class CuadroMaestro:
             
         except Exception as e:
             print(f"Error obteniendo cuadro maestro por proyecto {id_proyecto}: {e}")
+            import traceback
+            traceback.print_exc()
             return None
         finally:
             self.cerrar_conexion()
@@ -423,6 +498,7 @@ class CuadroMaestro:
     def obtener_proyectos_con_total_grupos(self):
         """
         Obtiene todos los proyectos curriculares con el total de grupos asociados a cada uno
+        Incluye grupos principales (id_proyecto) y grupos adicionales (PROYECTOS_GRUPO)
         Retorna una lista de diccionarios con id_proyecto, nombre_proyecto y total_grupos
         """
         try:
@@ -434,9 +510,18 @@ class CuadroMaestro:
                 SELECT 
                     p.id_proyecto,
                     p.nombre_proyecto,
-                    COUNT(g.id_grupo) AS total_grupos
+                    COUNT(DISTINCT g.id_grupo) AS total_grupos
                 FROM PROYECTOS_CURRICULARES p
-                LEFT JOIN GRUPOINVESTIGACION g ON g.id_proyecto = p.id_proyecto
+                LEFT JOIN (
+                    -- Grupos principales (id_proyecto)
+                    SELECT id_proyecto, id_grupo
+                    FROM GRUPOINVESTIGACION
+                    UNION
+                    -- Grupos adicionales (PROYECTOS_GRUPO)
+                    SELECT id_proyecto, id_grupo
+                    FROM PROYECTOS_GRUPO
+                ) AS grupos_asociados ON grupos_asociados.id_proyecto = p.id_proyecto
+                LEFT JOIN GRUPOINVESTIGACION g ON grupos_asociados.id_grupo = g.id_grupo
                 GROUP BY p.id_proyecto, p.nombre_proyecto
                 ORDER BY p.nombre_proyecto
             """
@@ -444,6 +529,9 @@ class CuadroMaestro:
             self.cursor.execute(query)
             resultados = self.cursor.fetchall()
             
+            while self.cursor.nextset():
+                pass
+
             proyectos = []
             for row in resultados:
                 proyectos.append({
@@ -464,6 +552,7 @@ class CuadroMaestro:
         """
         Obtiene el cuadro maestro para todos los grupos de un proyecto curricular específico
         con filtro opcional por rango de años
+        Incluye grupos principales (id_proyecto) y grupos adicionales (PROYECTOS_GRUPO)
         
         Args:
             id_proyecto: ID del proyecto curricular
@@ -486,6 +575,9 @@ class CuadroMaestro:
             self.cursor.execute(query_proyecto, (id_proyecto,))
             proyecto_info = self.cursor.fetchone()
             
+            while self.cursor.nextset():
+                pass
+            
             if not proyecto_info:
                 print(f"No se encontró el proyecto con ID: {id_proyecto}")
                 return None
@@ -502,28 +594,31 @@ class CuadroMaestro:
                 where_libros = "AND l.anio BETWEEN %s AND %s"
                 where_capitulos = "AND cl.anio BETWEEN %s AND %s"
                 where_software = "AND s.anio BETWEEN %s AND %s"
-                params = [anio_inicio, anio_fin, anio_inicio, anio_fin, anio_inicio, anio_fin,
-                        anio_inicio, anio_fin, anio_inicio, anio_fin]
+                params_base = [anio_inicio, anio_fin, anio_inicio, anio_fin, anio_inicio, anio_fin,
+                            anio_inicio, anio_fin, anio_inicio, anio_fin]
             elif anio_inicio:
                 where_articulos = "AND a.anio >= %s"
                 where_libros = "AND l.anio >= %s"
                 where_capitulos = "AND cl.anio >= %s"
                 where_software = "AND s.anio >= %s"
-                params = [anio_inicio, anio_inicio, anio_inicio, anio_inicio, anio_inicio]
+                params_base = [anio_inicio, anio_inicio, anio_inicio, anio_inicio, anio_inicio]
             elif anio_fin:
                 where_articulos = "AND a.anio <= %s"
                 where_libros = "AND l.anio <= %s"
                 where_capitulos = "AND cl.anio <= %s"
                 where_software = "AND s.anio <= %s"
-                params = [anio_fin, anio_fin, anio_fin, anio_fin, anio_fin]
+                params_base = [anio_fin, anio_fin, anio_fin, anio_fin, anio_fin]
+            else:
+                params_base = []
             
-            # Consulta principal
+            # Consulta para obtener los grupos del proyecto (principales + adicionales) con filtros de fecha
             query = f"""
                 SELECT 
                     g.id_grupo,
                     g.nombre_grupo,
                     g.cod_minciencias,
                     g.clasificacion,
+                    g.varios_proyectos_curriculares,
                     COALESCE((
                         SELECT COUNT(*) 
                         FROM ARTICULOS a 
@@ -559,18 +654,79 @@ class CuadroMaestro:
                         FROM SOFTWARE s 
                         WHERE s.id_grupo = g.id_grupo 
                         {where_software}
-                    ), 0) AS software
+                    ), 0) AS software,
+                    
+                    CASE 
+                        WHEN g.id_proyecto = %s THEN 'principal'
+                        ELSE 'adicional'
+                    END AS tipo_asociacion
                     
                 FROM GRUPOINVESTIGACION g
                 WHERE g.id_proyecto = %s
-                ORDER BY g.nombre_grupo
+                UNION
+                SELECT 
+                    g.id_grupo,
+                    g.nombre_grupo,
+                    g.cod_minciencias,
+                    g.clasificacion,
+                    g.varios_proyectos_curriculares,
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM ARTICULOS a 
+                        WHERE a.id_grupo = g.id_grupo 
+                        AND a.tipo_revista = 1
+                        {where_articulos}
+                    ), 0) AS articulos_nacionales,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM ARTICULOS a 
+                        WHERE a.id_grupo = g.id_grupo 
+                        AND a.tipo_revista = 2
+                        {where_articulos}
+                    ), 0) AS articulos_internacionales,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM LIBROS l 
+                        WHERE l.id_grupo = g.id_grupo 
+                        {where_libros}
+                    ), 0) AS libros,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM CAPITULOS_LIBROS cl 
+                        WHERE cl.id_grupo = g.id_grupo 
+                        {where_capitulos}
+                    ), 0) AS capitulos,
+                    
+                    COALESCE((
+                        SELECT COUNT(*) 
+                        FROM SOFTWARE s 
+                        WHERE s.id_grupo = g.id_grupo 
+                        {where_software}
+                    ), 0) AS software,
+                    
+                    'adicional' AS tipo_asociacion
+                    
+                FROM PROYECTOS_GRUPO pg
+                JOIN GRUPOINVESTIGACION g ON pg.id_grupo = g.id_grupo
+                WHERE pg.id_proyecto = %s
+                ORDER BY nombre_grupo
             """
             
-            # Añadir el id_proyecto a los parámetros
-            params.append(id_proyecto)
+            # Construir lista de parámetros completa
+            params = params_base.copy()  # Para la primera subconsulta
+            params.append(id_proyecto)   # CASE
+            params.append(id_proyecto)   # WHERE de la primera subconsulta
+            params.extend(params_base)   # Para la segunda subconsulta
+            params.append(id_proyecto)   # WHERE de la segunda subconsulta
             
             self.cursor.execute(query, params)
             resultados = self.cursor.fetchall()
+            
+            while self.cursor.nextset():
+                pass
             
             if not resultados:
                 return {
@@ -594,7 +750,14 @@ class CuadroMaestro:
                 'total_productos': 0
             }
             
+            # Para evitar duplicados
+            grupos_vistos = set()
+            
             for row in resultados:
+                if row['id_grupo'] in grupos_vistos:
+                    continue
+                grupos_vistos.add(row['id_grupo'])
+                
                 libros_capitulos = row['libros'] + row['capitulos']
                 total_productos = (row['articulos_nacionales'] + 
                                 row['articulos_internacionales'] + 
@@ -611,7 +774,8 @@ class CuadroMaestro:
                     'articulos_internacionales': row['articulos_internacionales'],
                     'libros_capitulos': libros_capitulos,
                     'software': row['software'],
-                    'total_productos': total_productos
+                    'total_productos': total_productos,
+                    'tipo_asociacion': row['tipo_asociacion']
                 }
                 grupos.append(grupo_data)
                 

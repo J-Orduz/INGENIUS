@@ -24,17 +24,34 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
   }, []);
 
   useEffect(() => {
-    if (searchTerm.trim() === '') {
-      setFilteredGrupos(grupos);
-    } else {
-      const filtered = grupos.filter(grupo =>
-        grupo.nombre_grupo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        grupo.director.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (grupo.proyecto_curricular && grupo.proyecto_curricular.toLowerCase().includes(searchTerm.toLowerCase()))
-      );
-      setFilteredGrupos(filtered);
-    }
-  }, [searchTerm, grupos]);
+  if (searchTerm.trim() === '') {
+    setFilteredGrupos(grupos);
+  } else {
+    const searchLower = searchTerm.toLowerCase();
+    const filtered = grupos.filter(grupo => {
+      // Buscar en nombre del grupo
+      if (grupo.nombre_grupo.toLowerCase().includes(searchLower)) return true;
+      
+      // Buscar en director
+      if (grupo.director.toLowerCase().includes(searchLower)) return true;
+      
+      // Buscar en proyecto principal
+      if (grupo.proyecto_curricular && grupo.proyecto_curricular.toLowerCase().includes(searchLower)) return true;
+      
+      // Buscar en proyectos adicionales
+      if (grupo.proyectos_adicionales && grupo.proyectos_adicionales.length > 0) {
+        for (const proy of grupo.proyectos_adicionales) {
+          if (proy.nombre_proyecto.toLowerCase().includes(searchLower)) {
+            return true;
+          }
+        }
+      }
+      
+      return false;
+    });
+    setFilteredGrupos(filtered);
+  }
+}, [searchTerm, grupos]);
 
   const cargarGrupos = async () => {
     setLoading(true);
@@ -255,9 +272,22 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
                   <span className="info-value">{selectedGroup.director}</span>
                 </div>
                 <div className="info-row">
-                  <span className="info-label">Proyecto Curricular:</span>
-                  <span className="info-value">{selectedGroup.proyecto_curricular || 'No asignado'}</span>
+                <span className="info-label">Proyecto(s) Curricular(es):</span>
+                <div className="info-value">
+                  <div className="proyecto-principal-detalle">
+                    <strong></strong> {selectedGroup.proyecto_curricular || 'No asignado'}
+                  </div>
+                  {selectedGroup.proyectos_adicionales && selectedGroup.proyectos_adicionales.length > 0 && (
+                    <div className="proyectos-adicionales-detalle">
+                      <ul>
+                        {selectedGroup.proyectos_adicionales.map((proy, idx) => (
+                          <li key={idx}>{proy.nombre_proyecto}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
+              </div>
                 <div className="info-row">
                   <span className="info-label">Correo:</span>
                   <span className="info-value">
@@ -384,7 +414,21 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
                 </div>
                 <div className="card-content-simple">
                   <p><strong>Director:</strong> {grupo.director}</p>
-                  <p><strong>Proyecto:</strong> {grupo.proyecto_curricular || 'No asignado'}</p>
+                  <p>
+                    <strong>Proyecto(s):</strong> 
+                    <div className="proyectos-container">
+                      <span className="proyecto-principal">{grupo.proyecto_curricular || 'No asignado'}</span>
+                      {grupo.proyectos_adicionales && grupo.proyectos_adicionales.length > 0 && (
+                        <div className="proyectos-adicionales">
+                          {grupo.proyectos_adicionales.map((proy, idx) => (
+                            <span key={idx} className="proyecto-adicional-badge">
+                              + {proy.nombre_proyecto}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </p>
                 </div>
                 <div className="card-footer-simple">
                   <button className="btn-ver-detalles">Ver detalles →</button>
