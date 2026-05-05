@@ -7,6 +7,19 @@ interface GruposInvestigacionProps {
   onNavigate: (page: string, idGrupo?: number) => void;
 }
 
+// Mapeo de productos a rutas de imágenes
+const iconosProductos: { [key: string]: string } = {
+  'articulos_nacionales': '/Artículo.png',
+  'articulos_internacionales': '/Artículo.png',
+  'eventos_cientificos': '/Eventos.png',
+  'capitulos_libros': '/CapLibro.png',
+  'libros': '/Libro.png',
+  'prototipos': '/Prototipo.png',
+  'software': '/Software.png',
+  'trabajos_dirigidos': '/TDirigidos.png',
+  'total_productos': '/total-productos.png'
+};
+
 const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate }) => {
   const [grupos, setGrupos] = useState<GrupoCompleto[]>([]);
   const [filteredGrupos, setFilteredGrupos] = useState<GrupoCompleto[]>([]);
@@ -18,6 +31,30 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
   const [selectedGroup, setSelectedGroup] = useState<GrupoCompleto | null>(null);
   const [productos, setProductos] = useState<ProductosGrupoDetallado | null>(null);
   const [loadingProductos, setLoadingProductos] = useState(false);
+
+  // Componente para cada item de producto
+  const ProductoItem: React.FC<{ 
+    icono: string; 
+    cantidad: number; 
+    label: string;
+    isTotal?: boolean;
+  }> = ({ icono, cantidad, label, isTotal = false }) => {
+    return (
+      <div className={`producto-item ${isTotal ? 'total-item' : ''}`}>
+        <div className="producto-icon">
+          <img 
+            src={icono} 
+            alt={label}
+            className="producto-icon-img"
+          />
+        </div>
+        <div className="producto-info">
+          <span className="producto-cantidad">{formatNumber(cantidad)}</span>
+          <span className="producto-label">{label}</span>
+        </div>
+      </div>
+    );
+  };
 
   useEffect(() => {
     cargarGrupos();
@@ -191,69 +228,52 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
                 </div>
               ) : productos ? (
                 <div className="productos-list">
-                  <div className="producto-item">
-                    <span className="producto-icon">📄</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.articulos_nacionales)}</span>
-                      <span className="producto-label">Artículos Nacionales</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">🌍</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.articulos_internacionales)}</span>
-                      <span className="producto-label">Artículos Internacionales</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">🔍</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.eventos_cientificos)}</span>
-                      <span className="producto-label">Eventos Científicos</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">📚</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.capitulos_libros)}</span>
-                      <span className="producto-label">Capítulos de Libros</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">📖</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.libros)}</span>
-                      <span className="producto-label">Libros</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">🔧</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.prototipos)}</span>
-                      <span className="producto-label">Prototipos</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">💻</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.software)}</span>
-                      <span className="producto-label">Software</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">🎓</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.trabajos_dirigidos)}</span>
-                      <span className="producto-label">Trabajos Dirigidos</span>
-                    </div>
-                  </div>
-                  <div className="producto-item total-item">
-                    <span className="producto-icon">⭐</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.total_productos)}</span>
-                      <span className="producto-label">Total Productos</span>
-                    </div>
-                  </div>
+                  <ProductoItem 
+                    icono={iconosProductos['articulos_nacionales']}
+                    cantidad={productos.articulos_nacionales}
+                    label="Artículos Nacionales"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['articulos_internacionales']}
+                    cantidad={productos.articulos_internacionales}
+                    label="Artículos Internacionales"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['eventos_cientificos']}
+                    cantidad={productos.eventos_cientificos}
+                    label="Eventos Científicos"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['capitulos_libros']}
+                    cantidad={productos.capitulos_libros}
+                    label="Capítulos de Libros"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['libros']}
+                    cantidad={productos.libros}
+                    label="Libros"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['prototipos']}
+                    cantidad={productos.prototipos}
+                    label="Prototipos"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['software']}
+                    cantidad={productos.software}
+                    label="Software"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['trabajos_dirigidos']}
+                    cantidad={productos.trabajos_dirigidos}
+                    label="Trabajos Dirigidos"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['total_productos']}
+                    cantidad={productos.total_productos}
+                    label="Total Productos"
+                    isTotal={true}
+                  />
                 </div>
               ) : (
                 <p className="no-data">No hay datos de productos disponibles</p>
