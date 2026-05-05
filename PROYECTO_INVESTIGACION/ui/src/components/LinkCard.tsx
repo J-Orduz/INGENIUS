@@ -17,7 +17,13 @@ const LinkCard: React.FC<LinkCardProps> = ({ title, description, url, icon, butt
   return (
     <div className="link-card">
       <div className="link-card-header">
-        <div className="link-icon">{icon}</div>
+        <div className="link-icon">
+          <img 
+            src={icon} 
+            alt={title}   
+            style={{ width: '50%', height: '50%', objectFit: 'contain' }} 
+          />
+        </div>
         <h3 className="link-title">{title}</h3>
       </div>
       <div className="link-card-content">

@@ -13,7 +13,7 @@ const Home: React.FC<HomeProps> = () => {
       title: 'Unidad de Investigación',
       description: 'Sitio web oficial de la Unidad de Investigación de la Facultad de Ingeniería. Conoce nuestros proyectos, investigadores y líneas de trabajo.',
       url: 'https://pi.udistrital.edu.co/Unidad-Ingenieria/',
-      icon: '🏛️',
+      icon: '/LogoUIFIPagWeb.png', 
       buttonText: 'Visitar sitio web →'
     },
     {
@@ -21,7 +21,7 @@ const Home: React.FC<HomeProps> = () => {
       title: 'SIGUD',
       description: 'Sistema de Información para la Gestión Universitaria Distrital. Accede a documentos, trámites y servicios administrativos.',
       url: 'https://udistrital.darumasoftware.com/app.php/staff/document/viewPublic?index=938',
-      icon: '📋',
+      icon: '/SIGUD.png',
       buttonText: 'Ingresar a SIGUD →'
     },
     {
@@ -29,7 +29,7 @@ const Home: React.FC<HomeProps> = () => {
       title: 'SICIUD',
       description: 'Sistema de Investigación Científica de la Universidad Distrital. Consulta convocatorias, grupos de investigación y producción científica.',
       url: 'https://siciud.udistrital.edu.co/',
-      icon: '🔬',
+      icon: '/SICIUD.png',
       buttonText: 'Ingresar a SICIUD →'
     }
   ];

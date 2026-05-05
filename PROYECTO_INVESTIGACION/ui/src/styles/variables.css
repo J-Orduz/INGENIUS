@@ -15,7 +15,7 @@
   --bg-gray: #e9ecef;
 
    /* Imagen de fondo */
-  --background-image: url('../assets/fondo.png');
+  --background-image: url('/fondo.png');
   
   /* Sombras */
   --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);

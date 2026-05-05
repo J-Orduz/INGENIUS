@@ -17,12 +17,12 @@ const Header: React.FC = () => {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
           <img 
-            src="/src/assets/logo_ud.png" 
+            src="/logo_ud.png" 
             alt="Logo Universidad" 
             style={{ height: '90px', objectFit: 'contain' }}
           />
           <img 
-            src="/src/assets/logo_unidad.png" 
+            src="/logo_unidad.png" 
             alt="Logo Unidad de Investigación" 
             style={{ height: '90px', objectFit: 'contain' }}
             onError={(e) => {
