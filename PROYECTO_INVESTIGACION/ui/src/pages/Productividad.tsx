@@ -16,13 +16,13 @@ interface ProductividadProps {
 
 // Mapeo de tipos a iconos
 const iconosPorTipo: { [key: string]: string } = {
-  'Artículos': '📄',
-  'Libros': '📖',
-  'Capítulos': '📚',
-  'Software': '💻',
-  'Prototipos': '🔧',
-  'Trabajos Dirigidos': '🎓',
-  'Eventos Científicos': '🔍'
+  'Artículos': '/Artículo.png',
+  'Libros': '/Libro.png',
+  'Capítulos': '/CapLibro.png',
+  'Software': '/Software.png',
+  'Prototipos': '/Prototipo.png',
+  'Trabajos Dirigidos': '/TDirigidos.png',
+  'Eventos Científicos': '/Eventos.png'
 };
 
 // Mapeo de tipos a colores
@@ -427,7 +427,14 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
       const porcentaje = totalGeneral > 0 ? ((data.total / totalGeneral) * 100).toFixed(1) : 0;
       return (
         <div className="custom-tooltip">
-          <p className="tooltip-title">{data.icono} {data.tipo}</p>
+          <div className="tooltip-title">
+            <img 
+              src={data.icono} 
+              alt={data.tipo} 
+              className="tooltip-icon"
+            />
+            <span>{data.tipo}</span>
+          </div>
           <p className="tooltip-value">📊 Cantidad: {formatNumber(data.total)}</p>
           <p className="tooltip-percent">📈 Porcentaje: {porcentaje}%</p>
         </div>
@@ -747,7 +754,11 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
                 {totalesPorTipo.map((item, idx) => (
                   <div key={idx} className="convencion-item">
                     <span className="convencion-color" style={{ backgroundColor: item.color }}></span>
-                    <span className="convencion-icono">{item.icono}</span>
+                    <img 
+                      src={item.icono} 
+                      alt={item.tipo} 
+                      className="convencion-icono-img"
+                    />
                     <span className="convencion-nombre">{item.tipo}</span>
                     <span className="convencion-valor">{formatNumber(item.total)}</span>
                   </div>

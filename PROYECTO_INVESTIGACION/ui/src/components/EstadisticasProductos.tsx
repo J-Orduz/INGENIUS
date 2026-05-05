@@ -23,13 +23,13 @@ interface EstadisticasProductosProps {
 
 // Configuración de los productos para las tarjetas
 const PRODUCTOS_CONFIG = [
-  { key: 'articulos', label: 'Artículos', icono: '📄', color: '#003366' },
-  { key: 'libros', label: 'Libros', icono: '📖', color: '#ff6600' },
-  { key: 'capitulos', label: 'Capítulos', icono: '📚', color: '#2e7d32' },
-  { key: 'software', label: 'Software', icono: '💻', color: '#1565c0' },
-  { key: 'prototipos', label: 'Prototipos', icono: '🔧', color: '#cd7f32' },
-  { key: 'trabajos_dirigidos', label: 'Trabajos Dirigidos', icono: '🎓', color: '#9c27b0' },
-  { key: 'eventos_cientificos', label: 'Eventos Científicos', icono: '🔍', color: '#f44336' }
+  { key: 'articulos', label: 'Artículos', icono: '/Artículo.png', color: '#003366' },
+  { key: 'libros', label: 'Libros', icono: '/Libro.png', color: '#ff6600' },
+  { key: 'capitulos', label: 'Capítulos', icono: '/CapLibro.png', color: '#2e7d32' },
+  { key: 'software', label: 'Software', icono: '/Software.png', color: '#1565c0' },
+  { key: 'prototipos', label: 'Prototipos', icono: '/Prototipo.png', color: '#cd7f32' },
+  { key: 'trabajos_dirigidos', label: 'Trabajos Dirigidos', icono: '/TDirigidos.png', color: '#9c27b0' },
+  { key: 'eventos_cientificos', label: 'Eventos Científicos', icono: '/Eventos.png', color: '#f44336' }
 ];
 
 const EstadisticasProductos: React.FC<EstadisticasProductosProps> = ({ 
@@ -105,9 +105,11 @@ const EstadisticasProductos: React.FC<EstadisticasProductosProps> = ({
             const valor = stats[producto.key as keyof typeof stats];
             return (
               <div key={producto.key} className="tarjeta-producto">
-                <div className="tarjeta-icono" style={{ color: producto.color }}>
-                  {producto.icono}
-                </div>
+                <img 
+                  src={producto.icono} 
+                  alt={producto.label}
+                  className="tarjeta-icono-img"
+                />
                 <div className="tarjeta-valor">{formatNumber(valor)}</div>
                 <div className="tarjeta-label">{producto.label}</div>
               </div>
@@ -151,7 +153,19 @@ const EstadisticasProductos: React.FC<EstadisticasProductosProps> = ({
                 const valor = stats[producto.key as keyof typeof stats];
                 return (
                   <div key={producto.key} className="estadistica-item">
-                    <span className="estadistica-label">{producto.icono} {producto.label}:</span>
+                    <span className="estadistica-label">
+                      <img 
+                        src={producto.icono} 
+                        alt={producto.label}
+                        className="estadistica-icono-img"
+                        style={{ width: '5px', height: '5px', marginRight: '1px', verticalAlign: 'middle' }}
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          target.style.display = 'none';
+                        }}
+                      />
+                      {producto.label}:
+                    </span>
                     <span className="estadistica-valor">{formatNumber(valor)}</span>
                   </div>
                 );

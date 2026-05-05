@@ -1448,3 +1448,41 @@
     max-width: 120px;
   }
 }
+
+/* Estilos para iconos de convenciones */
+.convencion-icono-img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+/* Estilos para tooltip */
+.custom-tooltip .tooltip-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.tooltip-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* Estilos para imágenes en tarjetas */
+.tarjeta-icono-img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+/* Estilos para imágenes en estadísticas */
+.estadistica-icono-img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 8px;
+}
