@@ -60,23 +60,28 @@ class GuardarGrupo:
                 print("  Error: No se puede guardar grupo sin nombre")
                 return None
             
-            # Calcular el 70% de la longitud del nombre para buscar coincidencias
-            longitud = len(datos_grupo['nombre_grupo'])
-            longitud_70 = int(longitud * 0.7)
-
-            nombre_parcial = datos_grupo['nombre_grupo'][:longitud_70]
-            
-            # Verificar si el grupo ya existe (para no duplicar)
-            query_check = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%') LIMIT 1"
-            self.cursor.execute(query_check, (nombre_parcial,))
+            nombre_completo = datos_grupo['nombre_grupo']
+            # 1. PRIMERO: Buscar coincidencia exacta
+            query_check_exact = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s LIMIT 1"
+            self.cursor.execute(query_check_exact, (nombre_completo,))
             existente = self.cursor.fetchone()
-
-            # CONSUMIR RESULTADOS PENDIENTES
+            
+            # Consumir resultados pendientes
             while self.cursor.nextset():
                 pass
 
-            while self.cursor.nextset():
-                pass
+            # 2. Si no hay coincidencia exacta, buscar por 80% (para grupos que tienen siglas al final)
+            if not existente:
+                longitud = len(nombre_completo)
+                longitud_80 = int(longitud * 0.8)
+                nombre_parcial = nombre_completo[:longitud_80]
+                
+                query_check_partial = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%') LIMIT 1"
+                self.cursor.execute(query_check_partial, (nombre_parcial,))
+                existente = self.cursor.fetchone()
+                
+                while self.cursor.nextset():
+                    pass
 
             # Nuevos campos para múltiples proyectos
             proyectos_adicionales = info_adicional.get('proyectos_adicionales', [])
