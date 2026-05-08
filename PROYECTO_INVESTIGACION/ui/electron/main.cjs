@@ -29,7 +29,7 @@ const createWindow = async () => {
     width: 1200,
     height: 800,
     title: 'Ingenius',
-    icon: path.join(__dirname, 'build', 'iconoAPP.ico'),
+    icon: path.join(__dirname, '../public/IconoApp.png'),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,

@@ -17,7 +17,7 @@ const iconosProductos: { [key: string]: string } = {
   'prototipos': '/Prototipo.png',
   'software': '/Software.png',
   'trabajos_dirigidos': '/TDirigidos.png',
-  'total_productos': '/total-productos.png'
+  'total_productos': '/Tproductos.png'
 };
 
 const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate }) => {

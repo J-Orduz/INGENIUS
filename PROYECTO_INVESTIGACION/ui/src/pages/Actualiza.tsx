@@ -12,7 +12,7 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       id: 'modificacion-manual',
       title: 'Modificación Manual',
       description: 'Actualice manualmente los datos básicos de un grupo de investigación: nombre, director, clasificación, proyecto curricular, correo, áreas de conocimiento, líneas de investigación y enlaces.',
-      icon: '✏️',
+      icon: '/Modificacion.png',
       buttonText: 'Modificar Grupo',
       disabled: false
     },
@@ -20,7 +20,7 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       id: 'modificacion-productos',
       title: 'Modificación de Productos',
       description: 'Actualice automáticamente los productos de un grupo mediante web scraping desde su página de GrupLAC. Esta acción puede tomar varios minutos.',
-      icon: '🔄',
+      icon: '/ModificacionP.png',
       buttonText: 'Actualizar Productos con el GrupLAC',
       disabled: false
     },
@@ -28,7 +28,7 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       id: 'modificacion-vigencia',
       title: 'Modificación de Vigencia de Revistas',
       description: 'Actualice la clasificación y vigencia de revistas nacionales e internacionales desde los datos oficiales de Publindex MinCiencias.',
-      icon: '📊',
+      icon: '/ModificacionR.png',
       buttonText: 'Próximamente',
       disabled: true
     }

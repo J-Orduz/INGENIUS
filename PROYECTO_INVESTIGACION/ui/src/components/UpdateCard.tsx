@@ -20,7 +20,13 @@ const UpdateCard: React.FC<UpdateCardProps> = ({
 }) => {
   return (
     <div className={`update-card ${disabled ? 'disabled' : ''}`}>
-      <div className="update-card-icon">{icon}</div>
+      <div className="update-card-icon">
+        <img 
+            src={icon} 
+            alt={title} 
+            className="card-icon-img"
+          />
+      </div>
       <div className="update-card-content">
         <h3 className="update-card-title">{title}</h3>
         <p className="update-card-description">{description}</p>

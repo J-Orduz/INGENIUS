@@ -71,3 +71,26 @@
 .update-card-button:disabled {
   cursor: not-allowed;
 }
+
+/* Estilos para imágenes en las tarjetas */
+.card-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  min-height: 80px;
+}
+
+.card-icon-img {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+}
+
+/* Para pantallas pequeñas */
+@media (max-width: 768px) {
+  .card-icon-img {
+    width: 48px;
+    height: 48px;
+  }
+}
