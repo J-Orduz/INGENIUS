@@ -74,7 +74,12 @@ const BotonExportar: React.FC<BotonExportarProps> = ({ filtros:_filtros, onExpor
   return (
     <>
       <button onClick={() => setShowDialog(true)} className="btn-exportar-excel">
-        📊 Exportar a Excel
+        <img 
+          src="./Excel.png" 
+          alt="Excel Icon" 
+          style={{ width: '15%', height: '15%', verticalAlign: 'middle', marginRight: '5%' }} 
+        />
+        Exportar a Excel
       </button>
       
       {showDialog && (

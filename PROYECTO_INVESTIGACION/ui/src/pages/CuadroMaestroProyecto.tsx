@@ -19,7 +19,6 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
   // Estados para el filtro de fechas
   const [anioInicio, setAnioInicio] = useState<string>('');
   const [anioFin, setAnioFin] = useState<string>('');
-  const [consultando, setConsultando] = useState(false);
 
   useEffect(() => {
     cargarCuadroMaestroProyecto();
@@ -153,7 +152,7 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
   const getClasificacionClass = (clasificacion: string): string => {
     switch (clasificacion) {
       case 'A1': return 'clasificacion-a1';
-      case 'A2': return 'clasificacion-a2';
+      case 'A': return 'clasificacion-a2';
       case 'B': return 'clasificacion-b';
       case 'C': return 'clasificacion-c';
       default: return 'clasificacion-default';
@@ -201,7 +200,12 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
           </button>
           <h1>{data.nombre_proyecto}</h1>
           <button onClick={() => setShowExportDialog(true)} className="btn-export">
-            📊 Exportar a Excel
+            <img 
+              src="./Excel.png" 
+              alt="Excel Icon" 
+              style={{ width: '15%', height: '15%', verticalAlign: 'middle', marginRight: '5%' }} 
+            />
+            Exportar a Excel
           </button>
         </div>
 

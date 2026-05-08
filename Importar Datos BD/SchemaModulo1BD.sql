@@ -1,3 +1,27 @@
+CREATE TABLE PROYECTOS_CURRICULARES( 
+     id_proyecto INT PRIMARY KEY AUTO_INCREMENT, 
+     nombre_proyecto VARCHAR(50) NOT NULL 
+); 
+
+CREATE TABLE GRUPOINVESTIGACION( 
+     id_grupo INT PRIMARY KEY NOT NULL AUTO_INCREMENT, 
+     id_proyecto INT, 
+     cod_minciencias VARCHAR(30), 
+     nombre_grupo VARCHAR(150) NOT NULL, 
+     sigla VARCHAR(25) NOT NULL, 
+     director VARCHAR(100) NOT NULL, 
+     clasificacion VARCHAR(25) NOT NULL, 
+     lineas_investigacion VARCHAR(1000) NOT NULL, 
+     num_proyectos_recursos_especie INT, 
+     correo VARCHAR(100),
+     areas_conocimiento VARCHAR(400),
+     link_gruplac VARCHAR(200),
+     link_pagina_web VARCHAR(200),
+     estado int NOT NULL, 
+     varios_proyectos_curriculares BOOL DEFAULT 0,
+	FOREIGN KEY (id_proyecto) REFERENCES PROYECTOS_CURRICULARES(id_proyecto) 
+); 
+
 CREATE TABLE PROYECTOS_GRUPO(
      id_proyecto INT,
      id_grupo INT,

@@ -73,8 +73,8 @@ class GuardarGrupo:
             # 2. Si no hay coincidencia exacta, buscar por 80% (para grupos que tienen siglas al final)
             if not existente:
                 longitud = len(nombre_completo)
-                longitud_80 = int(longitud * 0.8)
-                nombre_parcial = nombre_completo[:longitud_80]
+                longitud_90 = int(longitud * 0.9)
+                nombre_parcial = nombre_completo[:longitud_90]
                 
                 query_check_partial = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%') LIMIT 1"
                 self.cursor.execute(query_check_partial, (nombre_parcial,))
@@ -82,6 +82,30 @@ class GuardarGrupo:
                 
                 while self.cursor.nextset():
                     pass
+
+                if not existente:
+                    longitud = len(nombre_completo)
+                    longitud_80 = int(longitud * 0.8)
+                    nombre_parcial = nombre_completo[:longitud_80]
+                    
+                    query_check_partial = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%') LIMIT 1"
+                    self.cursor.execute(query_check_partial, (nombre_parcial,))
+                    existente = self.cursor.fetchone()
+                    
+                    while self.cursor.nextset():
+                        pass
+
+                    if not existente:
+                        longitud = len(nombre_completo)
+                        longitud_70 = int(longitud * 0.7)
+                        nombre_parcial = nombre_completo[:longitud_70]
+                        
+                        query_check_partial = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%') LIMIT 1"
+                        self.cursor.execute(query_check_partial, (nombre_parcial,))
+                        existente = self.cursor.fetchone()
+                        
+                        while self.cursor.nextset():
+                            pass
 
             # Nuevos campos para múltiples proyectos
             proyectos_adicionales = info_adicional.get('proyectos_adicionales', [])

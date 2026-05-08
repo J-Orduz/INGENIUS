@@ -340,3 +340,41 @@
   color: var(--text-light);
   margin-top: var(--spacing-xs);
 }
+
+/* Estilos para la sección de carga de archivo */
+.file-upload-container {
+  background-color: #f8f9fa;
+  border: 2px dashed #dee2e6;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  text-align: center;
+}
+
+.file-upload-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: #28a745;
+  color: white;
+  padding: 0.6rem 1.2rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.3s;
+}
+
+.file-upload-label:hover {
+  background-color: #218838;
+}
+
+.file-upload-input {
+  display: none;
+}
+
+.file-upload-hint {
+  font-size: 0.8rem;
+  color: #6c757d;
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+}

@@ -577,33 +577,33 @@
 
 /* Colores específicos para cada clasificación */
 .clasificacion-a1 {
-  background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
-  color: #1a1a2e;
-  border: 1px solid #e6c200;
+  background: linear-gradient(135deg, #28A745 0%, #4ae36f 100%);
+  color: #ffffff;
+  border: 1px solid #28A745;
 }
 
 .clasificacion-a2 {
-  background: linear-gradient(135deg, #c0c0c0 0%, #e0e0e0 100%);
-  color: #1a1a2e;
-  border: 1px solid #a0a0a0;
+  background: linear-gradient(135deg, #8BC34A 0%, #aed581 100%);
+  color: #ffffff;
+  border: 1px solid #558B2F;
 }
 
 .clasificacion-b {
-  background: linear-gradient(135deg, #cd7f32 0%, #e8954a 100%);
+  background: linear-gradient(135deg, #FFC107 0%, #FFEB3B 100%);
   color: #ffffff;
-  border: 1px solid #b5651e;
+  border: 1px solid #E65100;
 }
 
 .clasificacion-c {
-  background: linear-gradient(135deg, #2e7d32 0%, #43a047 100%);
+  background: linear-gradient(135deg, #FF9800 0%, #ffb74d 100%);
   color: #ffffff;
-  border: 1px solid #1b5e20;
+  border: 1px solid #4e342e;
 }
 
 .clasificacion-default {
-  background: linear-gradient(135deg, #6c757d 0%, #8c959f 100%);
+  background: linear-gradient(135deg, #F44336 0%, #ff7961 100%);
   color: #ffffff;
-  border: 1px solid #5a6268;
+  border: 1px solid #b71c1c;
 }
 
 /* Para las cards simples - Versión mejorada */
@@ -653,27 +653,27 @@
 
 /* Colores para badges simples */
 .badge-simple.clasificacion-a1 {
-  background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
-  color: #1a1a2e;
+  background: linear-gradient(135deg, #28A745 0%, #4ae36f 100%);
+  color: #ffffff;
 }
 
 .badge-simple.clasificacion-a2 {
-  background: linear-gradient(135deg, #c0c0c0 0%, #e0e0e0 100%);
-  color: #1a1a2e;
+  background: linear-gradient(135deg, #8BC34A 0%, #aed581 100%);
+  color: #ffffff;
 }
 
 .badge-simple.clasificacion-b {
-  background: linear-gradient(135deg, #cd7f32 0%, #e8954a 100%);
+  background: linear-gradient(135deg, #FFC107 0%, #FFEB3B 100%);
   color: #ffffff;
 }
 
 .badge-simple.clasificacion-c {
-  background: linear-gradient(135deg, #2e7d32 0%, #43a047 100%);
+  background: linear-gradient(135deg, #FF9800 0%, #ffb74d 100%);
   color: #ffffff;
 }
 
 .badge-simple.clasificacion-default {
-  background: linear-gradient(135deg, #6c757d 0%, #8c959f 100%);
+  background: linear-gradient(135deg, #F44336 0%, #ff7961 100%);
   color: #ffffff;
 }
 
@@ -723,31 +723,31 @@
 
 /* Efecto hover para A1 */
 .clasificacion-container:has(.clasificacion-a1):hover {
-  background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
-  box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+  background: linear-gradient(135deg, #28A745 0%, #4ae36f 100%);
+  box-shadow: 0 5px 25px rgba(40, 167, 69, 0.6);
 }
 
 .clasificacion-container:has(.clasificacion-a1):hover .clasificacion-label {
-  color: #1a1a2e;
+  color: #ffffff;
   font-weight: bold;
 }
 
 /* Efecto hover para A2 */
 .clasificacion-container:has(.clasificacion-a2):hover {
-  background: linear-gradient(135deg, #c0c0c0 0%, #e0e0e0 100%);
-  box-shadow: 0 0 20px rgba(192, 192, 192, 0.5);
+  background: linear-gradient(135deg, #8BC34A 0%, #aed581 100%);
+  box-shadow: 0 10px 30px rgba(100, 150, 50, 0.4);
 }
 
 /* Efecto hover para B */
 .clasificacion-container:has(.clasificacion-b):hover {
-  background: linear-gradient(135deg, #cd7f32 0%, #e8954a 100%);
-  box-shadow: 0 0 20px rgba(205, 127, 50, 0.5);
+  background: linear-gradient(135deg, #FFC107 0%, #FFEB3B 100%);
+  box-shadow: 0 10px 25px rgba(255, 165, 0, 0.4);
 }
 
 /* Efecto hover para C */
 .clasificacion-container:has(.clasificacion-c):hover {
-  background: linear-gradient(135deg, #2e7d32 0%, #43a047 100%);
-  box-shadow: 0 0 20px rgba(46, 125, 50, 0.5);
+  background: linear-gradient(135deg, #F44336 0%, #ff7961 100%);
+  box-shadow: 0 0 20px rgba(150, 20, 0, 0.3);
 }
 
 .clasificacion-container:has(.clasificacion-a1):hover .clasificacion-label,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { actualizarProductosPorUrl } from '../services/api';
 import '../styles/ModificacionProductos.css';
 
@@ -10,6 +10,7 @@ const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigat
   const [urls, setUrls] = useState<string[]>(['']);
   const [loading, setLoading] = useState(false);
   const [resultados, setResultados] = useState<any>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const agregarUrl = () => {
     setUrls([...urls, '']);
@@ -24,6 +25,44 @@ const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigat
     const nuevasUrls = [...urls];
     nuevasUrls[index] = valor;
     setUrls(nuevasUrls);
+  };
+
+  // Función para leer el archivo .txt y extraer las URLs
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    
+    reader.onload = (e) => {
+      const content = e.target?.result as string;
+      // Dividir por líneas y filtrar líneas vacías
+      const lines = content.split(/\r?\n/).filter(line => line.trim() !== '');
+      
+      // Filtrar solo las líneas que parecen URLs (contienen http o https)
+      const urlsFromFile = lines.filter(line => 
+        line.trim().startsWith('http://') || line.trim().startsWith('https://')
+      );
+      
+      if (urlsFromFile.length === 0) {
+        alert('No se encontraron URLs válidas en el archivo');
+        return;
+      }
+      
+      // Reemplazar las URLs actuales con las del archivo
+      setUrls(urlsFromFile);
+      
+      // Limpiar el input file para poder cargar el mismo archivo nuevamente
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    };
+    
+    reader.onerror = () => {
+      alert('Error al leer el archivo');
+    };
+    
+    reader.readAsText(file, 'UTF-8');
   };
 
   const handleSubmit = async () => {
@@ -53,6 +92,23 @@ const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigat
         </button>
         <h1>Actualización de Productos desde GrupLAC</h1>
         
+        {/* Sección para subir archivo */}
+        <div className="file-upload-container">
+          <label className="file-upload-label">
+            📁 Cargar archivo .txt con URLs
+            <input
+              type="file"
+              ref={fileInputRef}
+              accept=".txt"
+              onChange={handleFileUpload}
+              className="file-upload-input"
+            />
+          </label>
+          <p className="file-upload-hint">
+            El archivo debe contener una URL por línea (formato: https://scienti.minciencias.gov.co/gruplac/...)
+          </p>
+        </div>
+
         <div className="urls-input-container">
           <label>URLs de GrupLAC:</label>
           {urls.map((url, index) => (
@@ -87,59 +143,57 @@ const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigat
         )}
         
         {resultados && resultados.data && (
-        <div className="resultados-container">
-          <h2>Resultados de la actualización</h2>
-          {resultados.data.map((res: any, idx: number) => (
-            <div key={idx} className="resultado-card">
-              <h3>{res.nombre_grupo || 'Grupo desconocido'}</h3>
-              
-              {res.error ? (
-                <div className="resultado-error">
-                  <p>❌ Error: {res.error}</p>
-                </div>
-              ) : (
-                <>
-                  {res.existia ? (
-                    <div className="resultado-existente">
-                      <p>✅ Grupo existente</p>
-                      {/* Verificar si total_nuevos existe y es mayor que 0 */}
-                      {res.total_nuevos && res.total_nuevos > 0 ? (
-                        <>
-                          <p>📊 Se agregaron {res.total_nuevos} nuevos productos</p>
-                          {/* Mostrar desglose */}
-                          {res.nuevos_productos && (
-                            <div className="detalle-productos">
-                              <p className="detalle-titulo">Desglose:</p>
-                              <ul>
-                                {res.nuevos_productos.articulos > 0 && <li>📄 Artículos: {res.nuevos_productos.articulos}</li>}
-                                {res.nuevos_productos.libros > 0 && <li>📚 Libros: {res.nuevos_productos.libros}</li>}
-                                {res.nuevos_productos.capitulos > 0 && <li>📖 Capítulos: {res.nuevos_productos.capitulos}</li>}
-                                {res.nuevos_productos.software > 0 && <li>💻 Software: {res.nuevos_productos.software}</li>}
-                                {res.nuevos_productos.prototipos > 0 && <li>🔧 Prototipos: {res.nuevos_productos.prototipos}</li>}
-                                {res.nuevos_productos.trabajos_dirigidos > 0 && <li>🎓 Trabajos dirigidos: {res.nuevos_productos.trabajos_dirigidos}</li>}
-                                {res.nuevos_productos.eventos_cientificos > 0 && <li>🎤 Eventos: {res.nuevos_productos.eventos_cientificos}</li>}
-                              </ul>
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <p>📌 El grupo ya estaba al día, no se agregaron nuevos productos</p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="resultado-nuevo">
-                      <p>🎉 Nuevo grupo creado exitosamente</p>
-                      {res.total_nuevos && res.total_nuevos > 0 && (
-                        <p>📊 Se agregaron {res.total_nuevos} productos iniciales</p>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+          <div className="resultados-container">
+            <h2>Resultados de la actualización</h2>
+            {resultados.data.map((res: any, idx: number) => (
+              <div key={idx} className="resultado-card">
+                <h3>{res.nombre_grupo || 'Grupo desconocido'}</h3>
+                
+                {res.error ? (
+                  <div className="resultado-error">
+                    <p>❌ Error: {res.error}</p>
+                  </div>
+                ) : (
+                  <>
+                    {res.existia ? (
+                      <div className="resultado-existente">
+                        <p>✅ Grupo existente</p>
+                        {res.total_nuevos && res.total_nuevos > 0 ? (
+                          <>
+                            <p>📊 Se agregaron {res.total_nuevos} nuevos productos</p>
+                            {res.nuevos_productos && (
+                              <div className="detalle-productos">
+                                <p className="detalle-titulo">Desglose:</p>
+                                <ul>
+                                  {res.nuevos_productos.articulos > 0 && <li>📄 Artículos: {res.nuevos_productos.articulos}</li>}
+                                  {res.nuevos_productos.libros > 0 && <li>📚 Libros: {res.nuevos_productos.libros}</li>}
+                                  {res.nuevos_productos.capitulos > 0 && <li>📖 Capítulos: {res.nuevos_productos.capitulos}</li>}
+                                  {res.nuevos_productos.software > 0 && <li>💻 Software: {res.nuevos_productos.software}</li>}
+                                  {res.nuevos_productos.prototipos > 0 && <li>🔧 Prototipos: {res.nuevos_productos.prototipos}</li>}
+                                  {res.nuevos_productos.trabajos_dirigidos > 0 && <li>🎓 Trabajos dirigidos: {res.nuevos_productos.trabajos_dirigidos}</li>}
+                                  {res.nuevos_productos.eventos_cientificos > 0 && <li>🎤 Eventos: {res.nuevos_productos.eventos_cientificos}</li>}
+                                </ul>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <p>📌 El grupo ya estaba al día, no se agregaron nuevos productos</p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="resultado-nuevo">
+                        <p>🎉 Nuevo grupo creado exitosamente</p>
+                        {res.total_nuevos && res.total_nuevos > 0 && (
+                          <p>📊 Se agregaron {res.total_nuevos} productos iniciales</p>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

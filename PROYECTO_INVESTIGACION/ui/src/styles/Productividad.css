@@ -778,7 +778,7 @@
 }
 
 .btn-exportar-excel {
-  padding: var(--spacing-sm) var(--spacing-lg);
+  padding: var(--spacing-xs) 10px;
   background-color: #28a745;
   color: white;
   border: none;
@@ -788,6 +788,7 @@
   font-size: 1rem;
   font-weight: 500;
   white-space: nowrap;
+  max-width: 225px;
 }
 
 .btn-exportar-excel:hover {
