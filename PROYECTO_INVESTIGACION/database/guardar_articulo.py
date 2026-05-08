@@ -51,6 +51,7 @@ class GuardarArticulo:
     def extraer_issn(self, texto):
         """Extrae el ISSN de un texto (formato XXXX-XXXX)"""
         texto = str(texto)
+        print(f"texto en extraer_issn: {texto}")
         # Patrón ISSN: 4 dígitos - 4 dígitos (puede tener o sin guión)
         match = re.search(r'\b(\d{4})-?(\d{3}[\dX])\b', texto, re.I)
         if match:
@@ -308,6 +309,7 @@ class GuardarArticulo:
         
         # 1. Intentar por ISSN
         issn = self.extraer_issn(texto_completo)
+        print(f"ISSN obtenido: {issn}")
         if issn:
             clasificacion = self.buscar_clasificacion_por_issn(issn, anio_publicacion)
             if clasificacion:
@@ -524,6 +526,10 @@ class GuardarArticulo:
             if not id_grupo:
                 return False
             
+            # Extraer ISSN del texto_completo
+            issn = self.extraer_issn(datos_articulo.get('texto_completo', ''))
+            print(f"ISSN extraído: {issn}")
+            
             # Limpiar los campos para guardar y comparar
             titulo_normalizado  = (self.limpiar_texto(datos_articulo.get('titulo', ''))).lower()[:300]
             autores_normalizado  = (self.limpiar_texto(datos_articulo.get('autores', ''))).lower()[:300]
@@ -560,15 +566,15 @@ class GuardarArticulo:
                 datos_articulo.get('nombre_revista', ''),
                 datos_articulo.get('texto_completo', ''),
                 anio,
-                tipo_revista  # Nuevo parámetro
+                tipo_revista 
             )
             
             # Insertar nuevo artículo
             query = """
                 INSERT INTO ARTICULOS 
                 (id_grupo, tipo_produccion, titulo, anio, doi, autores, 
-                nombre_revista, tipo_revista, clasificacion, verificacion, estado)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                nombre_revista, tipo_revista, clasificacion, verificacion, issn, estado)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             
             valores = (
@@ -582,6 +588,7 @@ class GuardarArticulo:
                 tipo_revista,  # 1 = Nacional, 2 = Internacional
                 clasificacion,  # A1, A2, B, C, RNNI o RINI
                 datos_articulo.get('verificacion', 0),
+                issn[:15] if issn else None,
                 1   # estado activo
             )
             

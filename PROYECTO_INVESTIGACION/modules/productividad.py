@@ -153,13 +153,11 @@ class Productividad:
             issn = filtros.get('issn')
             tipo_producto = filtros.get('tipo_producto')
 
-            # Si hay filtro ISSN y NO hay tipo_producto o tipo_producto es ARTICULOS
-            # entonces obtener el nombre de la revista asociada al ISSN
-            nombre_revista_issn = None
-            if issn and (not tipo_producto or tipo_producto == 'ARTICULOS'):
-                nombre_revista_issn, _ = self.obtener_revista_por_issn(issn)
-                if not nombre_revista_issn:
-                    print(f"Advertencia: No se encontró revista para el ISSN {issn}")
+            # Limpiar ISSN (eliminar guiones y espacios)
+            issn_limpio = None
+            if issn:
+                issn_limpio = issn.replace('-', '').replace(' ', '').strip().upper()
+                print(f"Buscando artículos con ISSN: {issn_limpio}")
             
             # Si hay filtro por proyecto, obtener los IDs de los grupos asociados a ese proyecto
             grupos_ids_por_proyecto = None
@@ -227,6 +225,10 @@ class Productividad:
                     query += f", t.{campo_autores} AS autores"
                 else:
                     query += ", '' AS autores"
+
+                # Agregar campo ISSN para la tabla ARTICULOS
+                if tabla['nombre_tabla'] == 'ARTICULOS':
+                    query += f", t.issn AS issn"
                 
                 query += f"""
                     FROM {tabla['nombre_tabla']} t
@@ -236,30 +238,32 @@ class Productividad:
                 
                 # Agregar WHERE según los filtros
                 where_conditions = []
+                params = []
                 
                 if nombre_grupo:
-                    where_conditions.append(f"g.nombre_grupo = '{nombre_grupo}'")
+                    where_conditions.append("g.nombre_grupo = %s")
+                    params.append(nombre_grupo)
                 elif nombre_proyecto and grupos_ids_por_proyecto:
                     # Usar los IDs de grupos asociados al proyecto (incluyendo adicionales)
                     placeholders = ','.join(['%s'] * len(grupos_ids_por_proyecto))
                     where_conditions.append(f"g.id_grupo IN ({placeholders})")
+                    params.extend(grupos_ids_por_proyecto)
                 
                 # Aplicar filtro de clasificación si existe y es la tabla de artículos
                 if clasificacion and tabla['nombre_tabla'] == 'ARTICULOS':
-                    where_conditions.append(f"t.clasificacion = '{clasificacion}'")
+                    where_conditions.append("t.clasificacion = %s")
+                    params.append(clasificacion)
                 
                  # Aplicar filtro de ISSN (nombre_revista) para la tabla ARTICULOS
-                if issn and nombre_revista_issn and tabla['nombre_tabla'] == 'ARTICULOS':
-                    where_conditions.append(f"t.nombre_revista = '{nombre_revista_issn}'")
+                if issn_limpio and tabla['nombre_tabla'] == 'ARTICULOS':
+                    where_conditions.append("t.issn = %s")
+                    params.append(issn_limpio)
 
                 if where_conditions:
                     query += " WHERE " + " AND ".join(where_conditions)
                 
-                # Ejecutar consulta con los parámetros adecuados
-                if nombre_proyecto and grupos_ids_por_proyecto and not nombre_grupo:
-                    self.cursor.execute(query, grupos_ids_por_proyecto)
-                else:
-                    self.cursor.execute(query)
+                print(f"Ejecutando consulta para {tabla['nombre_tabla']} con {len(params)} parámetros")
+                self.cursor.execute(query, params)
                 
                 registros = self.cursor.fetchall()
                 while self.cursor.nextset():
@@ -322,6 +326,10 @@ class Productividad:
                     # Agregar clasificación si existe
                     if tabla.get('campos_adicionales') and 'clasificacion' in reg:
                         registro['clasificacion'] = reg['clasificacion']
+
+                    # Agregar ISSN si existe
+                    if 'issn' in reg and reg['issn']:
+                        registro['issn'] = reg['issn']
                     
                     resultados.append(registro)
             
