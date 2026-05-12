@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Header from './components/Header';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
@@ -9,6 +9,8 @@ import CuadroMaestroFechas from './pages/CuadroMaestroFechas';
 import Clasificador from './pages/Clasificador';
 import Actualiza from './pages/Actualiza';
 import GruposInvestigacion from './pages/GruposInvestigacion';
+import ModificacionManual from './pages/ModificacionManual';
+import ModificacionProductos from './pages/ModificacionProductos';
 import './styles/variables.css';
 
 function App() {
@@ -28,14 +30,6 @@ function App() {
     // Actualizar años (permitir undefined explícitamente)
     setSelectedAnioInicio(anioInicio);
     setSelectedAnioFin(anioFin);
-  };
-
-  // Función específica para volver al proyecto (reinicia los filtros)
-  const volverAlProyecto = (idProyecto: number) => {
-    setCurrentPage('cuadro-maestro-proyecto');
-    setSelectedProyectoId(idProyecto);
-    setSelectedAnioInicio(undefined);
-    setSelectedAnioFin(undefined);
   };
 
   const renderPage = () => {
@@ -63,6 +57,10 @@ function App() {
         return <Actualiza onNavigate={handleNavigate} />;
       case 'grupos-investigacion':
         return <GruposInvestigacion onNavigate={handleNavigate} />;
+      case 'modificacion-manual':
+        return <ModificacionManual onNavigate={handleNavigate} />;
+      case 'modificacion-productos':
+        return <ModificacionProductos onNavigate={handleNavigate} />;
       default:
         return <Home onNavigate={handleNavigate} />;
     }

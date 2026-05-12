@@ -88,3 +88,37 @@
   background-color: var(--primary-color);
   color: var(--text-white);
 }
+
+/* Estilos para la imagen del proyecto */
+.project-card-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.project-icon-img {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.project-title {
+  flex: 1;
+  font-size: 1.1rem;
+  color: #ffffff;
+  margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .project-icon-img {
+    width: 45px;
+    height: 45px;
+  }
+  
+  .project-title {
+    font-size: 0.95rem;
+  }
+}

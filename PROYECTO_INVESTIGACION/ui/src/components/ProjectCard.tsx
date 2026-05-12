@@ -6,16 +6,35 @@ interface ProjectCardProps {
   nombre_proyecto: string;
   total_grupos: number;
   onClick: (id_proyecto: number) => void;
+  icono?: string;
 }
 
-const ProjectCard: React.FC<ProjectCardProps> = ({ id_proyecto, nombre_proyecto, total_grupos, onClick }) => {
+// Mapeo de nombres de proyectos a rutas de imágenes
+const getProjectIcon = (nombre_proyecto: string): string => {
+  const iconMap: { [key: string]: string } = {
+    'Ingeniería Catastral y Geodesia': '/Catastral.png',
+    'Ingeniería de Sistemas': '/Sistemas.png',
+    'Ingeniería Eléctrica': '/Electrica.png',
+    'Ingeniería Electrónica': '/Electronica.png',
+    'Ingeniería Industrial': '/Industrial.png'
+  };
+  
+  return iconMap[nombre_proyecto] || '/default-project.png';
+};
+
+const ProjectCard: React.FC<ProjectCardProps> = ({ id_proyecto, nombre_proyecto, total_grupos, onClick, icono }) => {
+  const iconPath = icono || getProjectIcon(nombre_proyecto);
   return (
     <div 
       className="project-card"
       onClick={() => onClick(id_proyecto)}
     >
       <div className="project-card-header">
-        <span className="project-icon">📚</span>
+        <img 
+          src={iconPath} 
+          alt={nombre_proyecto}
+          className="project-icon-img"
+        />
         <h3 className="project-title">{nombre_proyecto}</h3>
       </div>
       <div className="project-card-content">

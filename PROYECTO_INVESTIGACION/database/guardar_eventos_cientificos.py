@@ -50,8 +50,13 @@ class GuardarEvento:
     def obtener_id_grupo(self, nombre_grupo):
         """Obtiene el ID del grupo por su nombre"""
         try:
-            query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
-            self.cursor.execute(query, (nombre_grupo,))
+            # Calcular el 70% del nombre
+            longitud = len(nombre_grupo)
+            longitud_70 = int(longitud * 0.7)
+            nombre_parcial = nombre_grupo[:longitud_70]
+
+            query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%')"
+            self.cursor.execute(query, (nombre_parcial,))
             resultado = self.cursor.fetchone()
 
             # CONSUMIR RESULTADOS PENDIENTES
@@ -61,7 +66,7 @@ class GuardarEvento:
             if resultado:
                 return resultado['id_grupo']
             else:
-                print(f"  ⚠ No se encontró el grupo: {nombre_grupo}")
+                print(f"   No se encontro el grupo: {nombre_grupo}")
                 return None
         except Exception as e:
             print(f"  Error obteniendo ID del grupo: {e}")
@@ -192,7 +197,7 @@ class GuardarEvento:
         try:
             # Verificar que tenemos los datos mínimos
             if not datos_evento.get('titulo'):
-                print(f"    ⚠ Evento sin título, omitiendo")
+                print(f"     Evento sin titulo, omitiendo")
                 return False
             
             # Obtener ID del grupo
@@ -228,8 +233,8 @@ class GuardarEvento:
             
             
             if existente:
-                print(f"    ⏩ Evento ya existe (ID: {existente['id_evento']})")
-                return True
+                print(f"     Evento ya existe (ID: {existente['id_evento']})")
+                return False
             
             # Insertar nuevo evento
             query = """
@@ -264,18 +269,18 @@ class GuardarEvento:
             while self.cursor.nextset():
                 pass
             
-            print(f"    ✅ Evento guardado: {datos_evento.get('tipo', '')} - {datos_evento.get('titulo', '')[:50]}...")
+            print(f"     Evento guardado: {datos_evento.get('tipo', '')} - {datos_evento.get('titulo', '')[:50]}...")
             return True
             
         except Exception as e:
-            print(f"    ❌ Error al guardar evento: {e}")
+            print(f"     Error al guardar evento: {e}")
             self.connection.rollback()
             return False
     
     def procesar_excel(self, ruta_archivo, url_index):
         """Procesa un archivo Excel y extrae los eventos científicos"""
         try:
-            print(f"\n📄 Procesando eventos científicos de: {os.path.basename(ruta_archivo)}")
+            print(f"\n[PROCESANDO] Eventos cientificos de: {os.path.basename(ruta_archivo)}")
             
             # Verificar que el archivo existe
             if not os.path.exists(ruta_archivo):
@@ -303,7 +308,7 @@ class GuardarEvento:
                     break
             
             if not hoja_eventos:
-                print("  No se encontró hoja de eventos científicos")
+                print("  No se encontro hoja de eventos científicos")
                 return
             
             print(f"  Hoja encontrada: '{hoja_eventos}'")
@@ -320,9 +325,9 @@ class GuardarEvento:
     def procesar_eventos(self, df, nombre_grupo):
         """Procesa la hoja de eventos científicos"""
         try:
-            print(f"    Procesando eventos científicos...")
+            print(f"    Procesando eventos cientificos...")
             i = 0
-            total_eventos = 0
+            total_nuevos = 0
             
             while i < len(df):
                 try:
@@ -447,7 +452,7 @@ class GuardarEvento:
                         }
                         
                         if self.guardar(evento, nombre_grupo):
-                            total_eventos += 1
+                            total_nuevos += 1
 
                         # Limpiar cualquier resultado pendiente después de guardar
                         while self.cursor.nextset():
@@ -459,15 +464,73 @@ class GuardarEvento:
                         i += 1
                         
                 except Exception as e:
-                    print(f"    Error procesando evento en índice {i}: {e}")
+                    print(f"    Error procesando evento en indice {i}")
                     i += 1
                     continue
             
-            print(f"    Total eventos guardados: {total_eventos}")
-            
+            print(f"    Total eventos guardados: {total_nuevos}")
+            return total_nuevos
+        
         except Exception as e:
-            print(f"Error procesando eventos científicos: {e}")
+            print(f"Error procesando eventos cientificos: {e}")
 
+    def procesar_con_estadisticas(self, ruta_archivo, url_index):
+        """Procesa y retorna cuántos eventos NUEVOS se agregaron"""
+        total_nuevos = 0
+        
+        try:
+            if not self.conectar_bd():
+                print("  Error: No se pudo conectar a la base de datos")
+                return 0
+            
+            print(f"\n[PROCESANDO] Eventos cientificos de: {os.path.basename(ruta_archivo)}")
+            
+            # Verificar que el archivo existe
+            if not os.path.exists(ruta_archivo):
+                print(f"  ERROR: El archivo no existe: {ruta_archivo}")
+                return 0
+            
+            # Extraer nombre del grupo del nombre del archivo
+            nombre_archivo = os.path.basename(ruta_archivo)
+            try:
+                nombre_grupo = nombre_archivo.split('. ', 1)[1].replace('.xlsx', '')
+            except:
+                nombre_grupo = nombre_archivo.replace('.xlsx', '')
+            
+            print(f"  Grupo: {nombre_grupo}")
+            
+            # Cargar el libro de Excel
+            excel_data = pd.ExcelFile(ruta_archivo)
+            
+            # Buscar hoja de eventos científicos
+            hoja_eventos = None
+            for hoja in excel_data.sheet_names:
+                hoja_normalizada = self.normalizar_texto(hoja)
+                if 'eventos' in hoja_normalizada and 'cientificos' in hoja_normalizada:
+                    hoja_eventos = hoja
+                    break
+            
+            if not hoja_eventos:
+                print("  No se encontro hoja de eventos científicos")
+                return 0
+            
+            print(f"  Hoja encontrada: '{hoja_eventos}'")
+            
+            # Procesar la hoja
+            df = pd.read_excel(ruta_archivo, sheet_name=hoja_eventos, header=None)
+            total_nuevos = self.procesar_eventos(df, nombre_grupo)
+            
+            while self.cursor and self.cursor.nextset():
+                pass
+                
+        except Exception as e:
+            print(f"Error procesando archivo Excel: {e}")
+            import traceback
+            traceback.print_exc()
+        finally:
+            self.cerrar_conexion()
+        
+        return total_nuevos
 
 # Función principal para ser llamada desde mainBD.py
 def procesar(ruta_archivo_excel, url_index):
@@ -486,3 +549,9 @@ def procesar(ruta_archivo_excel, url_index):
         print(f"  Error en guardar_evento: {e}")
     finally:
         guardar.cerrar_conexion()
+
+def procesar_con_estadisticas(ruta_archivo_excel, url_index):
+    """Procesa y retorna cuántos eventos NUEVOS se agregaron"""
+    guardar = GuardarEvento()
+    total_nuevos = guardar.procesar_con_estadisticas(ruta_archivo_excel, url_index)
+    return total_nuevos

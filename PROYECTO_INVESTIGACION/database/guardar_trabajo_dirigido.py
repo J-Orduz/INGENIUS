@@ -51,15 +51,20 @@ class GuardarTrabajoDirigido:
     def obtener_id_grupo(self, nombre_grupo):
         """Obtiene el ID del grupo por su nombre"""
         try:
-            query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
-            self.cursor.execute(query, (nombre_grupo,))
+            # Calcular el 70% del nombre
+            longitud = len(nombre_grupo)
+            longitud_70 = int(longitud * 0.7)
+            nombre_parcial = nombre_grupo[:longitud_70]
+
+            query = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%')"
+            self.cursor.execute(query, (nombre_parcial,))
             resultado = self.cursor.fetchone()
             while self.cursor.nextset():
                 pass
             if resultado:
                 return resultado['id_grupo']
             else:
-                print(f"  ⚠ No se encontró el grupo: {nombre_grupo}")
+                print(f"  No se encontro el grupo: {nombre_grupo}")
                 return None
         except Exception as e:
             print(f"  Error obteniendo ID del grupo: {e}")
@@ -107,7 +112,7 @@ class GuardarTrabajoDirigido:
                 fin_formateado = inicio_formateado
             else:
                 # Si solo tiene mes o formato incompleto, usar la fecha de inicio
-                print(f"        ⚠ Fecha fin incompleta: '{fecha_fin_limpia}', usando fecha inicio")
+                print(f"        Fecha fin incompleta: '{fecha_fin_limpia}', usando fecha inicio")
                 fin_formateado = inicio_formateado
         # Si no hay fecha_fin o está vacía, usar fecha_inicio
         if not fecha_fin or fecha_fin.strip() == '':
@@ -169,7 +174,7 @@ class GuardarTrabajoDirigido:
         try:
             # Verificar que tenemos los datos mínimos
             if not datos_trabajo.get('titulo'):
-                print(f"    ⚠ Trabajo sin título, omitiendo")
+                print(f"     Trabajo sin titulo, omitiendo")
                 return False
             
             # Obtener ID del grupo
@@ -198,8 +203,8 @@ class GuardarTrabajoDirigido:
                 pass
             
             if existente:
-                print(f"    ⏩ Trabajo ya existe (ID: {existente['id_trabajo']})")
-                return True
+                print(f"     Trabajo ya existe (ID: {existente['id_trabajo']})")
+                return False
             
             # Insertar nuevo trabajo
             query = """
@@ -227,19 +232,19 @@ class GuardarTrabajoDirigido:
             while self.cursor.nextset():
                 pass
             
-            verificacion_str = "✓ Verificado" if datos_trabajo.get('verificacion', 0) else ""
-            print(f"    ✅ Trabajo guardado: {datos_trabajo.get('titulo', '')[:50]}... {verificacion_str}")
+            verificacion_str = "Verificado" if datos_trabajo.get('verificacion', 0) else ""
+            print(f"     Trabajo guardado: {datos_trabajo.get('titulo', '')[:50]}... {verificacion_str}")
             return True
             
         except Exception as e:
-            print(f"    ❌ Error al guardar trabajo: {e}")
+            print(f"     Error al guardar trabajo: {e}")
             self.connection.rollback()
             return False
     
     def procesar_excel(self, ruta_archivo, url_index):
         """Procesa un archivo Excel y extrae los trabajos dirigidos"""
         try:
-            print(f"\n📄 Procesando trabajos dirigidos de: {os.path.basename(ruta_archivo)}")
+            print(f"\n[PROCESANDO] Trabajos dirigidos de: {os.path.basename(ruta_archivo)}")
             
             # Verificar que el archivo existe
             if not os.path.exists(ruta_archivo):
@@ -267,7 +272,7 @@ class GuardarTrabajoDirigido:
                     break
             
             if not hoja_trabajos:
-                print("  No se encontró hoja de trabajos dirigidos")
+                print("  No se encontro hoja de trabajos dirigidos")
                 return
             
             print(f"  Hoja encontrada: '{hoja_trabajos}'")
@@ -286,7 +291,7 @@ class GuardarTrabajoDirigido:
         try:
             print(f"    Procesando trabajos dirigidos...")
             i = 0
-            total_trabajos = 0
+            total_nuevos = 0
             chulo_pendiente = False  # Variable para recordar si hay un CHULO pendiente para el próximo trabajo
             
             while i < len(df):
@@ -303,14 +308,14 @@ class GuardarTrabajoDirigido:
                     
                     # Detectar si hay CHULO (puede estar antes del trabajo)
                     if 'CHULO' in texto:
-                        print(f"      CHULO detectado en fila {i} - será asociado al próximo trabajo")
+                        print(f"      CHULO detectado en fila {i} - sera asociado al proximo trabajo")
                         chulo_pendiente = True
                         i += 1
                         continue
                     
                     # Buscar el patrón de trabajo (empieza con número)
                     if texto and len(texto) > 0 and texto[0].isdigit():
-                        print(f"      Procesando trabajo en fila {i}: '{texto[:80]}'")
+                        print(f"      Procesando trabajo en fila {i}")
                         
                         # Formato de trabajo según el Excel:
                         # Fila i: [número].- Tipo : Título
@@ -375,7 +380,7 @@ class GuardarTrabajoDirigido:
                             }
                             
                             if self.guardar(trabajo, nombre_grupo):
-                                total_trabajos += 1
+                                total_nuevos += 1
                             
                             # Avanzar 9 filas
                             i += 9
@@ -386,14 +391,73 @@ class GuardarTrabajoDirigido:
                         i += 1
                         
                 except Exception as e:
-                    print(f"    Error procesando trabajo en índice {i}: {e}")
+                    print(f"    Error procesando trabajo en indice {i}")
                     i += 1
                     continue
             
-            print(f"    Total trabajos dirigidos guardados: {total_trabajos}")
+            print(f"    Total trabajos dirigidos guardados: {total_nuevos}")
+            return total_nuevos
             
         except Exception as e:
             print(f"Error procesando trabajos dirigidos: {e}")
+    
+    def procesar_con_estadisticas(self, ruta_archivo, url_index):
+        """Procesa y retorna cuántos trabajos dirigidos NUEVOS se agregaron"""
+        total_nuevos = 0
+        
+        try:
+            if not self.conectar_bd():
+                print("  Error: No se pudo conectar a la base de datos")
+                return 0
+            
+            print(f"\n[PROCESANDO] Trabajos dirigidos de: {os.path.basename(ruta_archivo)}")
+            
+            # Verificar que el archivo existe
+            if not os.path.exists(ruta_archivo):
+                print(f"  ERROR: El archivo no existe: {ruta_archivo}")
+                return 0
+            
+            # Extraer nombre del grupo del nombre del archivo
+            nombre_archivo = os.path.basename(ruta_archivo)
+            try:
+                nombre_grupo = nombre_archivo.split('. ', 1)[1].replace('.xlsx', '')
+            except:
+                nombre_grupo = nombre_archivo.replace('.xlsx', '')
+            
+            print(f"  Grupo: {nombre_grupo}")
+            
+            # Cargar el libro de Excel
+            excel_data = pd.ExcelFile(ruta_archivo)
+            
+            # Buscar hoja de trabajos dirigidos
+            hoja_trabajos = None
+            for hoja in excel_data.sheet_names:
+                hoja_normalizada = self.normalizar_texto(hoja)
+                if 'trabajos dirigidos' in hoja_normalizada or 'trabajos dirigidos/turorias' in hoja_normalizada:
+                    hoja_trabajos = hoja
+                    break
+            
+            if not hoja_trabajos:
+                print("  No se encontro hoja de trabajos dirigidos")
+                return 0
+            
+            print(f"  Hoja encontrada: '{hoja_trabajos}'")
+            
+            # Procesar la hoja
+            df = pd.read_excel(ruta_archivo, sheet_name=hoja_trabajos, header=None)
+            total_nuevos = self.procesar_trabajos(df, nombre_grupo)
+            
+            while self.cursor and self.cursor.nextset():
+                pass
+                
+        except Exception as e:
+            print(f"Error procesando archivo Excel: {e}")
+            import traceback
+            traceback.print_exc()
+        finally:
+            self.cerrar_conexion()
+        
+        return total_nuevos
 
 
 # Función principal para ser llamada desde mainBD.py
@@ -412,3 +476,9 @@ def procesar(ruta_archivo_excel, url_index):
         print(f"  Error en guardar_trabajo_dirigido: {e}")
     finally:
         guardar.cerrar_conexion()
+
+def procesar_con_estadisticas(ruta_archivo_excel, url_index):
+    """Procesa y retorna cuántos trabajos dirigidos NUEVOS se agregaron"""
+    guardar = GuardarTrabajoDirigido()
+    total_nuevos = guardar.procesar_con_estadisticas(ruta_archivo_excel, url_index)
+    return total_nuevos

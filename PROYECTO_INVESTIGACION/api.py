@@ -1,5 +1,4 @@
-# api.py
-from fastapi import FastAPI, Body, Query, HTTPException
+from fastapi import FastAPI, Body, Query, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional, List, Dict, Any
 import pandas as pd
@@ -40,6 +39,8 @@ async def root():
         "version": "1.0.0",
         "endpoints_disponibles": {
             "productividad": "/api/productividad/consultar",
+            "grafico_pastel_productividad": "/api/productividad/grafico-pastel (POST)",
+            "grafico_barras_productividad": "/api/productividad/grafico-barras (POST)",
             "cuadro_maestro": "/api/cuadro-maestro",
             "cuadro_maestro_grupo": "/api/cuadro-maestro/grupo/{id_grupo}",
             "cuadro_maestro_proyecto": "/api/cuadro-maestro/proyecto",
@@ -48,7 +49,8 @@ async def root():
             "exportar_cuadro_maestro_proyecto": "/api/cuadro-maestro/proyecto/exportar",
             "clasificador_issn": "/api/clasificador-issn/{issn}",
             "grupos": "/api/grupos",
-            "proyectos": "/api/proyectos"
+            "proyectos": "/api/proyectos",
+            "actualizar_grupo": "/api/grupos/{id_grupo} (PATCH)"
         }
     }
 
@@ -557,6 +559,87 @@ async def exportar_productividad_excel(
             detail=f"Error al exportar: {str(e)}"
         )
 
+# api.py - Reemplazar los endpoints anteriores con estos
+
+@app.post("/api/productividad/grafico-pastel")
+async def obtener_grafico_pastel_por_tipo(
+    anio_inicio: Optional[int] = Body(None, description="Año de inicio del rango"),
+    anio_fin: Optional[int] = Body(None, description="Año de fin del rango")
+):
+    """
+    Obtiene los datos para el gráfico de pastel: total de productos por tipo de producto
+    
+    Retorna:
+    - tipos_producto: lista con tipo, total, color e icono
+    - total_general: suma total de productos
+    """
+    try:
+        from modules import productividad as prod_mod
+        
+        datos = prod_mod.obtener_datos_grafico_pastel_por_tipo_producto(anio_inicio, anio_fin)
+        
+        if not datos:
+            return {
+                "status": "success",
+                "data": {
+                    "tipos_producto": [],
+                    "total_general": 0
+                },
+                "message": "No se encontraron datos"
+            }
+        
+        return {
+            "status": "success",
+            "data": datos
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener datos del gráfico de pastel: {str(e)}"
+        )
+
+
+@app.post("/api/productividad/grafico-barras")
+async def obtener_grafico_barras_por_proyectos(
+    anio_inicio: Optional[int] = Body(None, description="Año de inicio del rango"),
+    anio_fin: Optional[int] = Body(None, description="Año de fin del rango")
+):
+    """
+    Obtiene los datos para el gráfico de barras agrupado:
+    por cada proyecto curricular, muestra barras para cada tipo de producto
+    
+    Retorna:
+    - proyectos: lista de nombres de proyectos
+    - tipos_producto: lista de tipos de producto
+    - datos: array con los valores por proyecto y tipo
+    """
+    try:
+        from modules import productividad as prod_mod
+        
+        datos = prod_mod.obtener_datos_grafico_barras_por_proyectos_y_tipo(anio_inicio, anio_fin)
+        
+        if not datos:
+            return {
+                "status": "success",
+                "data": {
+                    "proyectos": [],
+                    "tipos_producto": [],
+                    "datos": []
+                },
+                "message": "No se encontraron datos"
+            }
+        
+        return {
+            "status": "success",
+            "data": datos
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener datos del gráfico de barras: {str(e)}"
+        )
 
 # ==================== ENDPOINTS DE DATOS AUXILIARES ====================
 
@@ -730,11 +813,14 @@ async def obtener_grupos_por_proyecto(
     id_proyecto: int = Body(..., embed=True, description="ID del proyecto curricular")
 ):
     """
-    Obtiene todos los grupos que pertenecen a un proyecto curricular específico
+    Obtiene todos los grupos que pertenecen a un proyecto curricular específico,
+    incluyendo:
+    - Los que tienen este proyecto como principal (id_proyecto)
+    - Los que tienen este proyecto como adicional (PROYECTOS_GRUPO)
     """
     try:
         from modules import grupos as grupos_mod
-        datos = grupos_mod.obtener_grupos_por_proyecto(id_proyecto)
+        datos = grupos_mod.obtener_grupos_por_proyecto_completo(id_proyecto)
         
         if not datos:
             return {
@@ -893,23 +979,180 @@ async def exportar_cuadro_maestro_proyecto_con_fechas_excel(
             detail=f"Error al exportar: {str(e)}"
         )
 
+# ==================== ENDPOINTS PARA ACTUALIZACIÓN DE GRUPOS ====================
+
+@app.patch("/api/grupos/{id_grupo}")
+async def actualizar_grupo_parcial(
+    id_grupo: int,
+    id_proyecto: Optional[int] = Body(None, description="ID del proyecto curricular"),
+    cod_minciencias: Optional[str] = Body(None, description="Código MinCiencias del grupo"),
+    nombre_grupo: Optional[str] = Body(None, description="Nombre del grupo de investigación"),
+    sigla: Optional[str] = Body(None, description="Sigla del grupo"),
+    director: Optional[str] = Body(None, description="Director del grupo"),
+    clasificacion: Optional[str] = Body(None, description="Clasificación en MinCiencias (A1, A2, B, C)"),
+    lineas_investigacion: Optional[str] = Body(None, description="Líneas de investigación"),
+    num_proyectos_recursos_especie: Optional[int] = Body(None, description="Número de proyectos con recursos en especie"),
+    correo: Optional[str] = Body(None, description="Correo electrónico del grupo"),
+    areas_conocimiento: Optional[str] = Body(None, description="Áreas de conocimiento"),
+    link_gruplac: Optional[str] = Body(None, description="Enlace al GrupLAC"),
+    link_pagina_web: Optional[str] = Body(None, description="Enlace a la página web del grupo"),
+    proyectos_adicionales: Optional[List[int]] = Body(None, description="Lista de IDs de proyectos curriculares adicionales")
+):
+    """
+    Actualiza parcialmente los datos de un grupo de investigación (PATCH)
+    
+    Solo se actualizan los campos que se proporcionan en la solicitud.
+    
+    - **id_grupo**: ID del grupo a actualizar (en la URL)
+    - **id_proyecto**: ID del proyecto curricular
+    - **cod_minciencias**: Código MinCiencias del grupo
+    - **nombre_grupo**: Nombre del grupo de investigación
+    - **sigla**: Sigla del grupo
+    - **director**: Director del grupo
+    - **clasificacion**: Clasificación en MinCiencias (A1, A2, B, C)
+    - **lineas_investigacion**: Líneas de investigación
+    - **num_proyectos_recursos_especie**: Número de proyectos con recursos en especie
+    - **correo**: Correo electrónico del grupo
+    - **areas_conocimiento**: Áreas de conocimiento
+    - **link_gruplac**: Enlace al GrupLAC
+    - **link_pagina_web**: Enlace a la página web del grupo
+    - **proyectos_adicionales**: Lista de IDs de proyectos curriculares adicionales
+    """
+    try:
+        from modules import grupos as update_mod
+        
+        # Construir diccionario con solo los campos que no son None
+        datos_actualizar = {}
+        
+        if id_proyecto is not None:
+            datos_actualizar['id_proyecto'] = id_proyecto
+        if cod_minciencias is not None:
+            datos_actualizar['cod_minciencias'] = cod_minciencias
+        if nombre_grupo is not None:
+            datos_actualizar['nombre_grupo'] = nombre_grupo
+        if sigla is not None:
+            datos_actualizar['sigla'] = sigla
+        if director is not None:
+            datos_actualizar['director'] = director
+        if clasificacion is not None:
+            datos_actualizar['clasificacion'] = clasificacion
+        if lineas_investigacion is not None:
+            datos_actualizar['lineas_investigacion'] = lineas_investigacion
+        if num_proyectos_recursos_especie is not None:
+            datos_actualizar['num_proyectos_recursos_especie'] = num_proyectos_recursos_especie
+        if correo is not None:
+            datos_actualizar['correo'] = correo
+        if areas_conocimiento is not None:
+            datos_actualizar['areas_conocimiento'] = areas_conocimiento
+        if link_gruplac is not None:
+            datos_actualizar['link_gruplac'] = link_gruplac
+        if link_pagina_web is not None:
+            datos_actualizar['link_pagina_web'] = link_pagina_web
+        if proyectos_adicionales is not None:
+            datos_actualizar['proyectos_adicionales'] = proyectos_adicionales
+        
+        resultado = update_mod.actualizar_grupo(id_grupo, datos_actualizar)
+        
+        if not resultado['success']:
+            raise HTTPException(
+                status_code=400,
+                detail=resultado.get('error', 'Error al actualizar el grupo')
+            )
+        
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "campos_actualizados": resultado['campos_actualizados'],
+            "data": resultado['data']
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al actualizar el grupo: {str(e)}"
+        )
+
+@app.delete("/api/grupos/{id_grupo}")
+async def eliminar_grupo(id_grupo: int):
+    """
+    Elimina un grupo de investigación y todos sus productos asociados
+    
+    - **id_grupo**: ID del grupo a eliminar (en la URL)
+    """
+    try:
+        from modules import grupos as grupos_mod
+        resultado = grupos_mod.eliminar_grupo(id_grupo)
+        
+        if not resultado['success']:
+            raise HTTPException(
+                status_code=400,
+                detail=resultado.get('error', 'Error al eliminar el grupo')
+            )
+        
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "id_grupo": resultado['id_grupo'],
+            "nombre_grupo": resultado['nombre_grupo']
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al eliminar el grupo: {str(e)}"
+        )
+
+@app.post("/api/productividad/actualizar-productos")
+async def actualizar_productos_desde_urls(
+    request: Request
+):
+    """
+    Actualiza los productos desde URLs de GrupLAC
+    """
+    try:
+        body = await request.json()
+        urls = body.get('urls', [])
+        
+        if not urls:
+            raise HTTPException(status_code=400, detail="Se requiere al menos una URL")
+        
+        from modules.extractor import actualizar_productos as extractor_actualizar
+        
+        resultados = await extractor_actualizar(urls)
+        
+        return {
+            "status": "success",
+            "data": resultados,
+            "total_procesados": len(resultados)
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al actualizar productos: {str(e)}"
+        )
+
 # ==================== EJECUCIÓN DE LA API ====================
 
 if __name__ == "__main__":
     import uvicorn
     
     print("=" * 60)
-    print("🚀 Iniciando API del Proyecto de Investigación")
+    print("Iniciando API del Proyecto de Investigación")
     print("=" * 60)
-    print(f"📚 Documentación Swagger UI: http://localhost:8000/docs")
-    print(f"📖 Documentación ReDoc: http://localhost:8000/redoc")
-    print(f"🏥 Health check: http://localhost:8000/health")
+    print(f"Documentación Swagger UI: http://localhost:8000/docs")
+    print(f"Documentación ReDoc: http://localhost:8000/redoc")
+    print(f"Health check: http://localhost:8000/health")
     print("=" * 60)
     print("\nPresiona Ctrl+C para detener el servidor\n")
     
     uvicorn.run(
         app,
-        host="0.0.0.0",  # Escucha en todas las interfaces de red
+        host="127.0.0.1",
         port=8000,
         # reload=True  # Modo desarrollo: recarga automática al detectar cambios
     )

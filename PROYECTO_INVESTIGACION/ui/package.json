@@ -11,11 +11,49 @@
     "electron:dev": "cross-env NODE_ENV=development electron .",
     "electron:build": "cross-env NODE_ENV=production electron .",
     "electron:dev:with-vite": "concurrently \"npm run dev\" \"npm run electron:dev\"",
-    "electron:start": "node start-electron.js"
+    "electron:start": "node start-electron.js",
+    "dist": "npm run build && electron-builder"
+  },
+  "build": {
+    "appId": "com.unidadinvestigacion.app",
+    "productName": "Ingenius",
+    "icon": "electron/build/iconoAPP.ico",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*.js",
+      "electron/**/*.cjs",
+      "electron/**/*.html"
+    ],
+    "extraResources": [
+      {
+        "from": "electron/backend/",
+        "to": "backend/",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "src/assets/iconoAPP.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   },
   "dependencies": {
     "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "react-dom": "^19.2.4",
+    "recharts": "^3.8.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
@@ -25,6 +63,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "cross-env": "^10.1.0",
     "electron": "^41.2.0",
+    "electron-builder": "^26.8.1",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",

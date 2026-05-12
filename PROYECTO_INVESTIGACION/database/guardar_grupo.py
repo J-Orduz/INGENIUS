@@ -60,22 +60,60 @@ class GuardarGrupo:
                 print("  Error: No se puede guardar grupo sin nombre")
                 return None
             
-            # Verificar si el grupo ya existe (para no duplicar)
-            query_check = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s"
-            self.cursor.execute(query_check, (datos_grupo['nombre_grupo'],))
+            nombre_completo = datos_grupo['nombre_grupo']
+            # 1. PRIMERO: Buscar coincidencia exacta
+            query_check_exact = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo = %s LIMIT 1"
+            self.cursor.execute(query_check_exact, (nombre_completo,))
             existente = self.cursor.fetchone()
-
-            # CONSUMIR RESULTADOS PENDIENTES
+            
+            # Consumir resultados pendientes
             while self.cursor.nextset():
                 pass
 
-            # IMPORTANTE: Consumir cualquier resultado pendiente
-            while self.cursor.nextset():
-                pass
+            # 2. Si no hay coincidencia exacta, buscar por 80% (para grupos que tienen siglas al final)
+            if not existente:
+                longitud = len(nombre_completo)
+                longitud_90 = int(longitud * 0.9)
+                nombre_parcial = nombre_completo[:longitud_90]
+                
+                query_check_partial = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%') LIMIT 1"
+                self.cursor.execute(query_check_partial, (nombre_parcial,))
+                existente = self.cursor.fetchone()
+                
+                while self.cursor.nextset():
+                    pass
+
+                if not existente:
+                    longitud = len(nombre_completo)
+                    longitud_80 = int(longitud * 0.8)
+                    nombre_parcial = nombre_completo[:longitud_80]
+                    
+                    query_check_partial = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%') LIMIT 1"
+                    self.cursor.execute(query_check_partial, (nombre_parcial,))
+                    existente = self.cursor.fetchone()
+                    
+                    while self.cursor.nextset():
+                        pass
+
+                    if not existente:
+                        longitud = len(nombre_completo)
+                        longitud_70 = int(longitud * 0.7)
+                        nombre_parcial = nombre_completo[:longitud_70]
+                        
+                        query_check_partial = "SELECT id_grupo FROM GRUPOINVESTIGACION WHERE nombre_grupo LIKE CONCAT(%s, '%') LIMIT 1"
+                        self.cursor.execute(query_check_partial, (nombre_parcial,))
+                        existente = self.cursor.fetchone()
+                        
+                        while self.cursor.nextset():
+                            pass
+
+            # Nuevos campos para múltiples proyectos
+            proyectos_adicionales = info_adicional.get('proyectos_adicionales', [])
+            varios_proyectos = len(proyectos_adicionales) > 0
             
             if existente:
                 # Actualizar el grupo existente con los nuevos campos
-                print(f"  El grupo '{datos_grupo['nombre_grupo']}' ya existe. Actualizando información...")
+                print(f"  El grupo '{datos_grupo['nombre_grupo']}' ya existe. Actualizando informacion...")
                 query_update = """
                     UPDATE GRUPOINVESTIGACION 
                     SET correo = %s,
@@ -84,7 +122,8 @@ class GuardarGrupo:
                         link_pagina_web = %s,
                         director = %s,
                         clasificacion = %s,
-                        lineas_investigacion = %s
+                        lineas_investigacion = %s,
+                        varios_proyectos_curriculares = %s
                     WHERE id_grupo = %s
                 """
                 valores_update = (
@@ -94,11 +133,25 @@ class GuardarGrupo:
                     info_adicional.get('link_pagina_web', '')[:200],
                     self.limpiar_texto(datos_grupo.get('director', 'SIN DIRECTOR')),
                     self.limpiar_texto(datos_grupo.get('clasificacion', 'No reconocido')),
-                    self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS'))[:400],
+                    self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS'))[:1000],
+                    varios_proyectos,
                     existente['id_grupo']
                 )
                 self.cursor.execute(query_update, valores_update)
                 self.connection.commit()
+
+                # Actualizar proyectos adicionales en PROYECTOS_GRUPO
+                if varios_proyectos:
+                    # Eliminar relaciones existentes
+                    self.cursor.execute("DELETE FROM PROYECTOS_GRUPO WHERE id_grupo = %s", (existente['id_grupo'],))
+                    self.connection.commit()
+                    
+                    # Insertar nuevas relaciones
+                    for id_proyecto in proyectos_adicionales:
+                        self.cursor.execute("INSERT INTO PROYECTOS_GRUPO (id_proyecto, id_grupo) VALUES (%s, %s)", 
+                                        (id_proyecto, existente['id_grupo']))
+                    self.connection.commit()
+
                 self.id_grupo_actual = existente['id_grupo']
                 print(f"  Grupo actualizado correctamente con ID: {self.id_grupo_actual}")
                 return self.id_grupo_actual
@@ -107,9 +160,10 @@ class GuardarGrupo:
             query = """
                 INSERT INTO GRUPOINVESTIGACION 
                 (id_proyecto, cod_minciencias, nombre_grupo, sigla, director, 
-                 clasificacion, lineas_investigacion, num_proyectos_recursos_internos, 
-                 correo, areas_conocimiento, link_gruplac, link_pagina_web, estado)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 clasificacion, lineas_investigacion, num_proyectos_recursos_especie, 
+                 correo, areas_conocimiento, link_gruplac, link_pagina_web, estado,
+                 varios_proyectos_curriculares)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             
             # Valores por defecto para campos obligatorios pero no disponibles
@@ -120,18 +174,26 @@ class GuardarGrupo:
                 self.limpiar_texto(datos_grupo.get('sigla', datos_grupo.get('nombre_grupo', '')[:20])),
                 self.limpiar_texto(datos_grupo.get('director', 'SIN DIRECTOR')),
                 self.limpiar_texto(datos_grupo.get('clasificacion', 'No reconocido')),
-                self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS'))[:400],
-                0,  # num_proyectos_recursos_internos por defecto
+                self.limpiar_texto(datos_grupo.get('lineas_investigacion', 'SIN LINEAS'))[:1000],
+                0,  # num_proyectos_recursos_especie por defecto
                 info_adicional.get('correo', '')[:100],
                 info_adicional.get('areas_conocimiento', '')[:400],
                 info_adicional.get('link_gruplac', '')[:200],
                 info_adicional.get('link_pagina_web', '')[:200],
-                1   # estado activo
+                1,   # estado activo
+                varios_proyectos
             )
-            
+
             self.cursor.execute(query, valores)
             self.connection.commit()
             self.id_grupo_actual = self.cursor.lastrowid
+
+            # Insertar proyectos adicionales
+            if varios_proyectos:
+                for id_proyecto in proyectos_adicionales:
+                    self.cursor.execute("INSERT INTO PROYECTOS_GRUPO (id_proyecto, id_grupo) VALUES (%s, %s)", 
+                                    (id_proyecto, self.id_grupo_actual))
+                self.connection.commit()
 
             # Consumir cualquier resultado pendiente después del INSERT
             while self.cursor.nextset():
@@ -140,9 +202,9 @@ class GuardarGrupo:
             print(f"  Grupo guardado correctamente con ID: {self.id_grupo_actual}")
             print(f"    - Nombre: {datos_grupo.get('nombre_grupo', '')}")
             print(f"    - Director: {datos_grupo.get('director', 'SIN DIRECTOR')}")
-            print(f"    - Clasificación: {datos_grupo.get('clasificacion', 'No reconocido')}")
+            print(f"    - Clasificacion: {datos_grupo.get('clasificacion', 'No reconocido')}")
             print(f"    - Correo: {info_adicional.get('correo', 'No disponible')}")
-            print(f"    - Áreas: {info_adicional.get('areas_conocimiento', 'No disponible')[:50]}...")
+            print(f"    - Areas: {info_adicional.get('areas_conocimiento', 'No disponible')[:50]}...")
             print(f"    - Link GrupLAC: {info_adicional.get('link_gruplac', 'No disponible')}")
             return self.id_grupo_actual
             
@@ -176,7 +238,7 @@ class GuardarGrupo:
             except:
                 grupo = nombre_archivo.replace('.xlsx', '')
             
-            print(f"  Nombre del grupo extraído: {grupo}")
+            print(f"  Nombre del grupo extraido: {grupo}")
             
             # Datos del grupo a llenar (solo campos esenciales)
             datos_grupo = {
@@ -203,15 +265,15 @@ class GuardarGrupo:
                     
                     # Identificar el tipo de datos por el título de la hoja (más flexible)
                     if ('datos' in hoja_normalizada and 'basicos' in hoja_normalizada) or 'datos basicos' in hoja_normalizada:
-                        print(f"    → Procesando como DATOS BÁSICOS")
+                        print(f"     Procesando como DATOS BASICOS")
                         self.procesar_datos_basicos(df, datos_grupo)
                     
                     elif ('lineas' in hoja_normalizada and 'investigacion' in hoja_normalizada) or 'lineas de investigacion' in hoja_normalizada:
-                        print(f"    → Procesando como LÍNEAS DE INVESTIGACIÓN")
+                        print(f"     Procesando como LINEAS DE INVESTIGACION")
                         self.procesar_lineas_investigacion(df, datos_grupo)
                     
                     else:
-                        print(f"    → Hoja ignorada (no es Datos básicos ni Líneas)")
+                        print(f"     Hoja ignorada (no es Datos basicos ni Lineas)")
                         
                 except Exception as e:
                     print(f"  Error procesando hoja {hoja}: {e}")
@@ -220,9 +282,9 @@ class GuardarGrupo:
             # Mostrar qué datos se recopilaron
             print(f"  Datos recopilados FINALES:")
             print(f"    - Director: '{datos_grupo.get('director', 'No encontrado')}'")
-            print(f"    - Clasificación: '{datos_grupo.get('clasificacion', 'No encontrado')}'")
+            print(f"    - Clasificacion: '{datos_grupo.get('clasificacion', 'No encontrado')}'")
             print(f"    - Sigla: '{datos_grupo.get('sigla', 'No encontrado')}'")
-            print(f"    - Líneas: '{datos_grupo.get('lineas_investigacion', 'No encontrado')[:50]}...'")
+            print(f"    - Lineas: '{datos_grupo.get('lineas_investigacion', 'No encontrado')[:50]}...'")
             
             # Guardar el grupo con la información recopilada
             self.guardar(datos_grupo, info_adicional)
@@ -248,31 +310,42 @@ class GuardarGrupo:
                 
                 # Buscar director (Líder)
                 if 'lider' in texto_normalizado:
-                    print(f"      → Encontrado 'Líder' en fila {index}: '{texto[:50]}...'")
+                    print(f"      Encontrado Lider en fila {index}: '{texto[:50]}...'")
                     if index + 1 < len(df):
                         valor_director = df.iloc[index + 1, 0]
                         if pd.notna(valor_director):
                             datos_grupo['director'] = self.limpiar_texto(valor_director)
-                            print(f"        ✓ Director guardado: '{datos_grupo['director']}'")
+                            print(f"         Director guardado: '{datos_grupo['director']}'")
                 
                 # Buscar clasificación
                 elif 'clasificacion' in texto_normalizado or 'clasificación' in texto_normalizado:
-                    print(f"      → Encontrado 'Clasificación' en fila {index}: '{texto[:50]}...'")
+                    print(f"       Encontrado Clasificacion en fila {index}: '{texto[:50]}...'")
                     if index + 1 < len(df):
                         valor_clasificacion = df.iloc[index + 1, 0]
                         if pd.notna(valor_clasificacion):
-                            clasificacion = self.limpiar_texto(valor_clasificacion)
-                            datos_grupo['clasificacion'] = clasificacion
-                            print(f"        ✓ Clasificación guardada: '{clasificacion}'")
+                            clasificacion_raw = self.limpiar_texto(valor_clasificacion)
+                            clasificacion_normalizada = self.normalizar_texto(clasificacion_raw)
+
+                            # Verificar si el valor es "Área de conocimiento" (o su forma normalizada)
+                            if 'area de conocimiento' in clasificacion_normalizada or 'área de conocimiento' in clasificacion_normalizada:
+                                datos_grupo['clasificacion'] = 'No reconocido'
+                                print(f"         Se encontró 'Área de conocimiento' en lugar de clasificación, asignando: 'No reconocido'")
+                            else:
+                                datos_grupo['clasificacion'] = clasificacion_raw
+                                print(f"         Clasificación guardada: '{clasificacion_raw}'")
+                                
+                            # clasificacion = self.limpiar_texto(valor_clasificacion)
+                            # datos_grupo['clasificacion'] = clasificacion
+                            # print(f"         Clasificación guardada: '{clasificacion}'")
                 
                 # Buscar sigla
                 elif 'sigla' in texto_normalizado or 'acronimo' in texto_normalizado or 'acrónimo' in texto_normalizado:
-                    print(f"      → Encontrado 'Sigla/Acrónimo' en fila {index}: '{texto[:50]}...'")
+                    print(f"       Encontrado 'Sigla/Acronimo' en fila {index}: '{texto[:50]}...'")
                     if index + 1 < len(df):
                         valor_sigla = df.iloc[index + 1, 0]
                         if pd.notna(valor_sigla):
                             datos_grupo['sigla'] = self.limpiar_texto(valor_sigla)[:25]
-                            print(f"        ✓ Sigla guardada: '{datos_grupo['sigla']}'")
+                            print(f"         Sigla guardada: '{datos_grupo['sigla']}'")
                 
                 # Si no hemos encontrado sigla, buscar en las primeras filas
                 if not datos_grupo.get('sigla') and index < 5:
@@ -284,7 +357,7 @@ class GuardarGrupo:
                             posible_sigla = match.group(1)
                             if len(posible_sigla) < 15:  # Probablemente es una sigla
                                 datos_grupo['sigla'] = self.limpiar_texto(posible_sigla)[:25]
-                                print(f"        ✓ Posible sigla encontrada en paréntesis: '{datos_grupo['sigla']}'")
+                                print(f"         Posible sigla encontrada en parentesis: '{datos_grupo['sigla']}'")
                                 
         except Exception as e:
             print(f"Error procesando datos básicos: {e}")
@@ -292,7 +365,7 @@ class GuardarGrupo:
     def procesar_lineas_investigacion(self, df, datos_grupo):
         """Procesa la hoja de líneas de investigación"""
         try:
-            print(f"    Buscando líneas de investigación...")
+            print(f"    Buscando lineas de investigación...")
             lineas = []
             inicio_procesamiento = False
             
@@ -307,7 +380,7 @@ class GuardarGrupo:
                 
                 # Empezar a procesar después del título
                 if 'lineas de investigacion declaradas' in texto_normalizado:
-                    print(f"      → Título encontrado, comenzando a procesar líneas...")
+                    print(f"       Titulo encontrado, comenzando a procesar lineas...")
                     inicio_procesamiento = True
                     continue
                 
@@ -319,14 +392,14 @@ class GuardarGrupo:
                         linea_limpia = re.sub(r'^\d+\.-\s*', '', linea_limpia)
                         if linea_limpia and len(linea_limpia) > 2:
                             lineas.append(linea_limpia)
-                            print(f"        Línea encontrada: '{linea_limpia[:50]}...'")
+                            print(f"        Linea encontrada: '{linea_limpia[:50]}...'")
             
             if lineas:
-                datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:400]
-                print(f"      Total líneas encontradas: {len(lineas)}")
+                datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:1000]
+                print(f"      Total lineas encontradas: {len(lineas)}")
             else:
                 # Si no encontramos líneas con el método anterior, intentar recolectar todo lo que no sea título
-                print(f"      No se encontraron líneas con el método principal, intentando método alternativo...")
+                print(f"      No se encontraron líneas con el metodo principal, intentando metodo alternativo...")
                 for index, row in df.iterrows():
                     texto = str(row[0]) if pd.notna(row[0]) else ""
                     texto = texto.strip()
@@ -341,24 +414,27 @@ class GuardarGrupo:
                         lineas.append(linea_limpia)
                 
                 if lineas:
-                    datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:400]
-                    print(f"      Líneas encontradas (método alternativo): {len(lineas)}")
+                    datos_grupo['lineas_investigacion'] = '; '.join(lineas)[:1000]
+                    print(f"      Lineas encontradas (metodo alternativo): {len(lineas)}"
+                    )
                 else:
                     datos_grupo['lineas_investigacion'] = "SIN LINEAS REGISTRADAS"
-                    print(f"      No se encontraron líneas de investigación")
+                    print(f"      No se encontraron lineas de investigacion")
             
         except Exception as e:
-            print(f"Error procesando líneas de investigación: {e}")
+            print(f"Error procesando lineas de investigacion: {e}")
             datos_grupo['lineas_investigacion'] = "SIN LINEAS REGISTRADAS"
 
 # Función principal para ser llamada desde mainBD.py
 def procesar(ruta_archivo_excel, url_index, info_adicional=None):
     """Función principal que será llamada desde mainBD.py"""
     guardar = GuardarGrupo()
+    id_grupo = None
     
     try:
         if guardar.conectar_bd():
             guardar.procesar_excel(ruta_archivo_excel, url_index, info_adicional)
+            id_grupo = guardar.id_grupo_actual
             # Consumir cualquier resultado pendiente antes de cerrar
             while guardar.cursor and guardar.cursor.nextset():
                 pass
@@ -368,3 +444,5 @@ def procesar(ruta_archivo_excel, url_index, info_adicional=None):
         print(f"  Error en guardar_grupo: {e}")
     finally:
         guardar.cerrar_conexion()
+    
+    return id_grupo

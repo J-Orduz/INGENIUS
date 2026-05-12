@@ -38,7 +38,7 @@
 }
 
 .btn-export {
-  padding: var(--spacing-xs) var(--spacing-md);
+  padding: var(--spacing-xs) 10px;
   background-color: #28a745;
   color: white;
   border: none;
@@ -47,6 +47,7 @@
   transition: var(--transition);
   font-size: 1rem;
   font-weight: bold;
+  max-width: 225px;
 }
 
 .btn-export:hover:not(:disabled) {
@@ -170,28 +171,28 @@
 }
 
 .clasificacion-a1 {
-  background-color: #ffd700;
-  color: #000;
+  background-color: #28A745;
+  color: #fff;
 }
 
 .clasificacion-a2 {
-  background-color: #c0c0c0;
-  color: #000;
+  background-color: #8BC34A;
+  color: #fff;
 }
 
 .clasificacion-b {
-  background-color: #cd7f32;
+  background-color: #FFEB3B;
   color: #fff;
 }
 
 .clasificacion-c {
-  background-color: #2e7d32;
+  background-color: #FF9800;
   color: #fff;
 }
 
 .clasificacion-default {
-  background-color: var(--bg-gray);
-  color: var(--text-dark);
+  background-color: #F44336;
+  color: #fff;
 }
 
 /* Loading spinner */

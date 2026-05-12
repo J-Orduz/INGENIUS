@@ -240,6 +240,8 @@ export interface GrupoCompleto {
   link_gruplac: string;
   link_pagina_web: string;
   estado: number;
+  varios_proyectos_curriculares?: boolean;
+  proyectos_adicionales?: { id_proyecto: number; nombre_proyecto: string }[];
 }
 
 export interface ProductosGrupo {
@@ -450,6 +452,476 @@ export async function obtenerInfoRevistaPorISSN(issn: string): Promise<ApiRespon
     return data;
   } catch (error) {
     console.error('Error obteniendo información de la revista:', error);
+    throw error;
+  }
+}
+
+export interface DatoProyectoPastel {
+  id_proyecto: number;
+  nombre: string;
+  total_productos: number;
+}
+
+export interface RespuestaGraficoPastel {
+  proyectos: DatoProyectoPastel[];
+  total_general: number;
+}
+
+export interface DatoGrupoBarras {
+  id_grupo: number;
+  nombre: string;
+  total_productos: number;
+}
+
+export interface RespuestaGraficoBarras {
+  proyecto: string;
+  id_proyecto: number;
+  grupos: DatoGrupoBarras[];
+  total_proyecto: number;
+}
+
+// Obtener datos para gráfico de pastel
+export async function obtenerGraficoPastel(
+  anioInicio?: number,
+  anioFin?: number
+): Promise<ApiResponse<RespuestaGraficoPastel>> {
+  try {
+    const body: any = {};
+    if (anioInicio !== undefined) body.anio_inicio = anioInicio;
+    if (anioFin !== undefined) body.anio_fin = anioFin;
+    
+    const response = await fetch(`${API_BASE_URL}/api/productividad/grafico-pastel`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo datos del gráfico de pastel:', error);
+    throw error;
+  }
+}
+
+// Obtener datos para gráfico de barras
+export async function obtenerGraficoBarras(
+  idProyecto: number,
+  anioInicio?: number,
+  anioFin?: number
+): Promise<ApiResponse<RespuestaGraficoBarras>> {
+  try {
+    const body: any = { id_proyecto: idProyecto };
+    if (anioInicio !== undefined) body.anio_inicio = anioInicio;
+    if (anioFin !== undefined) body.anio_fin = anioFin;
+    
+    const response = await fetch(`${API_BASE_URL}/api/productividad/grafico-barras`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo datos del gráfico de barras:', error);
+    throw error;
+  }
+}
+
+export interface DatoTipoProductoPastel {
+  tipo: string;
+  total: number;
+  color: string;
+  icono: string;
+}
+
+export interface RespuestaGraficoPastel {
+  tipos_producto: DatoTipoProductoPastel[];
+  total_general: number;
+}
+
+export interface RespuestaGraficoBarras {
+  proyectos: string[];
+  tipos_producto: string[];
+  datos: Array<{
+    proyecto: string;
+    Artículos: number;
+    Libros: number;
+    Capítulos: number;
+    Software: number;
+    Prototipos: number;
+    'Trabajos Dirigidos': number;
+    'Eventos Científicos': number;
+  }>;
+}
+
+// Obtener datos para gráfico de pastel (por tipo de producto)
+export async function obtenerGraficoPastelPorTipo(
+  anioInicio?: number,
+  anioFin?: number
+): Promise<ApiResponse<RespuestaGraficoPastel>> {
+  try {
+    const body: any = {};
+    if (anioInicio !== undefined) body.anio_inicio = anioInicio;
+    if (anioFin !== undefined) body.anio_fin = anioFin;
+    
+    const response = await fetch(`${API_BASE_URL}/api/productividad/grafico-pastel`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo datos del gráfico de pastel:', error);
+    throw error;
+  }
+}
+
+// Obtener datos para gráfico de barras (por proyectos y tipos)
+export async function obtenerGraficoBarrasPorProyectos(
+  anioInicio?: number,
+  anioFin?: number
+): Promise<ApiResponse<RespuestaGraficoBarras>> {
+  try {
+    const body: any = {};
+    if (anioInicio !== undefined) body.anio_inicio = anioInicio;
+    if (anioFin !== undefined) body.anio_fin = anioFin;
+    
+    const response = await fetch(`${API_BASE_URL}/api/productividad/grafico-barras`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo datos del gráfico de barras:', error);
+    throw error;
+  }
+}
+
+export interface GrupoSimple {
+  id_grupo: number;
+  nombre_grupo: string;
+  proyecto: string;
+  varios_proyectos_curriculares?: boolean;
+  proyectos_adicionales?: { id_proyecto: number; nombre_proyecto: string }[]; 
+  tipo_asociacion?: 'principal' | 'adicional';
+}
+
+export interface ProyectoSimple {
+  id_proyecto: number;
+  nombre_proyecto: string;
+}
+
+// Obtener lista de grupos para el filtro
+export async function obtenerGruposFiltro(): Promise<ApiResponse<GrupoSimple[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/grupos`);
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo grupos para filtro:', error);
+    throw error;
+  }
+}
+
+// Obtener lista de proyectos para el filtro
+export async function obtenerProyectosFiltro(): Promise<ApiResponse<ProyectoSimple[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos`);
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo proyectos para filtro:', error);
+    throw error;
+  }
+}
+
+// Obtener lista de tipos de producto para el filtro
+export async function obtenerTiposProductoFiltro(): Promise<ApiResponse<{ valor: string; label: string }[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/tipos-producto`);
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo tipos de producto para filtro:', error);
+    throw error;
+  }
+}
+
+// Obtener lista de clasificaciones para el filtro
+export async function obtenerClasificacionesFiltro(): Promise<ApiResponse<string[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/clasificaciones`);
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo clasificaciones para filtro:', error);
+    throw error;
+  }
+}
+
+export interface FiltrosProductividad {
+  proyecto?: string;
+  nombre_grupo?: string;
+  tipo_producto?: string;
+  nombre_producto?: string;
+  anio?: number;
+  anio_inicio?: number;
+  anio_fin?: number;
+  clasificacion?: string;
+  issn?: string;
+}
+
+export interface ProductoResultado {
+  id_grupo: number;
+  nombre_grupo: string;
+  cod_minciencias: string;
+  proyecto: string;
+  tipo_producto: string;
+  nombre_producto: string;
+  anio: number | null;
+  autores: string;
+  clasificacion?: string;
+}
+
+export interface RespuestaProductividad {
+  tipo: string;
+  datos: ProductoResultado[];
+  total_grupos: number;
+  total: number;
+  productos_individuales?: any[]; 
+  filtros_aplicados?: FiltrosProductividad;
+  estadisticas_por_tipo?: { 
+    articulos: number;
+    libros: number;
+    capitulos: number;
+    software: number;
+    prototipos: number;
+    trabajos_dirigidos: number;
+    eventos_cientificos: number;
+  };
+}
+
+// Consultar productividad con filtros
+export async function consultarProductividad(filtros: FiltrosProductividad): Promise<ApiResponse<RespuestaProductividad>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/productividad/consultar`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(filtros),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error consultando productividad:', error);
+    throw error;
+  }
+}
+
+// Exportar resultados de productividad a Excel
+export async function exportarResultadosProductividad(
+  filtros: FiltrosProductividad,
+  ruta: string,
+  nombre_excel: string
+): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/productividad/exportar`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ filtros, ruta, nombre_excel }),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || `Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error exportando resultados:', error);
+    throw error;
+  }
+}
+
+// Obtener grupos filtrados por proyecto
+export async function obtenerGruposPorProyecto(proyecto: string): Promise<ApiResponse<GrupoSimple[]>> {
+  try {
+    // Buscar el ID del proyecto primero
+    const proyectosResponse = await obtenerProyectosFiltro();
+    const proyectoEncontrado = proyectosResponse.data?.find(p => p.nombre_proyecto === proyecto);
+    
+    if (!proyectoEncontrado) {
+      // Si no se encuentra el proyecto, devolver todos los grupos
+      return obtenerGruposFiltro();
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/api/grupos/proyecto`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ id_proyecto: proyectoEncontrado.id_proyecto }),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo grupos por proyecto:', error);
+    throw error;
+  }
+}
+
+// Actualizar un grupo de investigación (PATCH)
+export async function actualizarGrupo(
+  idGrupo: number,
+  datos: Partial<GrupoCompleto>
+): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/grupos/${idGrupo}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(datos),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error actualizando grupo:', error);
+    throw error;
+  }
+}
+
+// Eliminar un grupo de investigación
+export async function eliminarGrupo(idGrupo: number): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/grupos/${idGrupo}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error eliminando grupo:', error);
+    throw error;
+  }
+}
+
+export interface ResultadoActualizacionProductos {
+  url: string;
+  nombre_grupo: string;
+  existia: boolean;
+  id_grupo?: number | null;
+  error?: string;
+  error_bd?: string;
+  nuevos_productos?: {
+    articulos?: number;
+    libros?: number;
+    capitulos?: number;
+    software?: number;
+    prototipos?: number;
+    trabajos_dirigidos?: number;
+    eventos_cientificos?: number;
+  };
+  total_nuevos?: number;
+}
+
+// Actualizar productos de uno o varios grupos desde sus URLs de GrupLAC
+export async function actualizarProductosPorUrl(urls: string[]): Promise<ApiResponse<any>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/productividad/actualizar-productos`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ urls }), // Asegurar que es { urls: [...] }
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || `Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error actualizando productos:', error);
     throw error;
   }
 }

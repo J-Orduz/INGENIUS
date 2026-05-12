@@ -7,6 +7,19 @@ interface GruposInvestigacionProps {
   onNavigate: (page: string, idGrupo?: number) => void;
 }
 
+// Mapeo de productos a rutas de imágenes
+const iconosProductos: { [key: string]: string } = {
+  'articulos_nacionales': '/Artículo.png',
+  'articulos_internacionales': '/Artículo.png',
+  'eventos_cientificos': '/Eventos.png',
+  'capitulos_libros': '/CapLibro.png',
+  'libros': '/Libro.png',
+  'prototipos': '/Prototipo.png',
+  'software': '/Software.png',
+  'trabajos_dirigidos': '/TDirigidos.png',
+  'total_productos': '/Tproductos.png'
+};
+
 const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate }) => {
   const [grupos, setGrupos] = useState<GrupoCompleto[]>([]);
   const [filteredGrupos, setFilteredGrupos] = useState<GrupoCompleto[]>([]);
@@ -19,22 +32,63 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
   const [productos, setProductos] = useState<ProductosGrupoDetallado | null>(null);
   const [loadingProductos, setLoadingProductos] = useState(false);
 
+  // Componente para cada item de producto
+  const ProductoItem: React.FC<{ 
+    icono: string; 
+    cantidad: number; 
+    label: string;
+    isTotal?: boolean;
+  }> = ({ icono, cantidad, label, isTotal = false }) => {
+    return (
+      <div className={`producto-item ${isTotal ? 'total-item' : ''}`}>
+        <div className="producto-icon">
+          <img 
+            src={icono} 
+            alt={label}
+            className="producto-icon-img"
+          />
+        </div>
+        <div className="producto-info">
+          <span className="producto-cantidad">{formatNumber(cantidad)}</span>
+          <span className="producto-label">{label}</span>
+        </div>
+      </div>
+    );
+  };
+
   useEffect(() => {
     cargarGrupos();
   }, []);
 
   useEffect(() => {
-    if (searchTerm.trim() === '') {
-      setFilteredGrupos(grupos);
-    } else {
-      const filtered = grupos.filter(grupo =>
-        grupo.nombre_grupo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        grupo.director.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (grupo.proyecto_curricular && grupo.proyecto_curricular.toLowerCase().includes(searchTerm.toLowerCase()))
-      );
-      setFilteredGrupos(filtered);
-    }
-  }, [searchTerm, grupos]);
+  if (searchTerm.trim() === '') {
+    setFilteredGrupos(grupos);
+  } else {
+    const searchLower = searchTerm.toLowerCase();
+    const filtered = grupos.filter(grupo => {
+      // Buscar en nombre del grupo
+      if (grupo.nombre_grupo.toLowerCase().includes(searchLower)) return true;
+      
+      // Buscar en director
+      if (grupo.director.toLowerCase().includes(searchLower)) return true;
+      
+      // Buscar en proyecto principal
+      if (grupo.proyecto_curricular && grupo.proyecto_curricular.toLowerCase().includes(searchLower)) return true;
+      
+      // Buscar en proyectos adicionales
+      if (grupo.proyectos_adicionales && grupo.proyectos_adicionales.length > 0) {
+        for (const proy of grupo.proyectos_adicionales) {
+          if (proy.nombre_proyecto.toLowerCase().includes(searchLower)) {
+            return true;
+          }
+        }
+      }
+      
+      return false;
+    });
+    setFilteredGrupos(filtered);
+  }
+}, [searchTerm, grupos]);
 
   const cargarGrupos = async () => {
     setLoading(true);
@@ -174,69 +228,52 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
                 </div>
               ) : productos ? (
                 <div className="productos-list">
-                  <div className="producto-item">
-                    <span className="producto-icon">📄</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.articulos_nacionales)}</span>
-                      <span className="producto-label">Artículos Nacionales</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">🌍</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.articulos_internacionales)}</span>
-                      <span className="producto-label">Artículos Internacionales</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">🔍</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.eventos_cientificos)}</span>
-                      <span className="producto-label">Eventos Científicos</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">📚</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.capitulos_libros)}</span>
-                      <span className="producto-label">Capítulos de Libros</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">📖</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.libros)}</span>
-                      <span className="producto-label">Libros</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">🔧</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.prototipos)}</span>
-                      <span className="producto-label">Prototipos</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">💻</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.software)}</span>
-                      <span className="producto-label">Software</span>
-                    </div>
-                  </div>
-                  <div className="producto-item">
-                    <span className="producto-icon">🎓</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.trabajos_dirigidos)}</span>
-                      <span className="producto-label">Trabajos Dirigidos</span>
-                    </div>
-                  </div>
-                  <div className="producto-item total-item">
-                    <span className="producto-icon">⭐</span>
-                    <div className="producto-info">
-                      <span className="producto-cantidad">{formatNumber(productos.total_productos)}</span>
-                      <span className="producto-label">Total Productos</span>
-                    </div>
-                  </div>
+                  <ProductoItem 
+                    icono={iconosProductos['articulos_nacionales']}
+                    cantidad={productos.articulos_nacionales}
+                    label="Artículos Nacionales"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['articulos_internacionales']}
+                    cantidad={productos.articulos_internacionales}
+                    label="Artículos Internacionales"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['eventos_cientificos']}
+                    cantidad={productos.eventos_cientificos}
+                    label="Eventos Científicos"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['capitulos_libros']}
+                    cantidad={productos.capitulos_libros}
+                    label="Capítulos de Libros"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['libros']}
+                    cantidad={productos.libros}
+                    label="Libros"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['prototipos']}
+                    cantidad={productos.prototipos}
+                    label="Prototipos"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['software']}
+                    cantidad={productos.software}
+                    label="Software"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['trabajos_dirigidos']}
+                    cantidad={productos.trabajos_dirigidos}
+                    label="Trabajos Dirigidos"
+                  />
+                  <ProductoItem 
+                    icono={iconosProductos['total_productos']}
+                    cantidad={productos.total_productos}
+                    label="Total Productos"
+                    isTotal={true}
+                  />
                 </div>
               ) : (
                 <p className="no-data">No hay datos de productos disponibles</p>
@@ -255,9 +292,22 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
                   <span className="info-value">{selectedGroup.director}</span>
                 </div>
                 <div className="info-row">
-                  <span className="info-label">Proyecto Curricular:</span>
-                  <span className="info-value">{selectedGroup.proyecto_curricular || 'No asignado'}</span>
+                <span className="info-label">Proyecto(s) Curricular(es):</span>
+                <div className="info-value">
+                  <div className="proyecto-principal-detalle">
+                    <strong></strong> {selectedGroup.proyecto_curricular || 'No asignado'}
+                  </div>
+                  {selectedGroup.proyectos_adicionales && selectedGroup.proyectos_adicionales.length > 0 && (
+                    <div className="proyectos-adicionales-detalle">
+                      <ul>
+                        {selectedGroup.proyectos_adicionales.map((proy, idx) => (
+                          <li key={idx}>{proy.nombre_proyecto}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
+              </div>
                 <div className="info-row">
                   <span className="info-label">Correo:</span>
                   <span className="info-value">
@@ -384,7 +434,21 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
                 </div>
                 <div className="card-content-simple">
                   <p><strong>Director:</strong> {grupo.director}</p>
-                  <p><strong>Proyecto:</strong> {grupo.proyecto_curricular || 'No asignado'}</p>
+                  <p>
+                    <strong>Proyecto(s):</strong> 
+                    <div className="proyectos-container">
+                      <span className="proyecto-principal">{grupo.proyecto_curricular || 'No asignado'}</span>
+                      {grupo.proyectos_adicionales && grupo.proyectos_adicionales.length > 0 && (
+                        <div className="proyectos-adicionales">
+                          {grupo.proyectos_adicionales.map((proy, idx) => (
+                            <span key={idx} className="proyecto-adicional-badge">
+                              + {proy.nombre_proyecto}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </p>
                 </div>
                 <div className="card-footer-simple">
                   <button className="btn-ver-detalles">Ver detalles →</button>
