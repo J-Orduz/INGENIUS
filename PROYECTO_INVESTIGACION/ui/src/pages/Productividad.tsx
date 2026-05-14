@@ -507,14 +507,14 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
         </div>
 
         {/* Panel de filtros desplegable */}
-        <div className="filtros-card">
+        <div className="filtros-card" data-tour="filtros-header">
           <div className="filtros-header" onClick={toggleFiltros}>
             <h3>🔍 Filtros de búsqueda</h3>
             <span className={`filtros-flecha ${filtrosAbiertos ? 'abierta' : ''}`}>▼</span>
           </div>
           
           {filtrosAbiertos && (
-            <div className="filtros-contenido">
+            <div className="filtros-contenido" data-tour="filtros-contenido">
               <div className="filtros-grid">
                 <div className="filtro-grupo">
                   <label>Año específico</label>
@@ -568,13 +568,15 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
                 </div>
                 
                 <div className="filtro-grupo">
-                  <DatalistInput
-                    label="Proyecto curricular"
-                    value={proyecto}
-                    onChange={setProyecto}
-                    options={proyectosOptions}
-                    placeholder="Escriba para buscar un proyecto..."
-                  />
+                  <div data-tour="proyecto-input" style={{ width: '100%' }}>
+                    <DatalistInput
+                      label="Proyecto curricular"
+                      value={proyecto}
+                      onChange={setProyecto}
+                      options={proyectosOptions}
+                      placeholder="Escriba para buscar un proyecto..."
+                    />
+                  </div>
                 </div>
 
                 <div className="filtro-grupo">
@@ -637,7 +639,7 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
               </div>
               
               <div className="filtros-botones">
-                <button onClick={handleConsultar} className="btn-consultar">
+                <button onClick={handleConsultar} className="btn-consultar" data-tour="consultar-btn">
                   🔍 Consultar
                 </button>
                 <button onClick={handleLimpiarFiltros} className="btn-limpiar">

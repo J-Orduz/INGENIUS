@@ -23,17 +23,17 @@ class BackendManager {
       path.join(path.dirname(process.execPath), 'backend.exe')
     ];
     
-    console.log('🔍 Buscando backend.exe en:');
+    console.log(' Buscando backend.exe en:');
     for (const p of possiblePaths) {
       console.log(`   - ${p}`);
       if (fs.existsSync(p)) {
-        console.log(`   ✅ Encontrado en: ${p}`);
+        console.log(`    Encontrado en: ${p}`);
         return p;
       }
     }
     
     // Listar directorios para depuración
-    console.log('📁 Contenido de resourcesPath:', process.resourcesPath);
+    console.log('Contenido de resourcesPath:', process.resourcesPath);
     if (fs.existsSync(process.resourcesPath)) {
       const files = fs.readdirSync(process.resourcesPath);
       console.log('   Archivos:', files);
@@ -71,7 +71,7 @@ class BackendManager {
           if (res.statusCode === 200) {
             finished = true;
             clearInterval(checkInterval);
-            console.log('✅ Backend respondiendo correctamente');
+            console.log('Backend respondiendo correctamente');
             resolve();
           }
         });
@@ -109,9 +109,9 @@ class BackendManager {
         }
       };
 
-      console.log('📦 Iniciando backend desde:', backendPath);
-      console.log('📁 Directorio de trabajo:', cwd);
-      console.log('🔧 Argumentos:', args);
+      console.log('Iniciando backend desde:', backendPath);
+      console.log('Directorio de trabajo:', cwd);
+      console.log('Argumentos:', args);
 
       this.process = spawn(backendPath, args, {
         cwd: cwd,
@@ -157,7 +157,7 @@ class BackendManager {
 
   stop() {
     if (this.process) {
-      console.log('🛑 Deteniendo backend...');
+      console.log('Deteniendo backend...');
       if (process.platform === 'win32') {
         const { spawn } = require('child_process');
         spawn('taskkill', ['/pid', this.process.pid, '/f', '/t']);

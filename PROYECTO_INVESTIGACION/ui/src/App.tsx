@@ -11,6 +11,7 @@ import Actualiza from './pages/Actualiza';
 import GruposInvestigacion from './pages/GruposInvestigacion';
 import ModificacionManual from './pages/ModificacionManual';
 import ModificacionProductos from './pages/ModificacionProductos';
+import Ayuda from './components/Ayuda';
 import './styles/variables.css';
 
 function App() {
@@ -19,7 +20,11 @@ function App() {
   const [selectedAnioInicio, setSelectedAnioInicio] = useState<number | undefined>();
   const [selectedAnioFin, setSelectedAnioFin] = useState<number | undefined>();
 
- const handleNavigate = (page: string, id?: number, anioInicio?: number, anioFin?: number) => {
+  // Estados para el componente de ayuda
+  const [showAyuda, setShowAyuda] = useState(false);
+  const [pendingTour, setPendingTour] = useState<string | null>(null);
+
+  const handleNavigate = (page: string, id?: number, anioInicio?: number, anioFin?: number) => {
     setCurrentPage(page);
     
     // Actualizar ID del proyecto
@@ -30,6 +35,42 @@ function App() {
     // Actualizar años (permitir undefined explícitamente)
     setSelectedAnioInicio(anioInicio);
     setSelectedAnioFin(anioFin);
+
+    if (pendingTour) {
+      setTimeout(() => {
+        // Disparar evento para iniciar el tour en la página correspondiente
+        window.dispatchEvent(new CustomEvent('startTour', { detail: { tourId: pendingTour } }));
+        setPendingTour(null);
+      }, 500);
+    }
+  };
+
+  const handleCloseHelp = () => {
+    setShowAyuda(false);
+  };
+
+  const handleOpenHelp = () => {
+    setShowAyuda(true);
+  };
+
+  const handleStartTour = (tourId: string) => {
+    // Verificar si estamos en la página correcta
+    const tourPages: { [key: string]: string } = {
+      'consultar-productos': 'productividad'
+    };
+    
+    const targetPage = tourPages[tourId];
+    
+    if (currentPage === targetPage) {
+      // Ya estamos en la página correcta, iniciar tour inmediatamente
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('startTour', { detail: { tourId } }));
+      }, 300);
+    } else {
+      // Navegar a la página y guardar el tour pendiente
+      setPendingTour(tourId);
+      handleNavigate(targetPage);
+    }
   };
 
   const renderPage = () => {
@@ -69,14 +110,20 @@ function App() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%' }}>
       <Header />
-      <Navbar activePage={currentPage} onPageChange={handleNavigate} />
+      <Navbar activePage={currentPage} onPageChange={handleNavigate} onOpenHelp={handleOpenHelp} />
       <main style={{ flex: 1, width: '100%' }}>
         {renderPage()}
       </main>
       <footer style={{ backgroundColor: 'var(--primary-color)', color: 'var(--text-white)', textAlign: 'center', padding: 'var(--spacing-md)', marginTop: 'var(--spacing-xl)', width: '100%' }}>
         <p>© 2026 Juan David Orduz Sastoque. Desarrollado para la Unidad de Investigación - Facultad de Ingeniería.</p>
-        <p> Asesoría: Ingeniero Camilo Andrés Galindo</p>
+        <p> Asesoría: Ingeniero Camilo Andrés Galindo.</p>
       </footer>
+      {/* Componente de ayuda */}
+      <Ayuda 
+        isOpen={showAyuda}
+        onClose={handleCloseHelp}
+        onStartTour={handleStartTour}
+      />
     </div>
   );
 }

@@ -1,0 +1,414 @@
+import React, { useState, useRef, useEffect } from 'react';
+import '../styles/Ayuda.css';
+
+// Definir tipos manualmente
+interface Step {
+  target: string;
+  title: string;
+  content: string;
+  placement?: 'top' | 'bottom' | 'left' | 'right' | 'center';
+  waitForAction?: boolean;
+  actionSelector?: string;
+  expectedValue?: string;
+}
+
+interface AyudaProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onStartTour: (tourId: string) => void;
+}
+
+// Definición de los tours disponibles
+const tours: { [key: string]: { name: string; steps: Step[] } } = {
+  'consultar-productos': {
+    name: 'Consultar productos de grupos de investigación',
+    steps: [
+      {
+        target: '[data-tour="filtros-header"]',
+        title: 'Abrir Filtros',
+        content: 'Haz clic en "Filtros de búsqueda" para desplegar las opciones de filtrado.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="filtros-header"]',
+      },
+      {
+        target: '[data-tour="proyecto-input"] input',
+        title: 'Seleccionar Proyecto Curricular',
+        content: 'Escribe o selecciona un proyecto curricular para filtrar los grupos asociados.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="proyecto-input"] input',
+        expectedValue: '.+',
+      },
+      {
+        target: '[data-tour="filtros-contenido"]',
+        title: 'Filtros Adicionales',
+        content: 'Puedes llenar los filtros que desees: año específico, rango de años, grupo de investigación, tipo de producto, clasificación de artículos o ISSN. No es necesario llenarlos todos, solo los que necesites para tu búsqueda.',
+        placement: 'top',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="consultar-btn"]',
+        title: 'Consultar',
+        content: 'Haz clic en "Consultar" para ejecutar la búsqueda con los filtros seleccionados.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="consultar-btn"]',
+      },
+      {
+        target: '.resultados-layout',
+        title: 'Resultados',
+        content: 'Aquí aparecerán los productos encontrados. Puedes verlos en la tabla y exportarlos a Excel.',
+        placement: 'top',
+        waitForAction: false,
+      },
+    ],
+  },
+};
+
+// Función para hacer scroll suave hasta el elemento
+const scrollToElement = (selector: string): Promise<boolean> => {
+  return new Promise((resolve) => {
+    const element = document.querySelector(selector) as HTMLElement;
+    if (element) {
+      element.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      // Resaltar el elemento temporalmente
+      element.style.transition = 'box-shadow 0.3s';
+      element.style.boxShadow = '0 0 0 3px #003366, 0 0 0 6px #ff6600';
+      setTimeout(() => {
+        if (element) {
+          element.style.boxShadow = '';
+        }
+        resolve(true);
+      }, 1000);
+    } else {
+      resolve(false);
+    }
+  });
+};
+
+// Función para esperar a que el usuario complete una acción
+const waitForAction = (
+  selector: string,
+  expectedValue?: string,
+  timeout: number = 30000
+): Promise<boolean> => {
+  return new Promise((resolve) => {
+    const startTime = Date.now();
+    let intervalId: ReturnType<typeof setTimeout> | null = null;
+    let observer: MutationObserver | null = null;
+
+    const checkCondition = () => {
+      const element = document.querySelector(selector) as HTMLElement | HTMLInputElement;
+      
+      if (!element) return false;
+      
+      if (expectedValue) {
+        // Para inputs, verificar si tiene valor
+        if (element instanceof HTMLInputElement) {
+          const hasValue = element.value && element.value.trim() !== '';
+          if (hasValue) return true;
+        }
+        // Para otros elementos, verificar texto o atributos
+        if (element.textContent && element.textContent.trim() !== '') return true;
+        return false;
+      }
+      
+      return true;
+    };
+
+    const cleanup = () => {
+      if (intervalId) clearInterval(intervalId);
+      if (observer) observer.disconnect();
+    };
+
+    // Verificar cada 500ms
+    intervalId = setInterval(() => {
+      if (Date.now() - startTime > timeout) {
+        cleanup();
+        resolve(false);
+        return;
+      }
+      
+      if (checkCondition()) {
+        cleanup();
+        resolve(true);
+      }
+    }, 500);
+
+    // También observar cambios en el DOM
+    observer = new MutationObserver(() => {
+      if (checkCondition()) {
+        cleanup();
+        resolve(true);
+      }
+    });
+    
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['value', 'class', 'style']
+    });
+  });
+};
+
+// Función para mostrar un tooltip temporal
+const showTempTooltip = (
+  element: HTMLElement, 
+  message: string, 
+  title: string,
+  onNext: () => void,
+  waitForActionConfig?: { selector: string; expectedValue?: string }
+): Promise<void> => {
+  return new Promise((resolve) => {
+    // Crear tooltip
+    const tooltip = document.createElement('div');
+    tooltip.className = 'temp-tour-tooltip';
+    tooltip.innerHTML = `
+      <div class="temp-tour-tooltip-content">
+        <div class="temp-tour-tooltip-title">${title}</div>
+        <div class="temp-tour-tooltip-message">${message}</div>
+        <button class="temp-tour-tooltip-next">Siguiente →</button>
+      </div>
+      <div class="temp-tour-tooltip-arrow"></div>
+    `;
+    
+    // Posicionar el tooltip
+    const rect = element.getBoundingClientRect();
+    tooltip.style.position = 'absolute';
+    tooltip.style.top = `${rect.bottom + window.scrollY + 10}px`;
+    tooltip.style.left = `${rect.left + window.scrollX}px`;
+    tooltip.style.zIndex = '10000';
+    
+    document.body.appendChild(tooltip);
+    
+    // Manejar el botón siguiente
+    const nextBtn = tooltip.querySelector('.temp-tour-tooltip-next');
+    
+    const handleNext = async () => {
+      tooltip.remove();
+      
+      // Si el paso requiere esperar acción, esperar
+      if (waitForActionConfig) {
+        const actionCompleted = await waitForAction(
+          waitForActionConfig.selector,
+          waitForActionConfig.expectedValue
+        );
+        if (!actionCompleted) {
+          console.warn('Acción no completada en el tiempo esperado');
+        }
+      }
+      
+      onNext();
+      resolve();
+    };
+    
+    nextBtn?.addEventListener('click', handleNext);
+  });
+};
+
+// Función para limpiar todos los tooltips
+const clearAllTooltips = () => {
+  const tooltips = document.querySelectorAll('.temp-tour-tooltip');
+  tooltips.forEach(tooltip => tooltip.remove());
+};
+
+// Componente simplificado de tour
+const SimpleTour: React.FC<{ steps: Step[]; onFinish: () => void; onSkip: () => void }> = ({ 
+  steps, 
+  onFinish, 
+  onSkip 
+}) => {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [isActive, setIsActive] = useState(true);
+  const isRunningRef = useRef(true);
+  const isProcessingRef = useRef(false);
+
+  const stopTour = () => {
+    isRunningRef.current = false;
+    clearAllTooltips();
+    setIsActive(false);
+    onSkip();
+  };
+
+  const runStep = async (stepIndex: number) => {
+    if (!isRunningRef.current || stepIndex >= steps.length || isProcessingRef.current) {
+      if (stepIndex >= steps.length && isRunningRef.current) {
+        clearAllTooltips();
+        setIsActive(false);
+        onFinish();
+      }
+      return;
+    }
+
+    isProcessingRef.current = true;
+    const step = steps[stepIndex];
+    const element = document.querySelector(step.target) as HTMLElement;
+    
+    if (element) {
+      await scrollToElement(step.target);
+      
+      if (!isRunningRef.current) {
+        isProcessingRef.current = false;
+        return;
+      }
+      
+      setCurrentStep(stepIndex);
+      
+      // Configurar waitForAction si es necesario
+      const waitConfig = step.waitForAction && step.actionSelector
+        ? { selector: step.actionSelector, expectedValue: step.expectedValue }
+        : undefined;
+      
+      await showTempTooltip(
+        element, 
+        step.content, 
+        step.title, 
+        () => {
+          isProcessingRef.current = false;
+          if (isRunningRef.current) {
+            runStep(stepIndex + 1);
+          }
+        },
+        waitConfig
+      );
+    } else {
+      console.warn(`Elemento no encontrado: ${step.target}`);
+      isProcessingRef.current = false;
+      runStep(stepIndex + 1);
+    }
+  };
+
+  useEffect(() => {   
+    if (isActive && steps.length > 0) {
+      // Delay de 0.3 segundos para asegurar que la página cargó
+      const timer = setTimeout(() => {
+        runStep(0);
+      }, 300);
+      
+      return () => clearTimeout(timer);
+    }
+    
+    return () => {
+      clearAllTooltips();
+      isRunningRef.current = false;
+    };
+  }, [isActive, steps]);
+
+  if (!isActive) return null;
+
+  return (
+    <div className="simple-tour-overlay">
+      <button 
+        className="simple-tour-skip" 
+        onClick={stopTour}
+      >
+        Saltar guía ✕
+      </button>
+      <div className="simple-tour-progress">
+        Paso {currentStep + 1} de {steps.length}
+      </div>
+    </div>
+  );
+};
+
+const Ayuda: React.FC<AyudaProps> = ({ isOpen, onClose, onStartTour }) => {
+  const [activeTour, setActiveTour] = useState<{ id: string; steps: Step[] } | null>(null);
+
+  const handleStartTour = (tourId: string) => {
+    const tour = tours[tourId];
+    if (tour) {
+      setActiveTour({ id: tourId, steps: tour.steps });
+      onStartTour(tourId);
+      onClose();
+    }
+  };
+
+  const handleFinishTour = () => {
+    setActiveTour(null);
+  };
+
+  const handleSkipTour = () => {
+    setActiveTour(null);
+  };
+
+  // Limpiar tooltips al cerrar el modal
+  useEffect(() => {
+    if (!isOpen && !activeTour) {
+      clearAllTooltips();
+    }
+  }, [isOpen, activeTour]);
+
+  if (!isOpen && !activeTour) return null;
+
+  // Mostrar el tour activo
+  if (activeTour) {
+    return (
+      <SimpleTour
+        steps={activeTour.steps}
+        onFinish={handleFinishTour}
+        onSkip={handleSkipTour}
+      />
+    );
+  }
+
+  // Mostrar el modal de ayuda
+  return (
+    <div className="ayuda-modal-overlay" onClick={onClose}>
+      <div className="ayuda-modal-content" onClick={(e) => e.stopPropagation()}>
+        <div className="ayuda-modal-header">
+          <h2>Centro de Ayuda</h2>
+          <button className="ayuda-modal-close" onClick={onClose}>✕</button>
+        </div>
+        
+        <div className="ayuda-modal-body">
+          <p className="ayuda-descripcion">
+            Seleccione el proceso que desea aprender. Puede elegir una guía interactiva paso a paso 
+            o consultar el manual detallado en PDF.
+          </p>
+          
+          <div className="ayuda-procesos">
+            <h3>Procesos disponibles</h3>
+            
+            {Object.entries(tours).map(([id, tour]) => (
+              <div key={id} className="ayuda-proceso-card">
+                <div className="proceso-info">
+                  <h4>{tour.name}</h4>
+                  <p>Aprende a realizar esta tarea de manera guiada o consulta el manual.</p>
+                </div>
+                <div className="proceso-acciones">
+                  <button 
+                    className="btn-guia-dinamica"
+                    onClick={() => handleStartTour(id)}
+                  >
+                    Guía dinámica
+                  </button>
+                  <button 
+                    className="btn-manual"
+                    onClick={() => window.open('/manuales/consultar-productos.pdf', '_blank')}
+                  >
+                    Ver manual
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        
+        <div className="ayuda-modal-footer">
+          <p className="ayuda-nota">
+            💡 La guía dinámica lo llevará a la página correspondiente y le mostrará los pasos a seguir.
+            <br />
+            Para avanzar al siguiente paso, primero realice la acción indicada y luego haga clic en "Siguiente".
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Ayuda;
