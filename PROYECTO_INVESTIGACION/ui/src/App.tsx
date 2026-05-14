@@ -60,7 +60,8 @@ function App() {
       'observar-cuadros-maestros': 'cuadro-maestro',
       'consultar-revista-issn': 'clasificador',
       'buscar-grupos-investigacion': 'grupos-investigacion',
-      'modificar-datos-grupo': 'actualiza'
+      'modificar-datos-grupo': 'actualiza',
+      'actualizar-productos-grupos': 'actualiza'
     };
     
     const targetPage = tourPages[tourId];

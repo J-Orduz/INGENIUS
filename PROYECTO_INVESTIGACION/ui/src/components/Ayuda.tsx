@@ -254,6 +254,68 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
       },
     ],
   },
+  'actualizar-productos-grupos': {
+    name: 'Actualizar o agregar productos y/o grupos',
+    steps: [
+      {
+        target: '[data-tour="update-card-productos"]',
+        title: 'Modificación de Productos',
+        content: 'Selecciona la tarjeta "Modificación de Productos" para actualizar productos desde GrupLAC.',
+        placement: 'bottom',
+        waitForAction: false,
+        actionSelector: '[data-tour="update-card-productos"]',
+      },
+      {
+        target: '[data-tour="file-upload-container"]',
+        title: 'Cargar archivo .txt',
+        content: 'Puedes subir un archivo .txt que contenga una URL de GrupLAC por línea. Esto es útil para procesar múltiples grupos a la vez.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="url-input-row"]',
+        title: 'Ingresar URLs manualmente',
+        content: 'También puedes ingresar las URLs de GrupLAC manualmente en estos campos.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="btn-agregar-url"]',
+        title: 'Agregar más URLs',
+        content: 'Haz clic aquí para agregar más campos de entrada de URLs.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="btn-eliminar-url"]',
+        title: 'Eliminar URL',
+        content: 'Puedes eliminar cualquier URL que hayas agregado usando este botón.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="btn-actualizar"]',
+        title: 'Iniciar actualización',
+        content: 'Una vez que tengas todas las URLs que deseas procesar (ya sea por archivo o manualmente), haz clic aquí para comenzar la actualización.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="btn-actualizar"]',
+        title: 'Proceso en curso',
+        content: 'Este proceso de actualización puede tardar varios MINUTOS. Entre más URLs agregues, más tiempo tomará. No cierres la aplicación durante la actualización.',
+        placement: 'center',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="btn-actualizar"]',
+        title: 'Resultados de la actualización',
+        content: 'Al finalizar, verás los resultados de cada grupo procesado. Los grupos nuevos requerirán que ingreses manualmente: Sigla, código MinCiencias y proyectos curriculares, ya que esta información no se extrae del GrupLAC.',
+        placement: 'center',
+        waitForAction: false,
+      },
+    ],
+  },
 };
 
 // Función para hacer scroll suave hasta el elemento

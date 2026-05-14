@@ -22,7 +22,8 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       description: 'Actualice automáticamente los productos de un grupo mediante web scraping desde su página de GrupLAC. Esta acción puede tomar varios minutos.',
       icon: '/ModificacionP.png',
       buttonText: 'Actualizar Productos con el GrupLAC',
-      disabled: false
+      disabled: false,
+      'data-tour': 'update-card-productos'
     },
     {
       id: 'modificacion-vigencia',
@@ -65,7 +66,7 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
               buttonText={module.buttonText}
               onClick={() => onNavigate(module.id)}
               disabled={module.disabled}
-              data-tour={module.id === 'modificacion-manual' ? 'update-card-manual' : undefined}
+              data-tour={module['data-tour'] || (module.id === 'modificacion-manual' ? 'update-card-manual' : undefined)}
             />
           ))}
         </div>
