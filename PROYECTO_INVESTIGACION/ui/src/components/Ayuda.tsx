@@ -44,7 +44,7 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
         target: '[data-tour="filtros-contenido"]',
         title: 'Filtros Adicionales',
         content: 'Puedes llenar los filtros que desees: año específico, rango de años, grupo de investigación, tipo de producto, clasificación de artículos o ISSN. No es necesario llenarlos todos, solo los que necesites para tu búsqueda.',
-        placement: 'top',
+        placement: 'bottom',
         waitForAction: false,
       },
       {
@@ -52,11 +52,10 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
         title: 'Consultar',
         content: 'Haz clic en "Consultar" para ejecutar la búsqueda con los filtros seleccionados.',
         placement: 'bottom',
-        waitForAction: true,
-        actionSelector: '[data-tour="consultar-btn"]',
+        waitForAction: false,
       },
       {
-        target: '.resultados-layout',
+        target: '[data-tour="tabla-resultados"]',
         title: 'Resultados',
         content: 'Aquí aparecerán los productos encontrados. Puedes verlos en la tabla y exportarlos a Excel.',
         placement: 'top',
@@ -114,6 +113,8 @@ const waitForAction = (
         }
         // Para otros elementos, verificar texto o atributos
         if (element.textContent && element.textContent.trim() !== '') return true;
+        // También verificar que tenga hijos (para divs contenedores)
+        if (element.children.length > 0) return true;
         return false;
       }
       
@@ -162,7 +163,8 @@ const showTempTooltip = (
   message: string, 
   title: string,
   onNext: () => void,
-  waitForActionConfig?: { selector: string; expectedValue?: string }
+  waitForActionConfig?: { selector: string; expectedValue?: string },
+  placement: string = 'bottom'
 ): Promise<void> => {
   return new Promise((resolve) => {
     // Crear tooltip
@@ -176,15 +178,64 @@ const showTempTooltip = (
       </div>
       <div class="temp-tour-tooltip-arrow"></div>
     `;
-    
-    // Posicionar el tooltip
-    const rect = element.getBoundingClientRect();
-    tooltip.style.position = 'absolute';
-    tooltip.style.top = `${rect.bottom + window.scrollY + 10}px`;
-    tooltip.style.left = `${rect.left + window.scrollX}px`;
-    tooltip.style.zIndex = '10000';
-    
+
+    // Agregar clase según la posición
+    tooltip.classList.add(`temp-tour-tooltip-${placement}`);
+
+    // Agregar al DOM para poder medir
     document.body.appendChild(tooltip);
+
+    // Obtener dimensiones después de agregar
+    const tooltipRect = tooltip.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
+
+    // Posicionar según placement
+    tooltip.style.position = 'absolute';
+    tooltip.style.zIndex = '10000';
+
+    switch (placement) {
+      case 'top':
+        console.log('Posicionando tooltip TOP');
+        console.log('elementRect.top:', elementRect.top);
+        console.log('window.scrollY:', window.scrollY);
+        console.log('tooltipRect.height:', tooltipRect.height);
+        
+        // Calcular posición top: encima del elemento
+        let topPosition = elementRect.top + window.scrollY - tooltipRect.height - 10;
+        
+        // Si el tooltip se sale por arriba, ponerlo abajo mejor
+        if (topPosition < 0) {
+          topPosition = elementRect.bottom + window.scrollY + 10;
+          console.log('Tooltip se salía por arriba, poniéndolo abajo');
+        }
+        
+        tooltip.style.top = `${topPosition}px`;
+        tooltip.style.left = `${elementRect.left + window.scrollX + (elementRect.width / 2)}px`;
+        tooltip.style.transform = 'translateX(-50%)';
+        
+        console.log('top value:', tooltip.style.top);
+        console.log('left value:', tooltip.style.left);
+        break;
+      case 'bottom':
+        tooltip.style.top = `${elementRect.bottom + window.scrollY + 10}px`;
+        tooltip.style.left = `${elementRect.left + window.scrollX + (elementRect.width / 2)}px`;
+        tooltip.style.transform = 'translateX(-50%)';
+        break;
+      case 'left':
+        tooltip.style.top = `${elementRect.top + window.scrollY + (elementRect.height / 2)}px`;
+        tooltip.style.right = `${window.innerWidth - elementRect.left + window.scrollX + 10}px`;
+        tooltip.style.transform = 'translateY(-50%)';
+        break;
+      case 'right':
+        tooltip.style.top = `${elementRect.top + window.scrollY + (elementRect.height / 2)}px`;
+        tooltip.style.left = `${elementRect.right + window.scrollX + 10}px`;
+        tooltip.style.transform = 'translateY(-50%)';
+        break;
+      default:
+        tooltip.style.top = `${elementRect.bottom + window.scrollY + 10}px`;
+        tooltip.style.left = `${elementRect.left + window.scrollX + (elementRect.width / 2)}px`;
+        tooltip.style.transform = 'translateX(-50%)';
+    }
     
     // Manejar el botón siguiente
     const nextBtn = tooltip.querySelector('.temp-tour-tooltip-next');
@@ -247,7 +298,18 @@ const SimpleTour: React.FC<{ steps: Step[]; onFinish: () => void; onSkip: () => 
 
     isProcessingRef.current = true;
     const step = steps[stepIndex];
-    const element = document.querySelector(step.target) as HTMLElement;
+    let element = document.querySelector(step.target) as HTMLElement;
+
+    // Si el elemento no existe y es un paso que requiere acción (como consultar), esperar
+    if (step.waitForAction && !element) {
+      // Esperar hasta 10 segundos a que el elemento aparezca
+      element = await waitForElement(step.target, 10000) as HTMLElement;
+    }
+
+    // Si el elemento no existe pero NO requiere acción (como resultados), seguir esperando
+    if (!element && !step.waitForAction) {
+      element = await waitForElement(step.target, 20000) as HTMLElement;
+    }
     
     if (element) {
       await scrollToElement(step.target);
@@ -274,7 +336,8 @@ const SimpleTour: React.FC<{ steps: Step[]; onFinish: () => void; onSkip: () => 
             runStep(stepIndex + 1);
           }
         },
-        waitConfig
+        waitConfig,
+        step.placement
       );
     } else {
       console.warn(`Elemento no encontrado: ${step.target}`);
@@ -314,6 +377,35 @@ const SimpleTour: React.FC<{ steps: Step[]; onFinish: () => void; onSkip: () => 
       </div>
     </div>
   );
+};
+// Función para esperar a que un elemento aparezca en el DOM
+const waitForElement = (selector: string, timeout: number = 15000): Promise<Element | null> => {
+  return new Promise((resolve) => {
+    const existingElement = document.querySelector(selector);
+    if (existingElement) {
+      resolve(existingElement);
+      return;
+    }
+    
+    const observer = new MutationObserver(() => {
+      const element = document.querySelector(selector);
+      if (element) {
+        observer.disconnect();
+        resolve(element);
+      }
+    });
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+
+    setTimeout(() => {
+      observer.disconnect();
+      console.warn(`Timeout: ${selector} no apareció después de ${timeout}ms`);
+      resolve(null);
+    }, timeout);
+  });
 };
 
 const Ayuda: React.FC<AyudaProps> = ({ isOpen, onClose, onStartTour }) => {

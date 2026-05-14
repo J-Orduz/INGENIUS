@@ -270,13 +270,54 @@
   background-color: #002244;
 }
 
-.temp-tour-tooltip-arrow {
+/* Flecha para tooltip en posición top */
+.temp-tour-tooltip-top .temp-tour-tooltip-arrow {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 8px solid white;
+}
+
+/* Flecha para tooltip en posición bottom (por defecto) */
+.temp-tour-tooltip-bottom .temp-tour-tooltip-arrow {
   position: absolute;
   top: -8px;
-  left: 20px;
+  left: 50%;
+  transform: translateX(-50%);
   width: 0;
   height: 0;
   border-left: 8px solid transparent;
   border-right: 8px solid transparent;
   border-bottom: 8px solid white;
+}
+
+/* Flecha para tooltip en posición left */
+.temp-tour-tooltip-left .temp-tour-tooltip-arrow {
+  position: absolute;
+  top: 50%;
+  right: -8px;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 8px solid white;
+}
+
+/* Flecha para tooltip en posición right */
+.temp-tour-tooltip-right .temp-tour-tooltip-arrow {
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-right: 8px solid white;
 }

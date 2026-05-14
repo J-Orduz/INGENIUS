@@ -78,7 +78,7 @@ const TablaResultados: React.FC<TablaResultadosProps> = ({ resultados }) => {
   }
 
   return (
-    <div className="tabla-resultados-container">
+    <div className="tabla-resultados-container" data-tour="tabla-resultados">
       <div className="tabla-header-controls">
         <div className="tabla-info">
           Mostrando <strong>{formatNumber(indiceInicio + 1)}</strong> a{' '}
