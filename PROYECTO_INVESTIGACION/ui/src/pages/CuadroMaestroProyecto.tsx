@@ -199,7 +199,7 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
             ← Volver a Proyectos
           </button>
           <h1>{data.nombre_proyecto}</h1>
-          <button onClick={() => setShowExportDialog(true)} className="btn-export">
+          <button onClick={() => setShowExportDialog(true)} className="btn-export" data-tour="exportar-excel-btn">
             <img 
               src="./Excel.png" 
               alt="Excel Icon" 
@@ -210,7 +210,7 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
         </div>
 
         {/* Filtro de fechas */}
-        <div className="filtro-fechas-card">
+        <div className="filtro-fechas-card" data-tour="filtro-fechas-card">
           <h3>Filtrar por rango de años</h3>
           <div className="filtro-fechas-container">
             <div className="filtro-grupo">
@@ -223,6 +223,7 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
                 onChange={(e) => setAnioInicio(e.target.value)}
                 min="1950"
                 max={new Date().getFullYear() + 10}
+                data-tour="anio-inicio-input"
               />
             </div>
             <div className="filtro-grupo">
@@ -238,7 +239,7 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
               />
             </div>
             <div className="filtro-boton">
-              <button onClick={handleConsultarFechas} className="btn-consultar">
+              <button onClick={handleConsultarFechas} className="btn-consultar" data-tour="consultar-fechas-btn">
                 🔍 Consultar por rango
               </button>
             </div>
@@ -287,7 +288,7 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
           </div>
         )}
 
-        <div className="table-container">
+        <div className="table-container" data-tour="table-container">
           <table className="cuadro-maestro-table">
             <thead>
               <tr>

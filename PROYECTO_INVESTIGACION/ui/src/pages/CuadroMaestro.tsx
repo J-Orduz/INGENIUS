@@ -125,13 +125,17 @@ const CuadroMaestroPrincipal: React.FC<CuadroMaestroPrincipalProps> = ({ onNavig
         ) : (
           <div className="proyectos-grid">
             {filteredProyectos.map((proyecto) => (
-              <ProjectCard
+              <div 
                 key={proyecto.id_proyecto}
-                id_proyecto={proyecto.id_proyecto}
-                nombre_proyecto={proyecto.nombre_proyecto}
-                total_grupos={proyecto.total_grupos}
-                onClick={handleProjectClick}
-              />
+                data-tour="project-card"
+              >
+                <ProjectCard
+                  id_proyecto={proyecto.id_proyecto}
+                  nombre_proyecto={proyecto.nombre_proyecto}
+                  total_grupos={proyecto.total_grupos}
+                  onClick={handleProjectClick}
+                />
+              </div>
             ))}
           </div>
         )}

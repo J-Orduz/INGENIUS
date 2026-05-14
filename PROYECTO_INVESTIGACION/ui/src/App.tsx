@@ -56,7 +56,8 @@ function App() {
   const handleStartTour = (tourId: string) => {
     // Verificar si estamos en la página correcta
     const tourPages: { [key: string]: string } = {
-      'consultar-productos': 'productividad'
+      'consultar-productos': 'productividad',
+      'observar-cuadros-maestros': 'cuadro-maestro'
     };
     
     const targetPage = tourPages[tourId];

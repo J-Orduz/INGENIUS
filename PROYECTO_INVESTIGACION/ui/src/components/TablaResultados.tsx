@@ -93,6 +93,7 @@ const TablaResultados: React.FC<TablaResultadosProps> = ({ resultados }) => {
               value={elementosPorPagina}
               onChange={(e) => cambiarElementosPorPagina(Number(e.target.value))}
               className="paginacion-select"
+              data-tour="paginacion-select"
             >
               {opcionesPaginacion.map(opcion => (
                 <option key={opcion} value={opcion}>
