@@ -219,7 +219,7 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
 
           <div className="two-column-layout">
             {/* Columna izquierda - Productos */}
-            <div className="left-column">
+            <div className="left-column" data-tour="left-column">
               <h3>Productos de Investigación</h3>
               {loadingProductos ? (
                 <div className="loading-small">
@@ -281,7 +281,7 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
             </div>
 
             {/* Columna derecha - Información del grupo */}
-            <div className="right-column">
+            <div className="right-column" data-tour="right-column">
               <div className="info-section">
                 <div className="info-row">
                   <span className="info-label">Código MinCiencias:</span>
@@ -390,7 +390,7 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
           </div>
         </div>
 
-        <div className="search-bar-container">
+        <div className="search-bar-container" data-tour="search-input-wrapper">
           <div className="search-input-wrapper">
             <span className="search-icon">🔍</span>
             <input
@@ -421,6 +421,7 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
               <div 
                 key={grupo.id_grupo} 
                 className="group-card-simple"
+                data-tour="group-card"
                 onClick={() => handleCardClick(grupo)}
               >
                 <div className="card-header-simple">

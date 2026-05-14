@@ -164,6 +164,40 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
       },
     ],
   },
+  'buscar-grupos-investigacion': {
+    name: 'Buscar grupos de investigación',
+    steps: [
+      {
+        target: '[data-tour="search-input-wrapper"]',
+        title: 'Buscar grupos',
+        content: 'Puedes buscar grupos por su nombre, director o proyecto curricular utilizando este buscador.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="group-card"]',
+        title: 'Seleccionar un grupo',
+        content: 'Haz clic en cualquiera de las tarjetas para ver la información detallada del grupo.',
+        placement: 'bottom',
+        waitForAction: false,
+        actionSelector: '[data-tour="group-card"]',
+      },
+      {
+        target: '[data-tour="left-column"]',
+        title: 'Productos del grupo',
+        content: 'En esta columna se muestran todos los productos de investigación del grupo seleccionado: artículos, libros, capítulos, software, prototipos, trabajos dirigidos y eventos científicos.',
+        placement: 'right',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="right-column"]',
+        title: 'Datos básicos del grupo',
+        content: 'Aquí encontrarás la información básica del grupo: código MinCiencias, director, proyectos curriculares, correo, áreas de conocimiento y líneas de investigación.',
+        placement: 'left',
+        waitForAction: false,
+      },
+    ],
+  },
 };
 
 // Función para hacer scroll suave hasta el elemento

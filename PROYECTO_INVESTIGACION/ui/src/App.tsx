@@ -58,7 +58,8 @@ function App() {
     const tourPages: { [key: string]: string } = {
       'consultar-productos': 'productividad',
       'observar-cuadros-maestros': 'cuadro-maestro',
-      'consultar-revista-issn': 'clasificador' 
+      'consultar-revista-issn': 'clasificador',
+      'buscar-grupos-investigacion': 'grupos-investigacion'
     };
     
     const targetPage = tourPages[tourId];
