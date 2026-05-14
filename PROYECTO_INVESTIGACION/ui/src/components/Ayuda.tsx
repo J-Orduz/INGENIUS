@@ -198,6 +198,62 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
       },
     ],
   },
+  'modificar-datos-grupo': {
+    name: 'Modificar datos básicos de grupos de investigación',
+    steps: [
+      {
+        target: '[data-tour="update-card-manual"]',
+        title: 'Modificación Manual',
+        content: 'Selecciona la tarjeta "Modificación Manual" para editar los datos básicos de un grupo.',
+        placement: 'bottom',
+        waitForAction: false,
+        actionSelector: '[data-tour="update-card-manual"]',
+      },
+      {
+        target: '[data-tour="search-bar-container"]',
+        title: 'Buscar grupo',
+        content: 'Puedes buscar el grupo que deseas modificar por su nombre, director o código MinCiencias.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="group-card-edit"]',
+        title: 'Seleccionar grupo',
+        content: 'Haz clic en la tarjeta del grupo que deseas modificar.',
+        placement: 'bottom',
+        waitForAction: false,
+        actionSelector: '[data-tour="group-card-edit"]',
+      },
+      {
+        target: '[data-tour="formulario-card"]',
+        title: 'Formulario de edición',
+        content: 'Aquí puedes modificar cualquier campo del grupo: nombre, director, clasificación, proyecto curricular, correo, áreas de conocimiento, líneas de investigación y enlaces.',
+        placement: 'top',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="btn-cancelar"]',
+        title: 'Cancelar cambios',
+        content: 'Si deseas descartar los cambios y volver a la lista, haz clic en "Cancelar".',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="btn-guardar"]',
+        title: 'Guardar cambios',
+        content: 'Después de realizar las modificaciones, haz clic en "Guardar Cambios" para actualizar la información del grupo.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="btn-eliminar"]',
+        title: 'Eliminar grupo',
+        content: 'Si deseas eliminar el grupo y todos sus productos asociados, haz clic en "Eliminar Grupo". Esta acción no se puede deshacer.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+    ],
+  },
 };
 
 // Función para hacer scroll suave hasta el elemento

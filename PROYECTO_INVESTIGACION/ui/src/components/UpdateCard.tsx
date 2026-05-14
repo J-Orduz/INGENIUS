@@ -8,6 +8,7 @@ interface UpdateCardProps {
   buttonText: string;
   onClick: () => void;
   disabled?: boolean;
+  'data-tour'?: string;
 }
 
 const UpdateCard: React.FC<UpdateCardProps> = ({
@@ -16,10 +17,11 @@ const UpdateCard: React.FC<UpdateCardProps> = ({
   icon,
   buttonText,
   onClick,
-  disabled = false
+  disabled = false,
+  'data-tour': dataTour
 }) => {
   return (
-    <div className={`update-card ${disabled ? 'disabled' : ''}`}>
+    <div className={`update-card ${disabled ? 'disabled' : ''}`} data-tour={dataTour}>
       <div className="update-card-icon">
         <img 
             src={icon} 

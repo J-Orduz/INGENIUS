@@ -59,7 +59,8 @@ function App() {
       'consultar-productos': 'productividad',
       'observar-cuadros-maestros': 'cuadro-maestro',
       'consultar-revista-issn': 'clasificador',
-      'buscar-grupos-investigacion': 'grupos-investigacion'
+      'buscar-grupos-investigacion': 'grupos-investigacion',
+      'modificar-datos-grupo': 'actualiza'
     };
     
     const targetPage = tourPages[tourId];

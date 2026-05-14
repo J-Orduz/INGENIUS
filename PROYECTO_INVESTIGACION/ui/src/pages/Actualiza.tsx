@@ -65,6 +65,7 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
               buttonText={module.buttonText}
               onClick={() => onNavigate(module.id)}
               disabled={module.disabled}
+              data-tour={module.id === 'modificacion-manual' ? 'update-card-manual' : undefined}
             />
           ))}
         </div>
