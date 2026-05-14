@@ -109,6 +109,7 @@ const Clasificador: React.FC<ClasificadorProps> = ({ onNavigate }) => {
                   onChange={(e) => setIssn(e.target.value)}
                   onKeyPress={handleKeyPress}
                   autoComplete="off"
+                  data-tour="issn-input"
                 />
                 {issn && (
                   <button className="input-clear" onClick={handleLimpiar}>
@@ -123,6 +124,7 @@ const Clasificador: React.FC<ClasificadorProps> = ({ onNavigate }) => {
                 onClick={handleBuscar} 
                 className="btn-buscar"
                 disabled={loading}
+                data-tour="btn-buscar"
               >
                 {loading ? 'Buscando...' : 'Consultar ISSN'}
               </button>
@@ -154,7 +156,7 @@ const Clasificador: React.FC<ClasificadorProps> = ({ onNavigate }) => {
 
         {/* Resultados */}
         {revistaInfo && !loading && (
-          <div className="resultados-card">
+          <div className="resultados-card" data-tour="resultados-header">
             <div className="resultados-header">
               <h2>Información de la Revista</h2>
               <span className={`tipo-badge ${getTipoClass(revistaInfo.tipo)}`}>

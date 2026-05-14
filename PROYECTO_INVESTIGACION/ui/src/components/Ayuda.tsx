@@ -135,6 +135,35 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
       },
     ],
   },
+  'consultar-revista-issn': {
+    name: 'Consultar revista por ISSN',
+    steps: [
+      {
+        target: '[data-tour="issn-input"]',
+        title: 'Ingresar ISSN',
+        content: 'Escribe el ISSN de la revista que deseas consultar. Puedes usar el formato con o sin guiones (ej: 2169-3536 o 21693536).',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="issn-input"]',
+        expectedValue: '.+',
+      },
+      {
+        target: '[data-tour="btn-buscar"]',
+        title: 'Consultar ISSN',
+        content: 'Haz clic en "Consultar ISSN" para buscar la información de la revista.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="btn-buscar"]',
+      },
+      {
+        target: '[data-tour="resultados-header"]',
+        title: 'Resultados de la búsqueda',
+        content: 'Aquí aparecerá la información de la revista: nombre, clasificación, tipo y vigencia.',
+        placement: 'top',
+        waitForAction: false,
+      },
+    ],
+  },
 };
 
 // Función para hacer scroll suave hasta el elemento
@@ -266,27 +295,17 @@ const showTempTooltip = (
     tooltip.style.zIndex = '10000';
 
     switch (placement) {
-      case 'top':
-        console.log('Posicionando tooltip TOP');
-        console.log('elementRect.top:', elementRect.top);
-        console.log('window.scrollY:', window.scrollY);
-        console.log('tooltipRect.height:', tooltipRect.height);
-        
+      case 'top':       
         // Calcular posición top: encima del elemento
         let topPosition = elementRect.top + window.scrollY - tooltipRect.height - 10;
         
         // Si el tooltip se sale por arriba, ponerlo abajo mejor
         if (topPosition < 0) {
           topPosition = elementRect.bottom + window.scrollY + 10;
-          console.log('Tooltip se salía por arriba, poniéndolo abajo');
         }
-        
         tooltip.style.top = `${topPosition}px`;
         tooltip.style.left = `${elementRect.left + window.scrollX + (elementRect.width / 2)}px`;
         tooltip.style.transform = 'translateX(-50%)';
-        
-        console.log('top value:', tooltip.style.top);
-        console.log('left value:', tooltip.style.left);
         break;
       case 'bottom':
         tooltip.style.top = `${elementRect.bottom + window.scrollY + 10}px`;
