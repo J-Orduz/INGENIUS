@@ -323,19 +323,72 @@ const scrollToElement = (selector: string): Promise<boolean> => {
   return new Promise((resolve) => {
     const element = document.querySelector(selector) as HTMLElement;
     if (element) {
-      element.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
+      const rect = element.getBoundingClientRect();
+      const isAboveViewport = rect.top < 0;
+      const isBelowViewport = rect.bottom > window.innerHeight;
+      
       // Resaltar el elemento temporalmente
       element.style.transition = 'box-shadow 0.3s';
       element.style.boxShadow = '0 0 0 3px #003366, 0 0 0 6px #ff6600';
+      
       setTimeout(() => {
         if (element) {
           element.style.boxShadow = '';
         }
+      }, 500);
+      
+      // Si el elemento está visible, no hacer scroll
+      if (!isAboveViewport && !isBelowViewport) {
         resolve(true);
-      }, 1000);
+        return;
+      }
+      
+      // Calcular la posición de destino
+      let targetPosition;
+      
+      if (isAboveViewport) {
+        // Elemento está por encima: lo llevamos al tope con un pequeño margen
+        targetPosition = window.scrollY + rect.top - 20;
+      } else {
+        // Elemento está por debajo: lo llevamos al centro de la pantalla
+        targetPosition = window.scrollY + rect.top - (window.innerHeight / 2) + (rect.height / 2);
+      }
+      
+      // Asegurar que no sea negativo
+      targetPosition = Math.max(0, targetPosition);
+      
+      // Hacer scroll suave
+      window.scrollTo({
+        top: targetPosition,
+        behavior: 'smooth'
+      });
+      
+      // Esperar a que termine el scroll
+      let lastScrollY = window.scrollY;
+      let attempts = 0;
+      const maxAttempts = 30; // 3 segundos máximo
+      
+      const checkScrollEnd = setInterval(() => {
+        const currentScrollY = window.scrollY;
+        const scrollEnded = Math.abs(currentScrollY - lastScrollY) < 5;
+        
+        if (scrollEnded || attempts >= maxAttempts) {
+          clearInterval(checkScrollEnd);
+          // Actualizar la posición del spotlight después del scroll
+          setTimeout(() => {
+            if (element) {
+              // Actualizar el spotlight si existe
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new Event('scroll'));
+              }
+            }
+            resolve(true);
+          }, 50);
+        }
+        
+        lastScrollY = currentScrollY;
+        attempts++;
+      }, 100);
     } else {
       resolve(false);
     }
@@ -346,7 +399,7 @@ const scrollToElement = (selector: string): Promise<boolean> => {
 const waitForAction = (
   selector: string,
   expectedValue?: string,
-  timeout: number = 30000
+  timeout: number = 10000
 ): Promise<boolean> => {
   return new Promise((resolve) => {
     const startTime = Date.now();
@@ -391,7 +444,7 @@ const waitForAction = (
         cleanup();
         resolve(true);
       }
-    }, 500);
+    }, 300);
 
     // También observar cambios en el DOM
     observer = new MutationObserver(() => {
@@ -521,6 +574,41 @@ const SimpleTour: React.FC<{ steps: Step[]; onFinish: () => void; onSkip: () => 
   const [isActive, setIsActive] = useState(true);
   const isRunningRef = useRef(true);
   const isProcessingRef = useRef(false);
+  const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
+  const targetElementRef = useRef<HTMLElement | null>(null);
+
+  // Función para actualizar la posición del spotlight
+  const updateSpotlightPosition = () => {
+    if (targetElementRef.current) {
+      const rect = targetElementRef.current.getBoundingClientRect();
+      setTargetRect(rect);
+    }
+  };
+
+  // Efecto para manejar el scroll y resize - usar requestAnimationFrame para mejor rendimiento
+  useEffect(() => {
+    if (targetElementRef.current) {
+      let ticking = false;
+      
+      const handleScroll = () => {
+        if (!ticking) {
+          requestAnimationFrame(() => {
+            updateSpotlightPosition();
+            ticking = false;
+          });
+          ticking = true;
+        }
+      };
+      
+      window.addEventListener('scroll', handleScroll);
+      window.addEventListener('resize', updateSpotlightPosition);
+      
+      return () => {
+        window.removeEventListener('scroll', handleScroll);
+        window.removeEventListener('resize', updateSpotlightPosition);
+      };
+    }
+  }, [targetElementRef.current]);
 
   const stopTour = () => {
     isRunningRef.current = false;
@@ -543,19 +631,27 @@ const SimpleTour: React.FC<{ steps: Step[]; onFinish: () => void; onSkip: () => 
     const step = steps[stepIndex];
     let element = document.querySelector(step.target) as HTMLElement;
 
-    // Si el elemento no existe y es un paso que requiere acción (como consultar), esperar
     if (step.waitForAction && !element) {
-      // Esperar hasta 10 segundos a que el elemento aparezca
-      element = await waitForElement(step.target, 10000) as HTMLElement;
+      element = await waitForElement(step.target, 5000) as HTMLElement;
     }
 
-    // Si el elemento no existe pero NO requiere acción (como resultados), seguir esperando
     if (!element && !step.waitForAction) {
-      element = await waitForElement(step.target, 20000) as HTMLElement;
+      element = await waitForElement(step.target, 5000) as HTMLElement;
     }
     
     if (element) {
+      // Guardar referencia al elemento
+      targetElementRef.current = element;
+      
+      // Hacer scroll primero
       await scrollToElement(step.target);
+      
+      // Pequeña pausa para asegurar que el scroll terminó
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // Ahora obtener la posición actualizada y mostrar el spotlight
+      const rect = element.getBoundingClientRect();
+      setTargetRect(rect);
       
       if (!isRunningRef.current) {
         isProcessingRef.current = false;
@@ -564,7 +660,6 @@ const SimpleTour: React.FC<{ steps: Step[]; onFinish: () => void; onSkip: () => 
       
       setCurrentStep(stepIndex);
       
-      // Configurar waitForAction si es necesario
       const waitConfig = step.waitForAction && step.actionSelector
         ? { selector: step.actionSelector, expectedValue: step.expectedValue }
         : undefined;
@@ -576,6 +671,8 @@ const SimpleTour: React.FC<{ steps: Step[]; onFinish: () => void; onSkip: () => 
         () => {
           isProcessingRef.current = false;
           if (isRunningRef.current) {
+            setTargetRect(null);
+            targetElementRef.current = null;
             runStep(stepIndex + 1);
           }
         },
@@ -591,10 +688,9 @@ const SimpleTour: React.FC<{ steps: Step[]; onFinish: () => void; onSkip: () => 
 
   useEffect(() => {   
     if (isActive && steps.length > 0) {
-      // Delay de 0.3 segundos para asegurar que la página cargó
       const timer = setTimeout(() => {
         runStep(0);
-      }, 300);
+      }, 100);
       
       return () => clearTimeout(timer);
     }
@@ -608,19 +704,65 @@ const SimpleTour: React.FC<{ steps: Step[]; onFinish: () => void; onSkip: () => 
   if (!isActive) return null;
 
   return (
-    <div className="simple-tour-overlay">
-      <button 
-        className="simple-tour-skip" 
-        onClick={stopTour}
-      >
-        Saltar guía ✕
-      </button>
-      <div className="simple-tour-progress">
-        Paso {currentStep + 1} de {steps.length}
+    <>
+      {/* Overlay con spotlight */}
+      {targetRect && (
+        <div className="simple-tour-overlay-spotlight">
+          <svg className="spotlight-svg" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', zIndex: 9998 }}>
+            <defs>
+              <mask id="spotlight-mask">
+                <rect width="100%" height="100%" fill="white" />
+                <rect 
+                  x={targetRect.bottom > 0 && targetRect.top < window.innerHeight ? targetRect.left - 8 : -10000} 
+                  y={targetRect.bottom > 0 && targetRect.top < window.innerHeight ? targetRect.top - 8 : -10000} 
+                  width={targetRect.width + 16} 
+                  height={targetRect.height + 16} 
+                  fill="black" 
+                  rx="8"
+                />
+              </mask>
+            </defs>
+            <rect 
+              width="100%" 
+              height="100%" 
+              fill="rgba(0, 0, 0, 0.7)" 
+              mask="url(#spotlight-mask)"
+            />
+          </svg>
+          {/* El recuadro naranja solo se dibuja si el elemento está dentro del viewport */}
+          {targetRect.bottom > 0 && targetRect.top < window.innerHeight && (
+            <div 
+              className="spotlight-highlight"
+              style={{
+                position: 'fixed',
+                top: targetRect.top - 8,
+                left: targetRect.left - 8,
+                width: targetRect.width + 16,
+                height: targetRect.height + 16,
+                borderRadius: '8px',
+                boxShadow: '0 0 0 2px #003366, 0 0 0 4px #ff6600',
+                pointerEvents: 'none',
+                zIndex: 9999,
+                transition: 'all 0.2s ease'
+              }}
+            />
+          )}
+        </div>
+      )}
+      
+      {/* Botones de control del tour */}
+      <div className="simple-tour-controls">
+        <button className="simple-tour-skip" onClick={stopTour}>
+          Saltar guía ✕
+        </button>
+        <div className="simple-tour-progress">
+          Paso {currentStep + 1} de {steps.length}
+        </div>
       </div>
-    </div>
+    </>
   );
 };
+
 // Función para esperar a que un elemento aparezca en el DOM
 const waitForElement = (selector: string, timeout: number = 15000): Promise<Element | null> => {
   return new Promise((resolve) => {

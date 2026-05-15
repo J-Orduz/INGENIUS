@@ -321,3 +321,71 @@
   border-bottom: 8px solid transparent;
   border-right: 8px solid white;
 }
+
+/* Estilos para el spotlight */
+.simple-tour-overlay-spotlight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9998;
+  pointer-events: none;
+}
+
+.spotlight-svg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.spotlight-highlight {
+  transition: all 0.3s ease;
+  animation: pulse-highlight 1s ease-in-out;
+}
+
+@keyframes pulse-highlight {
+  0% {
+    box-shadow: 0 0 0 2px #003366, 0 0 0 4px #ff6600;
+  }
+  50% {
+    box-shadow: 0 0 0 4px #003366, 0 0 0 8px #ff6600;
+  }
+  100% {
+    box-shadow: 0 0 0 2px #003366, 0 0 0 4px #ff6600;
+  }
+}
+
+/* Controles del tour */
+.simple-tour-controls {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  gap: 12px;
+  z-index: 10001;
+  pointer-events: auto;
+}
+
+.simple-tour-skip {
+  background-color: #6c757d;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.simple-tour-skip:hover {
+  background-color: #5a6268;
+}
+
+.simple-tour-progress {
+  background-color: #003366;
+  color: white;
+  border-radius: 20px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
