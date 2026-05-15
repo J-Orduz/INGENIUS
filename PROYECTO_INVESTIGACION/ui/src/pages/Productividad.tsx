@@ -501,7 +501,12 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
           <h1>Análisis de Productividad</h1>
           {modoActual === 'resultados' && (
             <button onClick={handleVolverAGraficos} className="btn-volver-graficos">
-              📊 Ver Gráficos
+              <img 
+                src="./VerGrafico.png" 
+                alt="Ver Graficos"
+                style={{ width: '25px', height: '25px', objectFit: 'contain', marginRight: '6px', verticalAlign: 'middle' }}
+              /> 
+              Ver Gráficos
             </button>
           )}
         </div>
@@ -509,7 +514,22 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
         {/* Panel de filtros desplegable */}
         <div className="filtros-card" data-tour="filtros-header">
           <div className="filtros-header" onClick={toggleFiltros}>
-            <h3>🔍 Filtros de búsqueda</h3>
+            <h3>
+              <span 
+                style={{ 
+                  display: 'inline-block',
+                  width: '38px',
+                  height: '38px',
+                  backgroundImage: 'url(./FiltroBusqueda.png)',
+                  backgroundSize: 'contain',
+                  backgroundRepeat: 'no-repeat',
+                  backgroundPosition: 'center',
+                  verticalAlign: 'middle',
+                  marginRight: '3px'
+                }}
+              />
+              Filtros de búsqueda
+           </h3>
             <span className={`filtros-flecha ${filtrosAbiertos ? 'abierta' : ''}`}>▼</span>
           </div>
           
@@ -640,10 +660,20 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
               
               <div className="filtros-botones">
                 <button onClick={handleConsultar} className="btn-consultar" data-tour="consultar-btn">
-                  🔍 Consultar
+                  <img 
+                    src="./Consultar.png" 
+                    alt="Consultar"
+                    style={{ width: '25px', height: '25px', objectFit: 'contain', marginRight: '6px', verticalAlign: 'middle' }}
+                  />
+                  Consultar
                 </button>
                 <button onClick={handleLimpiarFiltros} className="btn-limpiar">
-                  🗑️ Limpiar filtros
+                  <img 
+                    src="./LimpiarFiltro.png" 
+                    alt="Limpiar filtros"
+                    style={{ width: '23px', height: '23px', objectFit: 'contain', marginRight: '6px', verticalAlign: 'middle' }}
+                  />
+                  Limpiar filtros
                 </button>
               </div>
               <small className="filtro-nota">

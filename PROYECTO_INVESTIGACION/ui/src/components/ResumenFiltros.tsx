@@ -52,7 +52,12 @@ const ResumenFiltros: React.FC<ResumenFiltrosProps> = ({ filtros, totalResultado
   return (
     <div className="resumen-filtros">
       <div className="resumen-item principal">
-        <span className="resumen-icono">📊</span>
+        <img 
+            src="./ResumenFiltro.png" 
+            alt="Resumen Filtro"
+            className="resumen-icono-img"
+            style={{ width: '6%', height: '6%', objectFit: 'contain' }}
+          />
         <div className="resumen-texto">
           <div className="resumen-titulo">{getTextoEntidad()}</div>
           <div className="resumen-subtitulo">{getTextoPeriodo()}</div>
@@ -62,7 +67,12 @@ const ResumenFiltros: React.FC<ResumenFiltrosProps> = ({ filtros, totalResultado
       
       {filtros.nombre_producto && (
         <div className="resumen-item">
-          <span className="resumen-icono">🔍</span>
+          <img 
+            src="./PalabrasClave.png" 
+            alt="Palabras clave"
+            className="resumen-icono-img"
+            style={{ width: '3%', height: '3%', objectFit: 'contain' }}
+          />
           <div className="resumen-texto">
             <div className="resumen-subtitulo">Palabras clave:</div>
             <div className="resumen-valor">"{filtros.nombre_producto}"</div>
@@ -72,7 +82,12 @@ const ResumenFiltros: React.FC<ResumenFiltrosProps> = ({ filtros, totalResultado
       
       {filtros.clasificacion && (
         <div className="resumen-item">
-          <span className="resumen-icono">🏷️</span>
+          <img 
+            src="./Clasificacion.png" 
+            alt="Clasificacion"
+            className="resumen-icono-img"
+            style={{ width: '3%', height: '3%', objectFit: 'contain' }}
+          />
           <div className="resumen-texto">
             <div className="resumen-subtitulo">Clasificación:</div>
             <div className="resumen-valor">{filtros.clasificacion}</div>
@@ -82,7 +97,12 @@ const ResumenFiltros: React.FC<ResumenFiltrosProps> = ({ filtros, totalResultado
       
       {filtros.issn && (
         <div className="resumen-item">
-          <span className="resumen-icono">🔢</span>
+          <img 
+            src="./ISSN.png" 
+            alt="ISSN"
+            className="resumen-icono-img"
+            style={{ width: '3%', height: '3%', objectFit: 'contain' }}
+          />
           <div className="resumen-texto">
             <div className="resumen-subtitulo">ISSN:</div>
             <div className="resumen-valor">{filtros.issn}</div>

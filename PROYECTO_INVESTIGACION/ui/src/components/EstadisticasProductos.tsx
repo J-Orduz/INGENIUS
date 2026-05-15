@@ -92,7 +92,22 @@ const EstadisticasProductos: React.FC<EstadisticasProductosProps> = ({
     return (
       <div className="estadisticas-productos-tarjetas">
         <div className="estadisticas-header">
-          <h3>📈 Resumen de Productos</h3>
+          <h3>
+            <span 
+              style={{ 
+                display: 'inline-block',
+                width: '35px',
+                height: '35px',
+                backgroundImage: 'url(./ResumenProductos.png)',
+                backgroundSize: 'contain',
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center',
+                verticalAlign: 'middle',
+                marginRight: '3px'
+              }}
+            />
+            Resumen de Productos
+          </h3>
           {mostrarGrupos && (
             <div className="estadistica-grupos-badge">
               Grupos: {totalGrupos}
@@ -124,7 +139,22 @@ const EstadisticasProductos: React.FC<EstadisticasProductosProps> = ({
   return (
     <div className="estadisticas-productos">
       <div className="estadisticas-header">
-        <h3>📈 Resumen de Productos</h3>
+        <h3>
+          <span 
+            style={{ 
+              display: 'inline-block',
+              width: '35px',
+              height: '35px',
+              backgroundImage: 'url(./ResumenProductos.png)',
+              backgroundSize: 'contain',
+              backgroundRepeat: 'no-repeat',
+              backgroundPosition: 'center',
+              verticalAlign: 'middle',
+              marginRight: '3px'
+            }}
+          />
+          Resumen de Productos
+        </h3>
       </div>
       
       {mostrarGrupos && (

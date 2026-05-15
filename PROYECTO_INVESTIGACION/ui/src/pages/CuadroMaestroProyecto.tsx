@@ -240,7 +240,12 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
             </div>
             <div className="filtro-boton">
               <button onClick={handleConsultarFechas} className="btn-consultar" data-tour="consultar-fechas-btn">
-                🔍 Consultar por rango
+                <img 
+                  src="./Consultar.png" 
+                  alt="Consultar"
+                  style={{ width: '25px', height: '25px', objectFit: 'contain', marginRight: '6px', verticalAlign: 'middle' }}
+                />  
+                Consultar por rango
               </button>
             </div>
           </div>
