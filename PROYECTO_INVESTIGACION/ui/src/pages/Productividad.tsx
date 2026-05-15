@@ -781,7 +781,22 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
 
             {/* Contenedor único de convenciones debajo de ambos gráficos */}
             <div className="convenciones-container">
-              <h3>📊 Convenciones</h3>
+              <h3>
+                <span 
+                style={{ 
+                    display: 'inline-block',
+                    width: '20px',
+                    height: '20px',
+                    backgroundImage: 'url(./Convenciones.png)',
+                    backgroundSize: 'contain',
+                    backgroundRepeat: 'no-repeat',
+                    backgroundPosition: 'center',
+                    verticalAlign: 'middle',
+                    marginRight: '3px'
+                  }}
+                /> 
+                Convenciones
+              </h3>
               <div className="convenciones-grid">
                 {totalesPorTipo.map((item, idx) => (
                   <div key={idx} className="convencion-item">

@@ -558,7 +558,12 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
                 data-tour="btn-eliminar"
                 disabled={saving || deleting}
               >
-                🗑️ Eliminar Grupo
+                <img 
+                  src="./EliminarGrupo.png" 
+                  alt="Eliminar Grupo"
+                  style={{ width: '25px', height: '25px', objectFit: 'contain', marginRight: '6px', verticalAlign: 'middle' }}
+                /> 
+               Eliminar Grupo
               </button>
               <div className="form-buttons-right">
                 <button type="button" onClick={handleCancel} className="btn-cancelar" disabled={saving || deleting} data-tour="btn-cancelar">
@@ -600,7 +605,19 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
 
         <div className="search-bar-container" data-tour="search-bar-container">
           <div className="search-input-wrapper">
-            <span className="search-icon">🔍</span>
+            <span className="search-icon"
+              style={{ 
+                display: 'inline-block',
+                width: '38px',
+                height: '38px',
+                backgroundImage: 'url(./Lupa.png)',
+                backgroundSize: 'contain',
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center',
+                verticalAlign: 'middle',
+                marginRight: '3px'
+              }}
+            />
             <input
               type="text"
               className="search-input"

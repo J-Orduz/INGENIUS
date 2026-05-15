@@ -95,7 +95,12 @@ const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigat
         {/* Sección para subir archivo */}
         <div className="file-upload-container" data-tour="file-upload-container">
           <label className="file-upload-label">
-            📁 Cargar archivo .txt con URLs
+            <img 
+                src="./CargarArchivo.png" 
+                alt="Cargar Archivo"
+                style={{ width: '30px', height: '30px', objectFit: 'contain', marginRight: '6px', verticalAlign: 'middle' }}
+              /> 
+            Cargar archivo .txt con URLs
             <input
               type="file"
               ref={fileInputRef}

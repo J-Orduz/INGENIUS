@@ -354,7 +354,12 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
                       rel="noopener noreferrer"
                       className="btn-link btn-gruplac"
                     >
-                      🔗 Ver GrupLAC
+                    <img 
+                      src="./Link.png" 
+                      alt="Link"
+                      style={{ width: '30px', height: '30px', objectFit: 'contain', marginRight: '6px', verticalAlign: 'middle' }}
+                    />  
+                    Ver GrupLAC
                     </a>
                   )}
                   {selectedGroup.link_pagina_web && (
@@ -364,7 +369,12 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
                       rel="noopener noreferrer"
                       className="btn-link btn-web"
                     >
-                      🌐 Ver Página Web
+                    <img 
+                      src="./Link.png" 
+                      alt="Link"
+                      style={{ width: '30px', height: '30px', objectFit: 'contain', marginRight: '6px', verticalAlign: 'middle' }}
+                    />  
+                    Ver Página Web
                     </a>
                   )}
                 </div>
@@ -392,7 +402,19 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
 
         <div className="search-bar-container" data-tour="search-input-wrapper">
           <div className="search-input-wrapper">
-            <span className="search-icon">🔍</span>
+            <span className="search-icon"
+              style={{ 
+                display: 'inline-block',
+                width: '38px',
+                height: '38px',
+                backgroundImage: 'url(./Lupa.png)',
+                backgroundSize: 'contain',
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center',
+                verticalAlign: 'middle',
+                marginRight: '3px'
+              }}
+            />
             <input
               type="text"
               className="search-input"

@@ -95,8 +95,20 @@ const CuadroMaestroPrincipal: React.FC<CuadroMaestroPrincipalProps> = ({ onNavig
         {/* Barra de búsqueda */}
         <div className="search-bar-container">
           <div className="search-input-wrapper">
-            <span className="search-icon">🔍</span>
-            <input
+            <span className="search-icon"
+              style={{ 
+                display: 'inline-block',
+                width: '38px',
+                height: '38px',
+                backgroundImage: 'url(./Lupa.png)',
+                backgroundSize: 'contain',
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center',
+                verticalAlign: 'middle',
+                marginRight: '3px'
+              }}
+            />
+            <input 
               type="text"
               className="search-input"
               placeholder="Buscar por nombre del proyecto..."
