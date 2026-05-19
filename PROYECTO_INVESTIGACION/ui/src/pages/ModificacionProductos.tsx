@@ -93,9 +93,14 @@ const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigat
         <h1>Actualización de Productos desde GrupLAC</h1>
         
         {/* Sección para subir archivo */}
-        <div className="file-upload-container">
+        <div className="file-upload-container" data-tour="file-upload-container">
           <label className="file-upload-label">
-            📁 Cargar archivo .txt con URLs
+            <img 
+                src="./CargarArchivo.png" 
+                alt="Cargar Archivo"
+                style={{ width: '30px', height: '30px', objectFit: 'contain', marginRight: '6px', verticalAlign: 'middle' }}
+              /> 
+            Cargar archivo .txt con URLs
             <input
               type="file"
               ref={fileInputRef}
@@ -112,7 +117,7 @@ const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigat
         <div className="urls-input-container">
           <label>URLs de GrupLAC:</label>
           {urls.map((url, index) => (
-            <div key={index} className="url-input-row">
+            <div key={index} className="url-input-row" data-tour="url-input-row">
               <input
                 type="text"
                 value={url}
@@ -120,17 +125,17 @@ const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigat
                 placeholder="https://scienti.minciencias.gov.co/gruplac/jsp/visualiza/visualizagr.jsp?nro=..."
                 className="url-input"
               />
-              <button onClick={() => eliminarUrl(index)} className="btn-eliminar-url">
+              <button onClick={() => eliminarUrl(index)} className="btn-eliminar-url" data-tour="btn-eliminar-url">
                 ✕
               </button>
             </div>
           ))}
-          <button onClick={agregarUrl} className="btn-agregar-url">
+          <button onClick={agregarUrl} className="btn-agregar-url" data-tour="btn-agregar-url">
             + Agregar otra URL
           </button>
         </div>
         
-        <button onClick={handleSubmit} disabled={loading} className="btn-actualizar">
+        <button onClick={handleSubmit} disabled={loading} className="btn-actualizar" data-tour="btn-actualizar">
           {loading ? 'Actualizando...' : 'Actualizar Productos'}
         </button>
 

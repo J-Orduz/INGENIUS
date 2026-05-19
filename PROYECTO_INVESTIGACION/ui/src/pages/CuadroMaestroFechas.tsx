@@ -175,7 +175,7 @@ const CuadroMaestroFechas: React.FC<CuadroMaestroFechasProps> = ({ onNavigate, i
             ← Volver al Proyecto
           </button>
           <h1>{data.nombre_proyecto}</h1>
-          <button onClick={() => setShowExportDialog(true)} className="btn-export">
+          <button onClick={() => setShowExportDialog(true)} className="btn-export" data-tour="exportar-excel-btn">
             <img 
               src="./Excel.png" 
               alt="Excel Icon" 
@@ -187,7 +187,6 @@ const CuadroMaestroFechas: React.FC<CuadroMaestroFechasProps> = ({ onNavigate, i
 
         {/* Indicador del período consultado */}
         <div className="periodo-card">
-          <span className="periodo-icon">📅</span>
           <span className="periodo-texto">
             Mostrando resultados para el período: <strong>{periodoTexto}</strong>
           </span>
@@ -234,7 +233,7 @@ const CuadroMaestroFechas: React.FC<CuadroMaestroFechasProps> = ({ onNavigate, i
           </div>
         )}
 
-        <div className="table-container">
+        <div className="table-container" data-tour="table-container">
           <table className="cuadro-maestro-table">
             <thead>
               <tr>

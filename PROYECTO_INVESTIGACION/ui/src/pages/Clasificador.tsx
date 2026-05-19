@@ -99,7 +99,19 @@ const Clasificador: React.FC<ClasificadorProps> = ({ onNavigate }) => {
             <div className="input-group">
               <label htmlFor="issn">ISSN de la revista:</label>
               <div className="input-wrapper">
-                <span className="input-icon">🔍</span>
+                <span className="input-icon"
+                  style={{ 
+                    display: 'inline-block',
+                    width: '38px',
+                    height: '38px',
+                    backgroundImage: 'url(./Lupa.png)',
+                    backgroundSize: 'contain',
+                    backgroundRepeat: 'no-repeat',
+                    backgroundPosition: 'center',
+                    verticalAlign: 'middle',
+                    marginRight: '3px'
+                  }}
+                />
                 <input
                   id="issn"
                   type="text"
@@ -109,6 +121,7 @@ const Clasificador: React.FC<ClasificadorProps> = ({ onNavigate }) => {
                   onChange={(e) => setIssn(e.target.value)}
                   onKeyPress={handleKeyPress}
                   autoComplete="off"
+                  data-tour="issn-input"
                 />
                 {issn && (
                   <button className="input-clear" onClick={handleLimpiar}>
@@ -123,6 +136,7 @@ const Clasificador: React.FC<ClasificadorProps> = ({ onNavigate }) => {
                 onClick={handleBuscar} 
                 className="btn-buscar"
                 disabled={loading}
+                data-tour="btn-buscar"
               >
                 {loading ? 'Buscando...' : 'Consultar ISSN'}
               </button>
@@ -154,7 +168,7 @@ const Clasificador: React.FC<ClasificadorProps> = ({ onNavigate }) => {
 
         {/* Resultados */}
         {revistaInfo && !loading && (
-          <div className="resultados-card">
+          <div className="resultados-card" data-tour="resultados-header">
             <div className="resultados-header">
               <h2>Información de la Revista</h2>
               <span className={`tipo-badge ${getTipoClass(revistaInfo.tipo)}`}>
@@ -212,7 +226,22 @@ const Clasificador: React.FC<ClasificadorProps> = ({ onNavigate }) => {
 
         {/* Ejemplos de uso */}
         <div className="ejemplos-card">
-          <h3>📌 Ejemplos de ISSN válidos</h3>
+          <h3>
+            <span 
+              style={{ 
+                display: 'inline-block',
+                width: '50px',
+                height: '50px',
+                backgroundImage: 'url(./EjemploISSN.png)',
+                backgroundSize: 'contain',
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center',
+                verticalAlign: 'middle',
+                marginRight: '3px'
+              }}
+            /> 
+            Ejemplos de ISSN válidos
+          </h3>
           <div className="ejemplos-grid">
             <div className="ejemplo-item" onClick={() => setIssn('2169-3536')}>
               <code>2169-3536</code>

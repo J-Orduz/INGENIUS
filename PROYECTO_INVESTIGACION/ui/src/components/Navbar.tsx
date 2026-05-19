@@ -3,9 +3,10 @@ import React from 'react';
 interface NavbarProps {
   activePage: string;
   onPageChange: (page: string, idGrupo?: number) => void;
+  onOpenHelp?: () => void; 
 }
 
-const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange }) => {
+const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp }) => {
   const navItems = [
     { id: 'home', label: 'Inicio' },
     { id: 'productividad', label: 'Productividad' },
@@ -36,6 +37,7 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange }) => {
           <button
             key={item.id}
             onClick={() => onPageChange(item.id)}
+            data-tour={item.id === 'productividad' ? 'productividad-link' : undefined}
             style={{
               padding: '0.8rem clamp(0.8rem, 2vw, 1.2rem)',
               backgroundColor: 'transparent',
@@ -52,6 +54,29 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange }) => {
             {item.label}
           </button>
         ))}
+        
+        <button
+          onClick={onOpenHelp}
+          data-tour="help-button"
+          style={{
+            padding: '0.8rem clamp(0.8rem, 2vw, 1.2rem)',
+            backgroundColor: 'transparent',
+            color: 'var(--text-white)',
+            border: 'none',
+            cursor: 'pointer',
+            fontSize: 'clamp(1rem, 2vw, 1.25rem)',
+            fontWeight: '500',
+            borderBottom: '3px solid transparent',
+            transition: 'var(--transition)',
+            whiteSpace: 'nowrap',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.3rem'
+          }}
+          title="Ayuda"
+        >
+          Ayuda
+        </button>
       </div>
     </nav>
   );
