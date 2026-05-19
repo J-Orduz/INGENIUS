@@ -1,14 +1,18 @@
 import mysql.connector
 from mysql.connector import Error
+import os
+from dotenv import load_dotenv
 
 def get_connection():
     """Establece y retorna una conexión a la base de datos MySQL"""
+    # Carga las variables desde el archivo .env
+    load_dotenv()
     try:
         connection = mysql.connector.connect(
-            host='localhost',
-            database='Investigacion',
-            user='root',
-            password='123456',
+            host=os.getenv('BD_HOST'),
+            database=os.getenv('BD_NAME'),
+            user=os.getenv('BD_USER'),
+            password=os.getenv('BD_PASSWORD'),
             autocommit=False,
             consume_results=True,
             use_pure=True
