@@ -12,14 +12,14 @@ interface ProjectCardProps {
 // Mapeo de nombres de proyectos a rutas de imágenes
 const getProjectIcon = (nombre_proyecto: string): string => {
   const iconMap: { [key: string]: string } = {
-    'Ingeniería Catastral y Geodesia': '/Catastral.png',
-    'Ingeniería de Sistemas': '/Sistemas.png',
-    'Ingeniería Eléctrica': '/Electrica.png',
-    'Ingeniería Electrónica': '/Electronica.png',
-    'Ingeniería Industrial': '/Industrial.png'
+    'Ingeniería Catastral y Geodesia': './Catastral.png',
+    'Ingeniería de Sistemas': './Sistemas.png',
+    'Ingeniería Eléctrica': './Electrica.png',
+    'Ingeniería Electrónica': './Electronica.png',
+    'Ingeniería Industrial': './Industrial.png'
   };
   
-  return iconMap[nombre_proyecto] || '/default-project.png';
+  return iconMap[nombre_proyecto] || './default-project.png';
 };
 
 const ProjectCard: React.FC<ProjectCardProps> = ({ id_proyecto, nombre_proyecto, total_grupos, onClick, icono }) => {

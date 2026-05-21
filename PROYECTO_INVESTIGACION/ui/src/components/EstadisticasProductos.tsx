@@ -23,13 +23,13 @@ interface EstadisticasProductosProps {
 
 // Configuración de los productos para las tarjetas
 const PRODUCTOS_CONFIG = [
-  { key: 'articulos', label: 'Artículos', icono: '/Artículo.png', color: '#003366' },
-  { key: 'libros', label: 'Libros', icono: '/Libro.png', color: '#ff6600' },
-  { key: 'capitulos', label: 'Capítulos', icono: '/CapLibro.png', color: '#2e7d32' },
-  { key: 'software', label: 'Software', icono: '/Software.png', color: '#1565c0' },
-  { key: 'prototipos', label: 'Prototipos', icono: '/Prototipo.png', color: '#cd7f32' },
-  { key: 'trabajos_dirigidos', label: 'Trabajos Dirigidos', icono: '/TDirigidos.png', color: '#9c27b0' },
-  { key: 'eventos_cientificos', label: 'Eventos Científicos', icono: '/Eventos.png', color: '#f44336' }
+  { key: 'articulos', label: 'Artículos', icono: './Artículo.png', color: '#003366' },
+  { key: 'libros', label: 'Libros', icono: './Libro.png', color: '#ff6600' },
+  { key: 'capitulos', label: 'Capítulos', icono: './CapLibro.png', color: '#2e7d32' },
+  { key: 'software', label: 'Software', icono: './Software.png', color: '#1565c0' },
+  { key: 'prototipos', label: 'Prototipos', icono: './Prototipo.png', color: '#cd7f32' },
+  { key: 'trabajos_dirigidos', label: 'Trabajos Dirigidos', icono: './TDirigidos.png', color: '#9c27b0' },
+  { key: 'eventos_cientificos', label: 'Eventos Científicos', icono: './Eventos.png', color: '#f44336' }
 ];
 
 const EstadisticasProductos: React.FC<EstadisticasProductosProps> = ({ 

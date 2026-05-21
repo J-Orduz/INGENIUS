@@ -16,13 +16,13 @@ interface ProductividadProps {
 
 // Mapeo de tipos a iconos
 const iconosPorTipo: { [key: string]: string } = {
-  'Artículos': '/Artículo.png',
-  'Libros': '/Libro.png',
-  'Capítulos': '/CapLibro.png',
-  'Software': '/Software.png',
-  'Prototipos': '/Prototipo.png',
-  'Trabajos Dirigidos': '/TDirigidos.png',
-  'Eventos Científicos': '/Eventos.png'
+  'Artículos': './Artículo.png',
+  'Libros': './Libro.png',
+  'Capítulos': './CapLibro.png',
+  'Software': './Software.png',
+  'Prototipos': './Prototipo.png',
+  'Trabajos Dirigidos': './TDirigidos.png',
+  'Eventos Científicos': './Eventos.png'
 };
 
 // Mapeo de tipos a colores
