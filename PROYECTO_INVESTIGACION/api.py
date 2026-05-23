@@ -559,7 +559,6 @@ async def exportar_productividad_excel(
             detail=f"Error al exportar: {str(e)}"
         )
 
-# api.py - Reemplazar los endpoints anteriores con estos
 
 @app.post("/api/productividad/grafico-pastel")
 async def obtener_grafico_pastel_por_tipo(

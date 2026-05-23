@@ -833,13 +833,13 @@ class Productividad:
             
             # Definir tipos de producto con sus colores
             tipos_producto = [
-                {'tipo': 'Artículos', 'campo': 'total_articulos', 'color': '#003366', 'icono': '/Artículo.png'},
-                {'tipo': 'Libros', 'campo': 'total_libros', 'color': '#ff6600', 'icono': '/Libro.png'},
-                {'tipo': 'Capítulos de Libros', 'campo': 'total_capitulos', 'color': '#2e7d32', 'icono': '/CapLibro.png'},
-                {'tipo': 'Software', 'campo': 'total_software', 'color': '#1565c0', 'icono': '/Software.png'},
-                {'tipo': 'Prototipos', 'campo': 'total_prototipos', 'color': '#cd7f32', 'icono': '/Prototipo.png'},
-                {'tipo': 'Trabajos Dirigidos', 'campo': 'total_trabajos', 'color': '#9c27b0', 'icono': '/TDirigidos.png'},
-                {'tipo': 'Eventos Científicos', 'campo': 'total_eventos', 'color': '#f44336', 'icono': '/Eventos.png'}
+                {'tipo': 'Artículos', 'campo': 'total_articulos', 'color': '#003366', 'icono': './Artículo.png'},
+                {'tipo': 'Libros', 'campo': 'total_libros', 'color': '#ff6600', 'icono': './Libro.png'},
+                {'tipo': 'Capítulos de Libros', 'campo': 'total_capitulos', 'color': '#2e7d32', 'icono': './CapLibro.png'},
+                {'tipo': 'Software', 'campo': 'total_software', 'color': '#1565c0', 'icono': './Software.png'},
+                {'tipo': 'Prototipos', 'campo': 'total_prototipos', 'color': '#cd7f32', 'icono': './Prototipo.png'},
+                {'tipo': 'Trabajos Dirigidos', 'campo': 'total_trabajos', 'color': '#9c27b0', 'icono': './TDirigidos.png'},
+                {'tipo': 'Eventos Científicos', 'campo': 'total_eventos', 'color': '#f44336', 'icono': './Eventos.png'}
             ]
             
             datos_tipos = []
