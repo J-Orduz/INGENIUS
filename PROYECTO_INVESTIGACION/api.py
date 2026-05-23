@@ -1144,15 +1144,15 @@ if __name__ == "__main__":
     print("=" * 60)
     print("Iniciando API del Proyecto de Investigación")
     print("=" * 60)
-    print(f"Documentación Swagger UI: http://localhost:8000/docs")
-    print(f"Documentación ReDoc: http://localhost:8000/redoc")
-    print(f"Health check: http://localhost:8000/health")
+    print(f"Documentación Swagger UI: http://localhost:8001/docs")
+    print(f"Documentación ReDoc: http://localhost:8001/redoc")
+    print(f"Health check: http://localhost:8001/health")
     print("=" * 60)
     print("\nPresiona Ctrl+C para detener el servidor\n")
     
     uvicorn.run(
         app,
         host="127.0.0.1",
-        port=8000,
+        port=8001,
         # reload=True  # Modo desarrollo: recarga automática al detectar cambios
     )

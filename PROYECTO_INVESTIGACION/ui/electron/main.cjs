@@ -40,25 +40,25 @@ const createWindow = async () => {
   // Cargar la aplicación
   // En la función createWindow, reemplazar la parte de carga del frontend
 
-if (process.env.NODE_ENV === 'development') {
-  mainWindow.loadURL('http://localhost:5173');
-} else {
-  // En producción, el frontend está en la raíz del app.asar
-  const indexPath = path.join(__dirname, '../dist/index.html');
-  console.log('Cargando frontend desde:', indexPath);
-  
-  // Verificar si el archivo existe
-  const fs = require('fs');
-  if (fs.existsSync(indexPath)) {
-    mainWindow.loadFile(indexPath);
+  if (process.env.NODE_ENV === 'development') {
+    mainWindow.loadURL('http://localhost:5173');
   } else {
-    console.error('No se encuentra index.html en:', indexPath);
-    // Intentar otra ubicación
-    const altPath = path.join(process.resourcesPath, 'app.asar', 'dist', 'index.html');
-    console.log('Intentando ubicación alternativa:', altPath);
-    mainWindow.loadFile(altPath);
+    // En producción, el frontend está en la raíz del app.asar
+    const indexPath = path.join(__dirname, '../dist/index.html');
+    console.log('Cargando frontend desde:', indexPath);
+    
+    // Verificar si el archivo existe
+    const fs = require('fs');
+    if (fs.existsSync(indexPath)) {
+      mainWindow.loadFile(indexPath);
+    } else {
+      console.error('No se encuentra index.html en:', indexPath);
+      // Intentar otra ubicación
+      const altPath = path.join(process.resourcesPath, 'app.asar', 'dist', 'index.html');
+      console.log('Intentando ubicación alternativa:', altPath);
+      mainWindow.loadFile(altPath);
+    }
   }
-}
 
   // Manejar enlaces externos
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {

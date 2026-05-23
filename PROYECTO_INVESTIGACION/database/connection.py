@@ -9,10 +9,10 @@ def get_connection():
     load_dotenv()
     try:
         connection = mysql.connector.connect(
-            host=os.getenv('BD_HOST'),
-            database=os.getenv('BD_NAME'),
-            user=os.getenv('BD_USER'),
-            password=os.getenv('BD_PASSWORD'),
+            host='localhost',
+            database='investigacion',
+            user='root',
+            password='UIFI#2023',
             autocommit=False,
             consume_results=True,
             use_pure=True

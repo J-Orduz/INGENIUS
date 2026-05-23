@@ -866,7 +866,7 @@ const Ayuda: React.FC<AyudaProps> = ({ isOpen, onClose, onStartTour }) => {
                   </button>
                   <button 
                     className="btn-manual"
-                    onClick={() => window.open('/manuales/ManualDeUsuarioIngenius.pdf', '_blank')}
+                    onClick={() => window.open('./manuales/ManualDeUsuarioIngenius.pdf', '_blank')}
                   >
                     Ver manual
                   </button>
