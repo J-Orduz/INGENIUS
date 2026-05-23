@@ -12,7 +12,7 @@ def get_connection():
             host='localhost',
             database='investigacion',
             user='root',
-            password='UIFI#2023',
+            password='123456',
             autocommit=False,
             consume_results=True,
             use_pure=True

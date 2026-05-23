@@ -67,7 +67,7 @@ class BackendManager {
       const checkInterval = setInterval(() => {
         if (finished) return;
 
-        const req = http.get('http://localhost:8000/health', (res) => {
+        const req = http.get('http://localhost:8001/health', (res) => {
           if (res.statusCode === 200) {
             finished = true;
             clearInterval(checkInterval);

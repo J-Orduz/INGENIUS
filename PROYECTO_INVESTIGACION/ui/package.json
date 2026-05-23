@@ -37,6 +37,13 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "public/manuales/", 
+        "to": "manuales/",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "win": {

@@ -74,6 +74,20 @@ ipcMain.handle('dialog:select-folder', async () => {
   return result;
 });
 
+ipcMain.on('abrir-manual', () => {
+  const isDev = process.env.NODE_ENV === 'development';
+  // En desarrollo apunta a public, en producción apunta a la raíz de la app empaquetada
+  const rutaManual = isDev
+    ? path.join(__dirname, '../public/manuales/ManualDeUsuarioIngenius.pdf')
+    : path.join(process.resourcesPath, 'manuales', 'ManualDeUsuarioIngenius.pdf'); 
+
+  console.log('Intentando abrir manual externo en:', rutaManual);
+
+  shell.openPath(rutaManual).catch((err) => {
+    console.error('Error al abrir el PDF:', err);
+  });
+});
+
 app.whenReady().then(() => {
   createWindow();
 
