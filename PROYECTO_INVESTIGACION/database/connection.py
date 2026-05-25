@@ -15,7 +15,8 @@ def get_connection():
             password='123456',
             autocommit=False,
             consume_results=True,
-            use_pure=True
+            use_pure=True,
+            get_warnings=False
         )
         if connection.is_connected():
             return connection

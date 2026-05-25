@@ -30,12 +30,37 @@ class GuardarGrupo:
         if self.connection:
             self.connection.close()
     
+    def eliminar_acentos(self, texto):
+        """Elimina acentos y caracteres especiales manualmente"""
+        if not texto:
+            return texto
+        
+        # Mapeo de caracteres acentuados a sus equivalentes sin acento
+        mapeo = {
+            'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u',
+            'Á': 'A', 'É': 'E', 'Í': 'I', 'Ó': 'O', 'Ú': 'U',
+            'ñ': 'n', 'Ñ': 'N',
+            'ü': 'u', 'Ü': 'U',
+            'ç': 'c', 'Ç': 'C',
+            'à': 'a', 'è': 'e', 'ì': 'i', 'ò': 'o', 'ù': 'u',
+            'À': 'A', 'È': 'E', 'Ì': 'I', 'Ò': 'O', 'Ù': 'U',
+            'â': 'a', 'ê': 'e', 'î': 'i', 'ô': 'o', 'û': 'u',
+            'Â': 'A', 'Ê': 'E', 'Î': 'I', 'Ô': 'O', 'Û': 'U',
+            'ä': 'a', 'ë': 'e', 'ï': 'i', 'ö': 'o', 'ü': 'u',
+            'Ä': 'A', 'Ë': 'E', 'Ï': 'I', 'Ö': 'O', 'Ü': 'U'
+        }
+        
+        for acento, sin_acento in mapeo.items():
+            texto = texto.replace(acento, sin_acento)
+        
+        return texto
+    
     def limpiar_texto(self, texto):
         """Limpia y normaliza el texto para la BD"""
         if pd.isna(texto) or texto is None:
             return ""
         texto = str(texto)
-        texto = unidecode(texto)
+        texto = self.eliminar_acentos(texto)
         texto = re.sub(r'[^\w\s\-.,;:()]', '', texto)
         return texto.strip()
     
@@ -44,7 +69,7 @@ class GuardarGrupo:
         if pd.isna(texto) or texto is None:
             return ""
         texto = str(texto)
-        texto = unidecode(texto)
+        texto = self.eliminar_acentos(texto)
         texto = texto.lower().strip()
         return texto
     

@@ -22,25 +22,48 @@ ruta_excel = os.path.join(ruta_base, "Excel_Generados")
 if not os.path.exists(ruta_excel):
     os.makedirs(ruta_excel)
 
-# Ruta al archivo urls.txt (está en la misma carpeta que este script)
-ruta_urls = os.path.join(os.path.dirname(os.path.abspath(__file__)), "urls.txt")
+# Determinar si estamos en un ejecutable empaquetado (PyInstaller)
+if getattr(sys, 'frozen', False):
+    # Ejecutable empaquetado
+    base_path = sys._MEIPASS
+else:
+    # Desarrollo
+    base_path = os.path.dirname(os.path.abspath(__file__))
 
-#Verificar que el archivo urls.txt existe
-if not os.path.exists(ruta_urls):
-    print(f"ERROR: No se encuentra el archivo {ruta_urls}")
-    print("Asegúrate de que el archivo urls.txt está en la misma carpeta que este script")
-    sys.exit(1)
+# Ruta al archivo urls.txt
+ruta_urls = os.path.join(base_path, "urls.txt")
 
-#Se abre archivo .txt con las URL de los grupos de investigación
-with open(ruta_urls, 'r', encoding='utf-8') as fh:
-    urls = fh.readlines()
-    urls = [url.strip() for url in urls if url.strip()]  # strip `\n` y eliminar líneas vacías
+# Inicializar lista de URLs vacía
+urls_globales = []
+urls = [] # "urls" en desarrollo
 
-if not urls:
-    print("ERROR: El archivo urls.txt está vacío")
-    sys.exit(1)
+if os.path.exists(ruta_urls):
+    try:
+        with open(ruta_urls, 'r', encoding='utf-8') as fh:
+            urls_globales = [url.strip() for url in fh.readlines() if url.strip()]
+        print(f"Se encontraron {len(urls_globales)} URLs en urls.txt")
+    except Exception as e:
+        print(f"Error al leer urls.txt: {e}")
+else:
+    print("INFO: No se encuentra el archivo urls.txt (esto es normal en producción)")
+    print("Las URLs se tomarán de las solicitudes del frontend")
 
-print(f"Se encontraron {len(urls)} URLs para procesar")
+# #Verificar que el archivo urls.txt existe
+# if not os.path.exists(ruta_urls):
+#     print(f"ERROR: No se encuentra el archivo {ruta_urls}")
+#     print("Asegúrate de que el archivo urls.txt está en la misma carpeta que este script")
+#     sys.exit(1)
+
+# #Se abre archivo .txt con las URL de los grupos de investigación
+# with open(ruta_urls, 'r', encoding='utf-8') as fh:
+#     urls = fh.readlines()
+#     urls = [url.strip() for url in urls if url.strip()]  # strip `\n` y eliminar líneas vacías
+
+# if not urls:
+#     print("ERROR: El archivo urls.txt está vacío")
+#     sys.exit(1)
+
+#print(f"Se encontraron {len(urls)} URLs para procesar")
 
 #Función Guardar en Excel (versión sin formato condicional para evitar dependencias)
 def Base_Excel(df, urlc, grupo, ruta):

@@ -25,11 +25,15 @@ const createWindow = async () => {
     return;
   }
 
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'app.asar', 'public', 'IconoApp.png')
+    : path.join(__dirname, '../public/IconoApp.png');
+
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
     title: 'Ingenius',
-    icon: path.join(__dirname, '../public/IconoApp.png'),
+    icon: iconPath,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
