@@ -1,7 +1,9 @@
 {
-  "name": "ui",
+  "name": "ingenius",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Sistema de gestión y análisis de los productos de investigación en la UIFI",
+  "author": "Juan David Orduz Sastoque <GitHub: J-Orduz>",
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
@@ -15,22 +17,35 @@
     "dist": "npm run build && electron-builder"
   },
   "build": {
-    "appId": "com.unidadinvestigacion.app",
+    "appId": "com.ingenius.app",
     "productName": "Ingenius",
-    "icon": "electron/build/iconoAPP.ico",
+    "icon": "icon.ico",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "public"
     },
     "files": [
       "dist/**/*",
       "electron/**/*.js",
       "electron/**/*.cjs",
-      "electron/**/*.html"
+      "electron/**/*.html",
+      "public/**/*"
     ],
     "extraResources": [
       {
+        "from": "icon.ico",
+        "to": "icon.ico"
+      },
+      {
         "from": "electron/backend/",
         "to": "backend/",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "public/manuales/", 
+        "to": "manuales/",
         "filter": [
           "**/*"
         ]
@@ -40,14 +55,17 @@
       "target": [
         "nsis"
       ],
-      "icon": "src/assets/iconoAPP.ico",
-      "signAndEditExecutable": false
+      "icon": "icon.ico",
+      "signAndEditExecutable": true
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "installerHeaderIcon": "icon.ico"
     }
   },
   "dependencies": {

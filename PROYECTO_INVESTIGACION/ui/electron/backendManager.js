@@ -45,7 +45,7 @@ class BackendManager {
   getBackendArgs() {
     if (process.env.NODE_ENV === 'development') {
       const projectRoot = path.join(__dirname, '../..');
-      return ['-m', 'uvicorn', 'api:app', '--host', '127.0.0.1', '--port', '8000', '--app-dir', projectRoot];
+      return ['-m', 'uvicorn', 'api:app', '--host', '127.0.0.1', '--port', '8001', '--app-dir', projectRoot];
     }
     return [];
   }
@@ -67,7 +67,7 @@ class BackendManager {
       const checkInterval = setInterval(() => {
         if (finished) return;
 
-        const req = http.get('http://localhost:8000/health', (res) => {
+        const req = http.get('http://localhost:8001/health', (res) => {
           if (res.statusCode === 200) {
             finished = true;
             clearInterval(checkInterval);

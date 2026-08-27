@@ -18,7 +18,7 @@ const Header: React.FC = () => {
         {/* Logo izquierda - Universidad */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
           <img 
-            src="/logo_ud.png" 
+            src="./logo_ud.png" 
             alt="Logo Universidad" 
             style={{ height: '90px', objectFit: 'contain' }}
             onError={(e) => {
@@ -30,7 +30,7 @@ const Header: React.FC = () => {
         {/* Logo derecha - Unidad de Investigación (reemplazando el texto) */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <img 
-            src="/logo_UIFI.png" 
+            src="./logo_UIFI.png" 
             alt="Unidad de Investigación Facultad de Ingeniería" 
             style={{ height: '80px', objectFit: 'contain' }}
             onError={(e) => {

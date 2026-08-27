@@ -9,15 +9,15 @@ interface GruposInvestigacionProps {
 
 // Mapeo de productos a rutas de imágenes
 const iconosProductos: { [key: string]: string } = {
-  'articulos_nacionales': '/Artículo.png',
-  'articulos_internacionales': '/Artículo.png',
-  'eventos_cientificos': '/Eventos.png',
-  'capitulos_libros': '/CapLibro.png',
-  'libros': '/Libro.png',
-  'prototipos': '/Prototipo.png',
-  'software': '/Software.png',
-  'trabajos_dirigidos': '/TDirigidos.png',
-  'total_productos': '/Tproductos.png'
+  'articulos_nacionales': './Artículo.png',
+  'articulos_internacionales': './Artículo.png',
+  'eventos_cientificos': './Eventos.png',
+  'capitulos_libros': './CapLibro.png',
+  'libros': './Libro.png',
+  'prototipos': './Prototipo.png',
+  'software': './Software.png',
+  'trabajos_dirigidos': './TDirigidos.png',
+  'total_productos': './Tproductos.png'
 };
 
 const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate }) => {
