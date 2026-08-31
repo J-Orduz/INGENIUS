@@ -1,7 +1,7 @@
 {
   "name": "ingenius",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Sistema de gestión y análisis de los productos de investigación en la UIFI",
   "author": "Juan David Orduz Sastoque <GitHub: J-Orduz>",
   "main": "electron/main.cjs",

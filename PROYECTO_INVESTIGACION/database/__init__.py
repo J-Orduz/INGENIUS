@@ -7,6 +7,7 @@ from . import guardar_libro
 from . import guardar_prototipo
 from . import guardar_software
 from . import guardar_trabajo_dirigido
+from . import guardar_proyecto
 from . import mainBD
 
 __all__ = [
@@ -17,5 +18,6 @@ __all__ = [
     'guardar_libro', 'guardar_prototipo',
     'guardar_software', 
     'guardar_trabajo_dirigido', 
+    'guardar_proyecto',
     'mainBD'
 ]
