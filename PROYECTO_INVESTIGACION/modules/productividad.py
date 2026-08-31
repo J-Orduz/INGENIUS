@@ -191,6 +191,11 @@ class Productividad:
                     print(f"Proyecto '{nombre_proyecto}' tiene {len(grupos_ids_por_proyecto)} grupos asociados (incluyendo adicionales)")
                 else:
                     print(f"No se encontró el proyecto: {nombre_proyecto}")
+                    grupos_ids_por_proyecto = []
+
+                if grupos_ids_por_proyecto == []:
+                    print(f"Proyecto '{nombre_proyecto}' no tiene grupos asociados")
+                    return self.aplicar_agrupacion([], filtros)
 
             # Procesar cada tabla
             for tabla in tablas:
@@ -567,19 +572,19 @@ class Productividad:
         try:
             if not self.conectar_bd():
                 return []
-            
+            # Se deshabilita la consulta para obtener proyectos que tienen al menos un grupo asociado
             query = """
                 SELECT DISTINCT 
                     p.id_proyecto, 
                     p.nombre_proyecto
                 FROM PROYECTOS_CURRICULARES p
-                WHERE EXISTS (
-                    SELECT 1 FROM GRUPOINVESTIGACION g WHERE g.id_proyecto = p.id_proyecto
-                    UNION
-                    SELECT 1 FROM PROYECTOS_GRUPO pg WHERE pg.id_proyecto = p.id_proyecto
-                )
                 ORDER BY p.nombre_proyecto
             """
+                # WHERE EXISTS (
+                #     SELECT 1 FROM GRUPOINVESTIGACION g WHERE g.id_proyecto = p.id_proyecto
+                #     UNION
+                #     SELECT 1 FROM PROYECTOS_GRUPO pg WHERE pg.id_proyecto = p.id_proyecto
+                # )
             self.cursor.execute(query)
             resultados = self.cursor.fetchall()
             

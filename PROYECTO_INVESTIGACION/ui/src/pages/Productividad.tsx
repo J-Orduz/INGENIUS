@@ -476,7 +476,8 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
       'Ingeniería Mecánica': 'Ing. Mecánica',
       'Ingeniería Química': 'Ing. Química',
       'Ingeniería Ambiental': 'Ing. Ambiental',
-      'Ingeniería Civil': 'Ing. Civil'
+      'Ingeniería Civil': 'Ing. Civil',
+      'Doctorado en Ingeniería': 'Doctorado Ing.',
     };
     return abreviaturas[nombre] || nombre;
   };

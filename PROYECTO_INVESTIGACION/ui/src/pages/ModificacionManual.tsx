@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { obtenerTodosLosGrupos, obtenerProyectosFiltro, actualizarGrupo, eliminarGrupo } from '../services/api';
+import { obtenerTodosLosGrupos, obtenerProyectosFiltro, actualizarGrupo, eliminarGrupo, obtenerProyectos} from '../services/api';
 import type { GrupoCompleto, ProyectoSimple } from '../services/api';
 import DatalistInput from '../components/DatalistInput';
 import '../styles/ModificacionManual.css';
@@ -20,6 +20,7 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
   // Estado para el grupo seleccionado y el formulario
   const [selectedGroup, setSelectedGroup] = useState<GrupoCompleto | null>(null);
   const [proyectos, setProyectos] = useState<ProyectoSimple[]>([]);
+  const [proyectosFull, setProyectosFull] = useState<ProyectoSimple[]>([]);
   const [formData, setFormData] = useState({
     id_proyecto: '',
     cod_minciencias: '',
@@ -44,13 +45,15 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
   }, []);
 
   useEffect(() => {
-    if (selectedGroup && proyectos.length > 0) {
-      const proyectoPrincipal = proyectos.find(p => p.id_proyecto === selectedGroup.id_proyecto);
+    const proyectosDisponibles = proyectosFull.length > 0 ? proyectosFull : proyectos;
+
+    if (selectedGroup && proyectosDisponibles.length > 0) {
+      const proyectoPrincipal = proyectosDisponibles.find(p => p.id_proyecto === selectedGroup.id_proyecto);
       if (proyectoPrincipal && formData.id_proyecto !== proyectoPrincipal.nombre_proyecto) {
         setFormData(prev => ({ ...prev, id_proyecto: proyectoPrincipal.nombre_proyecto }));
       }
     }
-  }, [proyectos, selectedGroup]);
+  }, [proyectos, proyectosFull, selectedGroup]);
 
   useEffect(() => {
     if (searchTerm.trim() === '') {
@@ -67,8 +70,9 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
 
   // Limpiar proyectos adicionales si alguno coincide con el proyecto principal actual
   useEffect(() => {
+  const proyectosDisponibles = proyectosFull.length > 0 ? proyectosFull : proyectos;
   // Buscar el ID del proyecto actual por su nombre
-  const proyectoActual = proyectos.find(p => p.nombre_proyecto === formData.id_proyecto);
+  const proyectoActual = proyectosDisponibles.find(p => p.nombre_proyecto === formData.id_proyecto);
   const idProyectoActual = proyectoActual?.id_proyecto;
   
   if (idProyectoActual) {
@@ -78,16 +82,17 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
       setProyectosAdicionales(nuevosAdicionales);
     }
   }
-}, [formData.id_proyecto, proyectos, proyectosAdicionales]);
+}, [formData.id_proyecto, proyectos, proyectosFull, proyectosAdicionales]);
 
   const cargarDatos = async () => {
     setLoading(true);
     setError(null);
     
     try {
-      const [gruposRes, proyectosRes] = await Promise.all([
+      const [gruposRes, proyectosRes, proyectosFullRes] = await Promise.all([
         obtenerTodosLosGrupos(),
-        obtenerProyectosFiltro()
+        obtenerProyectosFiltro(),
+        obtenerProyectos()
       ]);
       
       if (gruposRes.status === 'success' && gruposRes.data) {
@@ -97,6 +102,11 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
       
       if (proyectosRes.status === 'success' && proyectosRes.data) {
         setProyectos(proyectosRes.data);
+      }
+
+      if (proyectosFullRes.status === 'success' && proyectosFullRes.data) {
+        setProyectosFull(proyectosFullRes.data);
+        console.log('Proyectos completos cargados:', proyectosFullRes.data);
       }
     } catch (err) {
       setError('Error al cargar los datos. ¿El servidor FastAPI está corriendo?');
@@ -108,8 +118,9 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
 
   const handleGroupSelect = (grupo: GrupoCompleto) => {
     setSelectedGroup(grupo);
+    const proyectosDisponibles = proyectosFull.length > 0 ? proyectosFull : proyectos;
     // Buscar el nombre del proyecto por su ID
-    const proyectoPrincipal = proyectos.find(p => p.id_proyecto === grupo.id_proyecto);
+    const proyectoPrincipal = proyectosDisponibles.find(p => p.id_proyecto === grupo.id_proyecto);
     setFormData({
       id_proyecto: proyectoPrincipal?.nombre_proyecto || '',
       cod_minciencias: grupo.cod_minciencias || '',
@@ -201,7 +212,8 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
       
       // Manejar proyecto curricular (convertir nombre a ID)
       if (formData.id_proyecto !== (selectedGroup.id_proyecto?.toString() || '')) {
-        const proyectoSeleccionado = proyectos.find(p => 
+        const proyectosDisponibles = proyectosFull.length > 0 ? proyectosFull : proyectos;
+        const proyectoSeleccionado = proyectosDisponibles.find(p => 
           p.nombre_proyecto === formData.id_proyecto || 
           p.id_proyecto.toString() === formData.id_proyecto
         );
@@ -269,7 +281,9 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
     setSaveMessage(null);
   };
 
-  const proyectosOptions = proyectos.map(p => ({
+  const proyectosDisponibles = proyectosFull.length > 0 ? proyectosFull : proyectos;
+
+  const proyectosOptions = proyectosDisponibles.map(p => ({
     value: p.nombre_proyecto,
     label: p.nombre_proyecto
   }));
@@ -503,9 +517,9 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
                       className="form-select"
                     >
                       <option value="">Seleccionar proyecto adicional...</option>
-                      {proyectos
+                      {proyectosDisponibles
                         .filter(p => {
-                          const proyectoPrincipal  = proyectos.find(proy => proy.nombre_proyecto === formData.id_proyecto);
+                          const proyectoPrincipal  = proyectosDisponibles.find(proy => proy.nombre_proyecto === formData.id_proyecto);
                           const idProyectoActual = proyectoPrincipal?.id_proyecto;
                           // Si no hay proyecto principal seleccionado, solo excluir los ya agregados
                           if (!idProyectoActual) {
@@ -523,7 +537,7 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
                     
                     <div className="proyectos-lista">
                       {proyectosAdicionales.map(idProyecto => {
-                        const proyecto = proyectos.find(p => p.id_proyecto === idProyecto);
+                        const proyecto = proyectosDisponibles.find(p => p.id_proyecto === idProyecto);
                         return (
                           <div key={idProyecto} className="proyecto-tag">
                             <span>{proyecto?.nombre_proyecto}</span>
