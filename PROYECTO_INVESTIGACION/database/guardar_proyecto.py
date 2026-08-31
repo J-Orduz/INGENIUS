@@ -34,7 +34,7 @@ class GuardarProyecto:
                 return []
 
             query = """
-                SELECT id_proyecto, nombre_proyecto
+                SELECT id_proyecto, nombre_proyecto, imagen
                 FROM PROYECTOS_CURRICULARES
                 ORDER BY nombre_proyecto
             """
@@ -58,7 +58,7 @@ class GuardarProyecto:
                 return None
 
             query = """
-                SELECT id_proyecto, nombre_proyecto
+                SELECT id_proyecto, nombre_proyecto, imagen
                 FROM PROYECTOS_CURRICULARES
                 WHERE id_proyecto = %s
             """
@@ -241,7 +241,7 @@ class GuardarProyecto:
 
     def _obtener_por_id_conexion_abierta(self, id_proyecto: int) -> Optional[Dict[str, Any]]:
         query = """
-            SELECT id_proyecto, nombre_proyecto
+            SELECT id_proyecto, nombre_proyecto, imagen
             FROM PROYECTOS_CURRICULARES
             WHERE id_proyecto = %s
         """
@@ -250,6 +250,54 @@ class GuardarProyecto:
         while self.cursor.nextset():
             pass
         return resultado
+
+    def guardar_imagen(self, id_proyecto: int, nombre_archivo: str) -> Dict[str, Any]:
+        try:
+            if not self.conectar_bd():
+                return {'success': False, 'error': 'No se pudo conectar a la base de datos'}
+
+            query = """
+                UPDATE PROYECTOS_CURRICULARES
+                SET imagen = %s
+                WHERE id_proyecto = %s
+            """
+            self.cursor.execute(query, (nombre_archivo, id_proyecto))
+            self.connection.commit()
+
+            while self.cursor.nextset():
+                pass
+
+            return {'success': True, 'imagen': nombre_archivo}
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            return {'success': False, 'error': str(e)}
+        finally:
+            self.cerrar_conexion()
+
+    def eliminar_imagen(self, id_proyecto: int) -> Dict[str, Any]:
+        try:
+            if not self.conectar_bd():
+                return {'success': False, 'error': 'No se pudo conectar a la base de datos'}
+
+            query = """
+                UPDATE PROYECTOS_CURRICULARES
+                SET imagen = NULL
+                WHERE id_proyecto = %s
+            """
+            self.cursor.execute(query, (id_proyecto,))
+            self.connection.commit()
+
+            while self.cursor.nextset():
+                pass
+
+            return {'success': True}
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            return {'success': False, 'error': str(e)}
+        finally:
+            self.cerrar_conexion()
 
 
 def obtener_todos():
@@ -275,3 +323,13 @@ def actualizar(id_proyecto: int, nombre_proyecto: str):
 def eliminar(id_proyecto: int):
     proyecto = GuardarProyecto()
     return proyecto.eliminar(id_proyecto)
+
+
+def guardar_imagen(id_proyecto: int, nombre_archivo: str):
+    proyecto = GuardarProyecto()
+    return proyecto.guardar_imagen(id_proyecto, nombre_archivo)
+
+
+def eliminar_imagen(id_proyecto: int):
+    proyecto = GuardarProyecto()
+    return proyecto.eliminar_imagen(id_proyecto)

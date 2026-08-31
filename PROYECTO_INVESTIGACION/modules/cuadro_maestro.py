@@ -510,6 +510,7 @@ class CuadroMaestro:
                 SELECT 
                     p.id_proyecto,
                     p.nombre_proyecto,
+                    p.imagen,
                     COUNT(DISTINCT g.id_grupo) AS total_grupos
                 FROM PROYECTOS_CURRICULARES p
                 LEFT JOIN (
@@ -522,7 +523,7 @@ class CuadroMaestro:
                     FROM PROYECTOS_GRUPO
                 ) AS grupos_asociados ON grupos_asociados.id_proyecto = p.id_proyecto
                 LEFT JOIN GRUPOINVESTIGACION g ON grupos_asociados.id_grupo = g.id_grupo
-                GROUP BY p.id_proyecto, p.nombre_proyecto
+                GROUP BY p.id_proyecto, p.nombre_proyecto, p.imagen
                 ORDER BY p.nombre_proyecto
             """
             
@@ -537,6 +538,7 @@ class CuadroMaestro:
                 proyectos.append({
                     'id_proyecto': row['id_proyecto'],
                     'nombre_proyecto': row['nombre_proyecto'],
+                    'imagen': row.get('imagen'),
                     'total_grupos': row['total_grupos']
                 })
             

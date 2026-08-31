@@ -118,6 +118,7 @@ export async function obtenerGrupos(): Promise<ApiResponse<Grupo[]>> {
 export interface Proyecto {
   id_proyecto: number;
   nombre_proyecto: string;
+  imagen: string | null;
 }
 
 export interface ProyectoConGrupos {
@@ -204,6 +205,7 @@ export async function exportarCuadroMaestroProyectoExcel(
 export interface ProyectoConGruposCount {
   id_proyecto: number;
   nombre_proyecto: string;
+  imagen: string | null;
   total_grupos: number;
 }
 
@@ -900,6 +902,101 @@ export interface ResultadoActualizacionProductos {
     eventos_cientificos?: number;
   };
   total_nuevos?: number;
+}
+
+export interface ProyectoCurricular {
+  id_proyecto: number;
+  nombre_proyecto: string;
+  imagen: string | null;
+}
+
+export async function obtenerTodosLosProyectos(): Promise<ApiResponse<ProyectoCurricular[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.error('Error obteniendo todos los proyectos:', error);
+    throw error;
+  }
+}
+
+export async function obtenerProyectoPorId(id: number): Promise<ApiResponse<ProyectoCurricular>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.error(`Error obteniendo proyecto ${id}:`, error);
+    throw error;
+  }
+}
+
+export async function crearProyecto(nombreProyecto: string): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre_proyecto: nombreProyecto }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    return data;
+  } catch (error) {
+    console.error('Error creando proyecto:', error);
+    throw error;
+  }
+}
+
+export async function actualizarProyecto(id: number, nombreProyecto: string): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre_proyecto: nombreProyecto }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    return data;
+  } catch (error) {
+    console.error(`Error actualizando proyecto ${id}:`, error);
+    throw error;
+  }
+}
+
+export async function eliminarProyecto(id: number): Promise<any> {
+  const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    const err: any = new Error(data.detail?.message || data.detail || `Error HTTP: ${response.status}`);
+    err.detail = data.detail;
+    throw err;
+  }
+  return data;
+}
+
+export async function subirImagenProyecto(id: number, archivo: File): Promise<any> {
+  const formData = new FormData();
+  formData.append('archivo', archivo);
+  const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}/imagen`, {
+    method: 'POST',
+    body: formData,
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+  return data;
+}
+
+export async function eliminarImagenProyecto(id: number): Promise<any> {
+  const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}/imagen`, {
+    method: 'DELETE',
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+  return data;
 }
 
 // Actualizar productos de uno o varios grupos desde sus URLs de GrupLAC
