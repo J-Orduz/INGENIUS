@@ -11,6 +11,7 @@ import Actualiza from './pages/Actualiza';
 import GruposInvestigacion from './pages/GruposInvestigacion';
 import ModificacionManual from './pages/ModificacionManual';
 import ModificacionProductos from './pages/ModificacionProductos';
+import ModificacionProyectos from './pages/ModificacionProyectos';
 import Ayuda from './components/Ayuda';
 import './styles/variables.css';
 
@@ -107,6 +108,8 @@ function App() {
         return <ModificacionManual onNavigate={handleNavigate} />;
       case 'modificacion-productos':
         return <ModificacionProductos onNavigate={handleNavigate} />;
+      case 'modificacion-proyectos':
+        return <ModificacionProyectos onNavigate={handleNavigate} />;
       default:
         return <Home onNavigate={handleNavigate} />;
     }

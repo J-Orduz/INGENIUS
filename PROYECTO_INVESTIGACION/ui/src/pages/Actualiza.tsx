@@ -26,6 +26,14 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       'data-tour': 'update-card-productos'
     },
     {
+      id: 'modificacion-proyectos',
+      title: 'Modificación de Proyectos Curriculares',
+      description: 'Cree, modifique o elimine proyectos curriculares. Mantenga actualizada la lista de programas asociados a los grupos de investigación.',
+      icon: './Modificacion.png',
+      buttonText: 'Modificar Proyecto Curricular',
+      disabled: false
+    },
+    {
       id: 'modificacion-vigencia',
       title: 'Modificación de Vigencia de Revistas',
       description: 'Actualice la clasificación y vigencia de revistas nacionales e internacionales desde los datos oficiales de Publindex MinCiencias.',
