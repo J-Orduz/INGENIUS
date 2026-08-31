@@ -672,8 +672,8 @@ async def obtener_lista_proyectos():
     Útil para poblar dropdowns en el frontend
     """
     try:
-        prod = productividad.Productividad()
-        proyectos = prod.consultar_proyectos()
+        from modules import proyecto as proyecto_mod
+        proyectos = proyecto_mod.obtener_proyectos()
         
         return {
             "status": "success",
@@ -685,6 +685,139 @@ async def obtener_lista_proyectos():
         raise HTTPException(
             status_code=500,
             detail=f"Error al obtener la lista de proyectos: {str(e)}"
+        )
+
+
+@app.get("/api/proyectos/{id_proyecto}")
+async def obtener_proyecto_por_id(id_proyecto: int):
+    """
+    Obtiene un proyecto curricular por ID
+    """
+    try:
+        from modules import proyecto as proyecto_mod
+        datos = proyecto_mod.obtener_proyecto_por_id(id_proyecto)
+
+        if not datos:
+            raise HTTPException(
+                status_code=404,
+                detail=f"No se encontro el proyecto curricular con ID: {id_proyecto}"
+            )
+
+        return {
+            "status": "success",
+            "data": datos
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al obtener el proyecto curricular: {str(e)}"
+        )
+
+
+@app.post("/api/proyectos")
+async def crear_proyecto_curricular(
+    nombre_proyecto: str = Body(..., embed=True, description="Nombre del proyecto curricular")
+):
+    """
+    Crea un proyecto curricular
+    """
+    try:
+        from modules import proyecto as proyecto_mod
+        resultado = proyecto_mod.crear_proyecto(nombre_proyecto)
+
+        if not resultado['success']:
+            raise HTTPException(
+                status_code=400,
+                detail=resultado.get('error', 'Error al crear el proyecto curricular')
+            )
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "data": resultado['data']
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al crear el proyecto curricular: {str(e)}"
+        )
+
+
+@app.patch("/api/proyectos/{id_proyecto}")
+async def actualizar_proyecto_curricular(
+    id_proyecto: int,
+    nombre_proyecto: Optional[str] = Body(None, embed=True, description="Nombre del proyecto curricular")
+):
+    """
+    Actualiza parcialmente un proyecto curricular
+    """
+    try:
+        from modules import proyecto as proyecto_mod
+        datos_actualizar = {}
+
+        if nombre_proyecto is not None:
+            datos_actualizar['nombre_proyecto'] = nombre_proyecto
+
+        resultado = proyecto_mod.actualizar_proyecto(id_proyecto, datos_actualizar)
+
+        if not resultado['success']:
+            raise HTTPException(
+                status_code=400,
+                detail=resultado.get('error', 'Error al actualizar el proyecto curricular')
+            )
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "data": resultado['data']
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al actualizar el proyecto curricular: {str(e)}"
+        )
+
+
+@app.delete("/api/proyectos/{id_proyecto}")
+async def eliminar_proyecto_curricular(id_proyecto: int):
+    """
+    Elimina un proyecto curricular si no tiene grupos asociados
+    """
+    try:
+        from modules import proyecto as proyecto_mod
+        resultado = proyecto_mod.eliminar_proyecto(id_proyecto)
+
+        if not resultado['success']:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": resultado.get('error', 'Error al eliminar el proyecto curricular'),
+                    "asociaciones": resultado.get('asociaciones')
+                }
+            )
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "id_proyecto": resultado['id_proyecto'],
+            "nombre_proyecto": resultado['nombre_proyecto']
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al eliminar el proyecto curricular: {str(e)}"
         )
 
 
