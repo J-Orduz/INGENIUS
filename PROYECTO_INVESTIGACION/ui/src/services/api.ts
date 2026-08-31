@@ -118,6 +118,7 @@ export async function obtenerGrupos(): Promise<ApiResponse<Grupo[]>> {
 export interface Proyecto {
   id_proyecto: number;
   nombre_proyecto: string;
+  imagen: string | null;
 }
 
 export interface ProyectoConGrupos {
@@ -204,6 +205,7 @@ export async function exportarCuadroMaestroProyectoExcel(
 export interface ProyectoConGruposCount {
   id_proyecto: number;
   nombre_proyecto: string;
+  imagen: string | null;
   total_grupos: number;
 }
 
@@ -905,6 +907,7 @@ export interface ResultadoActualizacionProductos {
 export interface ProyectoCurricular {
   id_proyecto: number;
   nombre_proyecto: string;
+  imagen: string | null;
 }
 
 export async function obtenerTodosLosProyectos(): Promise<ApiResponse<ProyectoCurricular[]>> {
@@ -972,6 +975,27 @@ export async function eliminarProyecto(id: number): Promise<any> {
     err.detail = data.detail;
     throw err;
   }
+  return data;
+}
+
+export async function subirImagenProyecto(id: number, archivo: File): Promise<any> {
+  const formData = new FormData();
+  formData.append('archivo', archivo);
+  const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}/imagen`, {
+    method: 'POST',
+    body: formData,
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+  return data;
+}
+
+export async function eliminarImagenProyecto(id: number): Promise<any> {
+  const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}/imagen`, {
+    method: 'DELETE',
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
   return data;
 }
 

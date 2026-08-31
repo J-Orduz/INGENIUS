@@ -7,9 +7,11 @@ interface ProjectCardProps {
   total_grupos: number;
   onClick: (id_proyecto: number) => void;
   icono?: string;
+  imagen?: string | null;
 }
 
-// Mapeo de nombres de proyectos a rutas de imágenes
+const API_BASE_URL = 'http://localhost:8001';
+
 const getProjectIcon = (nombre_proyecto: string): string => {
   const iconMap: { [key: string]: string } = {
     'Ingeniería Catastral y Geodesia': './Catastral.png',
@@ -22,8 +24,8 @@ const getProjectIcon = (nombre_proyecto: string): string => {
   return iconMap[nombre_proyecto] || './default-project.png';
 };
 
-const ProjectCard: React.FC<ProjectCardProps> = ({ id_proyecto, nombre_proyecto, total_grupos, onClick, icono }) => {
-  const iconPath = icono || getProjectIcon(nombre_proyecto);
+const ProjectCard: React.FC<ProjectCardProps> = ({ id_proyecto, nombre_proyecto, total_grupos, onClick, icono, imagen }) => {
+  const iconPath = imagen ? `${API_BASE_URL}/api/proyectos/${id_proyecto}/imagen` : (icono || getProjectIcon(nombre_proyecto));
   return (
     <div 
       className="project-card"

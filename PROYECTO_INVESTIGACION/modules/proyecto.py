@@ -54,3 +54,16 @@ def actualizar_proyecto(id_proyecto: int, datos: Dict[str, Any]) -> Dict[str, An
 def eliminar_proyecto(id_proyecto: int) -> Dict[str, Any]:
     """Elimina un proyecto curricular si no tiene asociaciones"""
     return guardar_proyecto.eliminar(id_proyecto)
+
+
+def subir_imagen(id_proyecto: int, nombre_archivo: str) -> Dict[str, Any]:
+    """Guarda la ruta de la imagen en la base de datos"""
+    proyecto = guardar_proyecto.obtener_por_id(id_proyecto)
+    if not proyecto:
+        return {'success': False, 'error': f'No existe un proyecto curricular con ID: {id_proyecto}'}
+    return guardar_proyecto.guardar_imagen(id_proyecto, nombre_archivo)
+
+
+def eliminar_imagen(id_proyecto: int) -> Dict[str, Any]:
+    """Elimina la imagen de un proyecto curricular"""
+    return guardar_proyecto.eliminar_imagen(id_proyecto)

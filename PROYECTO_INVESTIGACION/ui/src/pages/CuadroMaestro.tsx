@@ -146,6 +146,7 @@ const CuadroMaestroPrincipal: React.FC<CuadroMaestroPrincipalProps> = ({ onNavig
                   nombre_proyecto={proyecto.nombre_proyecto}
                   total_grupos={proyecto.total_grupos}
                   onClick={handleProjectClick}
+                  imagen={proyecto.imagen}
                 />
               </div>
             ))}

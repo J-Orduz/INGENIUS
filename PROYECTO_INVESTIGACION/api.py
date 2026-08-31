@@ -1,5 +1,6 @@
-from fastapi import FastAPI, Body, Query, HTTPException, Request
+from fastapi import FastAPI, Body, Query, HTTPException, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from typing import Optional, List, Dict, Any
 import pandas as pd
 from datetime import datetime
@@ -819,6 +820,88 @@ async def eliminar_proyecto_curricular(id_proyecto: int):
             status_code=500,
             detail=f"Error al eliminar el proyecto curricular: {str(e)}"
         )
+
+
+UPLOADS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads", "proyectos")
+os.makedirs(UPLOADS_DIR, exist_ok=True)
+
+ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
+
+@app.post("/api/proyectos/{id_proyecto}/imagen")
+async def subir_imagen_proyecto(id_proyecto: int, archivo: UploadFile = File(...)):
+    ext = os.path.splitext(archivo.filename)[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Tipo de archivo no permitido. Use: {', '.join(ALLOWED_EXTENSIONS)}"
+        )
+
+    from modules import proyecto as proyecto_mod
+    proyecto = proyecto_mod.obtener_proyecto_por_id(id_proyecto)
+    if not proyecto:
+        raise HTTPException(status_code=404, detail=f"No se encontro el proyecto con ID: {id_proyecto}")
+
+    nombre_archivo = f"{id_proyecto}{ext}"
+    ruta_completa = os.path.join(UPLOADS_DIR, nombre_archivo)
+
+    contenido = await archivo.read()
+    with open(ruta_completa, "wb") as f:
+        f.write(contenido)
+
+    resultado = proyecto_mod.subir_imagen(id_proyecto, nombre_archivo)
+    if not resultado['success']:
+        os.remove(ruta_completa)
+        raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al guardar la imagen'))
+
+    return {
+        "status": "success",
+        "message": "Imagen subida correctamente",
+        "imagen": nombre_archivo
+    }
+
+
+@app.get("/api/proyectos/{id_proyecto}/imagen")
+async def obtener_imagen_proyecto(id_proyecto: int):
+    from modules import proyecto as proyecto_mod
+    proyecto = proyecto_mod.obtener_proyecto_por_id(id_proyecto)
+    if not proyecto:
+        raise HTTPException(status_code=404, detail=f"No se encontro el proyecto con ID: {id_proyecto}")
+
+    imagen = proyecto.get('imagen')
+    if not imagen:
+        raise HTTPException(status_code=404, detail="El proyecto no tiene imagen")
+
+    ruta_completa = os.path.join(UPLOADS_DIR, imagen)
+    if not os.path.exists(ruta_completa):
+        raise HTTPException(status_code=404, detail="Archivo de imagen no encontrado")
+
+    ext = os.path.join(imagen)[1:].lower()
+    mime_types = {
+        "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
+        "gif": "image/gif", "webp": "image/webp"
+    }
+
+    return FileResponse(ruta_completa, media_type=mime_types.get(ext, "image/png"))
+
+
+@app.delete("/api/proyectos/{id_proyecto}/imagen")
+async def eliminar_imagen_proyecto(id_proyecto: int):
+    from modules import proyecto as proyecto_mod
+    proyecto = proyecto_mod.obtener_proyecto_por_id(id_proyecto)
+    if not proyecto:
+        raise HTTPException(status_code=404, detail=f"No se encontro el proyecto con ID: {id_proyecto}")
+
+    imagen = proyecto.get('imagen')
+    if imagen:
+        ruta_completa = os.path.join(UPLOADS_DIR, imagen)
+        if os.path.exists(ruta_completa):
+            os.remove(ruta_completa)
+
+    resultado = proyecto_mod.eliminar_imagen(id_proyecto)
+    if not resultado['success']:
+        raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al eliminar la imagen'))
+
+    return {"status": "success", "message": "Imagen eliminada correctamente"}
 
 
 @app.get("/api/tipos-producto")

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { obtenerTodosLosProyectos, crearProyecto, actualizarProyecto, eliminarProyecto } from '../services/api';
+import React, { useState, useEffect, useRef } from 'react';
+import { obtenerTodosLosProyectos, crearProyecto, actualizarProyecto, eliminarProyecto, subirImagenProyecto, eliminarImagenProyecto } from '../services/api';
 import type { ProyectoCurricular } from '../services/api';
 import '../styles/ModificacionProyectos.css';
 
@@ -21,6 +21,8 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
   const [nombreProyecto, setNombreProyecto] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     cargarDatos();
@@ -60,6 +62,47 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
     setNombreProyecto(proyecto.nombre_proyecto);
     setSaveMessage(null);
     setShowDeleteConfirm(false);
+  };
+
+  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !selectedProyecto) return;
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      setSaveMessage({ type: 'error', text: 'Tipo de archivo no permitido. Use PNG, JPG, GIF o WEBP.' });
+      return;
+    }
+
+    setUploadingImage(true);
+    setSaveMessage(null);
+    try {
+      await subirImagenProyecto(selectedProyecto.id_proyecto, file);
+      setSelectedProyecto({ ...selectedProyecto, imagen: `${selectedProyecto.id_proyecto}${file.name.substring(file.name.lastIndexOf('.'))}` });
+      setSaveMessage({ type: 'success', text: 'Imagen subida correctamente' });
+      await cargarDatos();
+    } catch (err: any) {
+      setSaveMessage({ type: 'error', text: err?.message || 'Error al subir la imagen' });
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleDeleteImage = async () => {
+    if (!selectedProyecto) return;
+    setUploadingImage(true);
+    setSaveMessage(null);
+    try {
+      await eliminarImagenProyecto(selectedProyecto.id_proyecto);
+      setSelectedProyecto({ ...selectedProyecto, imagen: null });
+      setSaveMessage({ type: 'success', text: 'Imagen eliminada correctamente' });
+      await cargarDatos();
+    } catch (err: any) {
+      setSaveMessage({ type: 'error', text: err?.message || 'Error al eliminar la imagen' });
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const handleCreate = () => {
@@ -223,6 +266,64 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
                 </div>
               </div>
 
+              {!isCreating && selectedProyecto && (
+                <div className="form-group full-width" style={{ marginTop: '16px' }}>
+                  <label>Imagen del Proyecto</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '8px' }}>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
+                      onChange={handleUploadImage}
+                      style={{ display: 'none' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadingImage}
+                      style={{
+                        padding: '8px 16px',
+                        backgroundColor: '#2563eb',
+                        color: 'white',
+                        border: 'none',
+                        borderRadius: '6px',
+                        cursor: uploadingImage ? 'not-allowed' : 'pointer',
+                        fontSize: '14px'
+                      }}
+                    >
+                      {uploadingImage ? 'Subiendo...' : selectedProyecto.imagen ? 'Cambiar Imagen' : 'Subir Imagen'}
+                    </button>
+                    {selectedProyecto.imagen && (
+                      <button
+                        type="button"
+                        onClick={handleDeleteImage}
+                        disabled={uploadingImage}
+                        style={{
+                          padding: '8px 16px',
+                          backgroundColor: '#dc2626',
+                          color: 'white',
+                          border: 'none',
+                          borderRadius: '6px',
+                          cursor: uploadingImage ? 'not-allowed' : 'pointer',
+                          fontSize: '14px'
+                        }}
+                      >
+                        Eliminar Imagen
+                      </button>
+                    )}
+                  </div>
+                  {selectedProyecto.imagen && (
+                    <div style={{ marginTop: '12px' }}>
+                      <img
+                        src={`http://localhost:8001/api/proyectos/${selectedProyecto.id_proyecto}/imagen`}
+                        alt={selectedProyecto.nombre_proyecto}
+                        style={{ maxWidth: '200px', maxHeight: '150px', borderRadius: '8px', objectFit: 'cover' }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="form-buttons">
                 {!isCreating && (
                   <button type="button" onClick={() => setShowDeleteConfirm(true)} className="btn-eliminar" disabled={saving || deleting}>
@@ -256,7 +357,7 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
         <div className="descripcion-card">
           <p>
             Seleccione un proyecto curricular para modificar su nombre o eliminarlo.
-            También puede crear un nuevo proyecto curricular usando el botón de abajo.
+            También puede crear un nuevo proyecto curricular usando el botón de "Crear Nuevo Proyecto".
           </p>
         </div>
 
