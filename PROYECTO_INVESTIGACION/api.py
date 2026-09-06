@@ -1248,6 +1248,9 @@ async def obtener_proyecto_investigacion_por_id(id_proyecto: str):
         productos_esperados = prod_mod.obtener_productos_esperados(id_proyecto)
         productos_entregados = prod_mod.obtener_productos_entregados(id_proyecto)
 
+        from modules import novedades_proyectos_investigacion as nov_mod
+        novedades = nov_mod.obtener_novedades_por_proyecto(id_proyecto)
+
         proyecto['semilleros'] = semilleros
         proyecto['coinvestigadores'] = coinvestigadores
         proyecto['estudiantes'] = estudiantes
@@ -1255,6 +1258,7 @@ async def obtener_proyecto_investigacion_por_id(id_proyecto: str):
         proyecto['informes_parciales'] = informes
         proyecto['productos_esperados'] = productos_esperados
         proyecto['productos_entregados'] = productos_entregados
+        proyecto['novedades'] = novedades
 
         return {"status": "success", "data": proyecto}
     except HTTPException:
@@ -1701,6 +1705,173 @@ async def guardar_productos_entregados(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al guardar productos entregados: {str(e)}")
+
+
+# ENDPOINTS DE TIPOS DE NOVEDAD
+
+@app.get("/api/tipos-novedad")
+async def obtener_tipos_novedad():
+    try:
+        from modules import novedades_proyectos_investigacion as nov_mod
+        tipos = nov_mod.obtener_tipos_novedad()
+        return {"status": "success", "data": tipos}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener tipos de novedad: {str(e)}")
+
+
+@app.get("/api/tipos-novedad/{id_tipo}")
+async def obtener_tipo_novedad_por_id(id_tipo: str):
+    try:
+        from modules import novedades_proyectos_investigacion as nov_mod
+        tipo = nov_mod.obtener_tipo_novedad_por_id(id_tipo)
+        if not tipo:
+            raise HTTPException(status_code=404, detail=f"No se encontro el tipo de novedad con ID: {id_tipo}")
+        return {"status": "success", "data": tipo}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener el tipo de novedad: {str(e)}")
+
+
+@app.post("/api/tipos-novedad")
+async def crear_tipo_novedad(
+    nombre_tipo_novedad: str = Body(..., embed=True, description="Nombre del tipo de novedad")
+):
+    try:
+        from modules import novedades_proyectos_investigacion as nov_mod
+        resultado = nov_mod.crear_tipo_novedad(nombre_tipo_novedad)
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al crear el tipo de novedad'))
+        return {"status": "success", "message": resultado['message'], "data": resultado['data']}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al crear el tipo de novedad: {str(e)}")
+
+
+@app.patch("/api/tipos-novedad/{id_tipo}")
+async def actualizar_tipo_novedad(
+    id_tipo: str,
+    nombre_tipo_novedad: Optional[str] = Body(None, embed=True, description="Nombre del tipo de novedad")
+):
+    try:
+        from modules import novedades_proyectos_investigacion as nov_mod
+        if nombre_tipo_novedad is None:
+            raise HTTPException(status_code=400, detail="El nombre del tipo de novedad es obligatorio")
+        resultado = nov_mod.actualizar_tipo_novedad(id_tipo, nombre_tipo_novedad)
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al actualizar'))
+        return {"status": "success", "message": resultado['message'], "data": resultado['data']}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al actualizar el tipo de novedad: {str(e)}")
+
+
+@app.delete("/api/tipos-novedad/{id_tipo}")
+async def eliminar_tipo_novedad(id_tipo: str):
+    try:
+        from modules import novedades_proyectos_investigacion as nov_mod
+        resultado = nov_mod.eliminar_tipo_novedad(id_tipo)
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail={"message": resultado.get('error'), "asociaciones": resultado.get('asociaciones')})
+        return {"status": "success", "message": resultado['message'], "id_tipo_novedad": resultado['id_tipo_novedad']}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al eliminar el tipo de novedad: {str(e)}")
+
+
+# ENDPOINTS DE NOVEDADES
+
+@app.get("/api/proyectos-investigacion/{id_proyecto}/novedades")
+async def obtener_novedades_proyecto(id_proyecto: str):
+    try:
+        from modules import novedades_proyectos_investigacion as nov_mod
+        novedades = nov_mod.obtener_novedades_por_proyecto(id_proyecto)
+        return {"status": "success", "data": novedades}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener novedades: {str(e)}")
+
+
+@app.get("/api/novedades/{id_novedad}")
+async def obtener_novedad_por_id(id_novedad: str):
+    try:
+        from modules import novedades_proyectos_investigacion as nov_mod
+        novedad = nov_mod.obtener_novedad_por_id(id_novedad)
+        if not novedad:
+            raise HTTPException(status_code=404, detail=f"No se encontro la novedad con ID: {id_novedad}")
+        return {"status": "success", "data": novedad}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener la novedad: {str(e)}")
+
+
+@app.post("/api/novedades")
+async def crear_novedad(
+    proyecto_investigacion_id: str = Body(..., embed=True),
+    tipo_novedad_id: str = Body(..., embed=True),
+    motivo: Optional[str] = Body(None, embed=True),
+    descripcion: Optional[str] = Body(None, embed=True)
+):
+    try:
+        from modules import novedades_proyectos_investigacion as nov_mod
+        datos = {
+            'proyecto_investigacion_id': proyecto_investigacion_id,
+            'tipo_novedad_id': tipo_novedad_id,
+            'motivo': motivo,
+            'descripcion': descripcion
+        }
+        resultado = nov_mod.crear_novedad(datos)
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al crear la novedad'))
+        return {"status": "success", "message": resultado['message'], "data": resultado['data']}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al crear la novedad: {str(e)}")
+
+
+@app.patch("/api/novedades/{id_novedad}")
+async def actualizar_novedad(
+    id_novedad: str,
+    motivo: Optional[str] = Body(None, embed=True),
+    descripcion: Optional[str] = Body(None, embed=True),
+    tipo_novedad_id: Optional[str] = Body(None, embed=True)
+):
+    try:
+        from modules import novedades_proyectos_investigacion as nov_mod
+        datos_actualizar = {}
+        if motivo is not None:
+            datos_actualizar['motivo'] = motivo
+        if descripcion is not None:
+            datos_actualizar['descripcion'] = descripcion
+        if tipo_novedad_id is not None:
+            datos_actualizar['tipo_novedad_id'] = tipo_novedad_id
+
+        resultado = nov_mod.actualizar_novedad(id_novedad, datos_actualizar)
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al actualizar la novedad'))
+        return {"status": "success", "message": resultado['message'], "data": resultado['data']}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al actualizar la novedad: {str(e)}")
+
+
+# @app.delete("/api/novedades/{id_novedad}")
+# async def eliminar_novedad(id_novedad: str):
+#     try:
+#         from modules import novedades_proyectos_investigacion as nov_mod
+#         resultado = nov_mod.eliminar_novedad(id_novedad)
+#         if not resultado['success']:
+#             raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al eliminar la novedad'))
+#         return {"status": "success", "message": resultado['message'], "id_novedad": resultado['id_novedad']}
+#     except HTTPException:
+#         raise
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=f"Error al eliminar la novedad: {str(e)}")
 
 
 @app.get("/api/tipos-producto")
