@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from database import guardar_proyectos_investigacion
+from database import guardar_informes_parciales
 
 
 ESTADOS_VALIDOS = {'VIGENTE', 'CANCELADO', 'FINALIZADO', 'SUSPENDIDO', 'CRITICO', 'PROCESO DE FINALIZACION'}
@@ -63,7 +64,17 @@ def crear_proyecto_investigacion(datos: Dict[str, Any]) -> Dict[str, Any]:
         'investigador_principal_id': datos.get('investigador_principal_id'),
     }
 
-    return guardar_proyectos_investigacion.crear(datos_limpios)
+    resultado = guardar_proyectos_investigacion.crear(datos_limpios)
+
+    if resultado['success'] and resultado.get('data', {}).get('id_proyecto_investigacion'):
+        id_proyecto = resultado['data']['id_proyecto_investigacion']
+        guardar_informes_parciales.sincronizar_por_fechas(
+            id_proyecto,
+            datos_limpios['fecha_inicio'],
+            datos_limpios['fecha_finalizacion']
+        )
+
+    return resultado
 
 
 def actualizar_proyecto_investigacion(id_proyecto: str, datos: Dict[str, Any]) -> Dict[str, Any]:
@@ -88,7 +99,18 @@ def actualizar_proyecto_investigacion(id_proyecto: str, datos: Dict[str, Any]) -
         if datos['estado'] not in ESTADOS_VALIDOS:
             return {'success': False, 'error': f'Estado no valido. Valores permitidos: {", ".join(sorted(ESTADOS_VALIDOS))}'}
 
-    return guardar_proyectos_investigacion.actualizar(id_proyecto, datos)
+    resultado = guardar_proyectos_investigacion.actualizar(id_proyecto, datos)
+
+    if resultado['success'] and ('fecha_inicio' in datos or 'fecha_finalizacion' in datos):
+        proyecto = guardar_proyectos_investigacion.obtener_por_id(id_proyecto)
+        if proyecto:
+            guardar_informes_parciales.sincronizar_por_fechas(
+                id_proyecto,
+                str(proyecto['fecha_inicio']),
+                str(proyecto['fecha_finalizacion'])
+            )
+
+    return resultado
 
 
 def eliminar_proyecto_investigacion(id_proyecto: str) -> Dict[str, Any]:
@@ -125,3 +147,19 @@ def asociar_grupos(id_proyecto: str, grupo_ids: List[int]) -> Dict[str, Any]:
 
 def obtener_grupos(id_proyecto: str):
     return guardar_proyectos_investigacion.obtener_grupos(id_proyecto)
+
+
+def obtener_informes_parciales(id_proyecto: str):
+    return guardar_informes_parciales.obtener_por_proyecto(id_proyecto)
+
+
+def actualizar_informe_parcial(id_informe: str, datos: Dict[str, Any]) -> Dict[str, Any]:
+    if not datos:
+        return {'success': False, 'error': 'No se proporcionaron campos para actualizar'}
+
+    campos_permitidos = ['nombre_informe', 'fecha_solicitud', 'estado']
+    campos_a_actualizar = {k: v for k, v in datos.items() if k in campos_permitidos}
+    if not campos_a_actualizar:
+        return {'success': False, 'error': 'No se proporcionaron campos validos para actualizar'}
+
+    return guardar_informes_parciales.actualizar(id_informe, campos_a_actualizar)

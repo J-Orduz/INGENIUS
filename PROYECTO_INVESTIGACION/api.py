@@ -1242,11 +1242,13 @@ async def obtener_proyecto_investigacion_por_id(id_proyecto: str):
         coinvestigadores = pi_mod.obtener_coinvestigadores(id_proyecto)
         estudiantes = pi_mod.obtener_estudiantes(id_proyecto)
         grupos = pi_mod.obtener_grupos(id_proyecto)
+        informes = pi_mod.obtener_informes_parciales(id_proyecto)
 
         proyecto['semilleros'] = semilleros
         proyecto['coinvestigadores'] = coinvestigadores
         proyecto['estudiantes'] = estudiantes
         proyecto['grupos'] = grupos
+        proyecto['informes_parciales'] = informes
 
         return {"status": "success", "data": proyecto}
     except HTTPException:
@@ -1513,6 +1515,53 @@ async def asociar_grupos_proyecto(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al asociar grupos: {str(e)}")
+
+
+# ENDPOINTS DE INFORMES PARCIALES
+
+@app.get("/api/proyectos-investigacion/{id_proyecto}/informes")
+async def obtener_informes_proyecto(id_proyecto: str):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        informes = pi_mod.obtener_informes_parciales(id_proyecto)
+        return {"status": "success", "data": informes}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener informes: {str(e)}")
+
+
+@app.patch("/api/informes/{id_informe}")
+async def actualizar_informe_parcial(
+    id_informe: str,
+    nombre_informe: Optional[str] = Body(None, embed=True),
+    fecha_solicitud: Optional[str] = Body(None, embed=True),
+    estado: Optional[str] = Body(None, embed=True)
+):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        datos_actualizar = {}
+        if nombre_informe is not None:
+            datos_actualizar['nombre_informe'] = nombre_informe
+        if fecha_solicitud is not None:
+            datos_actualizar['fecha_solicitud'] = fecha_solicitud
+        if estado is not None:
+            if estado not in ('PRESENTADO', 'NO SE HA PRESENTADO'):
+                raise HTTPException(status_code=400, detail='Estado no valido. Use: PRESENTADO o NO SE HA PRESENTADO')
+            datos_actualizar['estado'] = estado
+
+        resultado = pi_mod.actualizar_informe_parcial(id_informe, datos_actualizar)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al actualizar el informe'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "data": resultado['data']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al actualizar el informe: {str(e)}")
 
 
 @app.get("/api/tipos-producto")
