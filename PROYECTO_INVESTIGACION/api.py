@@ -1244,11 +1244,17 @@ async def obtener_proyecto_investigacion_por_id(id_proyecto: str):
         grupos = pi_mod.obtener_grupos(id_proyecto)
         informes = pi_mod.obtener_informes_parciales(id_proyecto)
 
+        from modules import productos_proyectos_investigacion as prod_mod
+        productos_esperados = prod_mod.obtener_productos_esperados(id_proyecto)
+        productos_entregados = prod_mod.obtener_productos_entregados(id_proyecto)
+
         proyecto['semilleros'] = semilleros
         proyecto['coinvestigadores'] = coinvestigadores
         proyecto['estudiantes'] = estudiantes
         proyecto['grupos'] = grupos
         proyecto['informes_parciales'] = informes
+        proyecto['productos_esperados'] = productos_esperados
+        proyecto['productos_entregados'] = productos_entregados
 
         return {"status": "success", "data": proyecto}
     except HTTPException:
@@ -1562,6 +1568,139 @@ async def actualizar_informe_parcial(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al actualizar el informe: {str(e)}")
+
+
+# ENDPOINTS DE TIPOS DE PRODUCTOS
+
+@app.get("/api/tipos-productos")
+async def obtener_tipos_productos():
+    try:
+        from modules import productos_proyectos_investigacion as prod_mod
+        tipos = prod_mod.obtener_tipos_productos()
+        return {"status": "success", "data": tipos}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener tipos de productos: {str(e)}")
+
+
+@app.get("/api/tipos-productos/{id_tipo}")
+async def obtener_tipo_producto_por_id(id_tipo: str):
+    try:
+        from modules import productos_proyectos_investigacion as prod_mod
+        tipo = prod_mod.obtener_tipo_producto_por_id(id_tipo)
+        if not tipo:
+            raise HTTPException(status_code=404, detail=f"No se encontro el tipo de producto con ID: {id_tipo}")
+        return {"status": "success", "data": tipo}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener el tipo de producto: {str(e)}")
+
+
+@app.post("/api/tipos-productos")
+async def crear_tipo_producto(
+    nombre_tipo_producto: str = Body(..., embed=True, description="Nombre del tipo de producto")
+):
+    try:
+        from modules import productos_proyectos_investigacion as prod_mod
+        resultado = prod_mod.crear_tipo_producto(nombre_tipo_producto)
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al crear el tipo de producto'))
+        return {"status": "success", "message": resultado['message'], "data": resultado['data']}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al crear el tipo de producto: {str(e)}")
+
+
+@app.patch("/api/tipos-productos/{id_tipo}")
+async def actualizar_tipo_producto(
+    id_tipo: str,
+    nombre_tipo_producto: Optional[str] = Body(None, embed=True, description="Nombre del tipo de producto")
+):
+    try:
+        from modules import productos_proyectos_investigacion as prod_mod
+        if nombre_tipo_producto is None:
+            raise HTTPException(status_code=400, detail="El nombre del tipo de producto es obligatorio")
+        resultado = prod_mod.actualizar_tipo_producto(id_tipo, nombre_tipo_producto)
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al actualizar el tipo de producto'))
+        return {"status": "success", "message": resultado['message'], "data": resultado['data']}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al actualizar el tipo de producto: {str(e)}")
+
+
+@app.delete("/api/tipos-productos/{id_tipo}")
+async def eliminar_tipo_producto(id_tipo: str):
+    try:
+        from modules import productos_proyectos_investigacion as prod_mod
+        resultado = prod_mod.eliminar_tipo_producto(id_tipo)
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail={"message": resultado.get('error', 'Error al eliminar'), "asociaciones": resultado.get('asociaciones')})
+        return {"status": "success", "message": resultado['message'], "id_tipo_producto": resultado['id_tipo_producto']}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al eliminar el tipo de producto: {str(e)}")
+
+
+# ENDPOINTS DE PRODUCTOS ESPERADOS
+
+@app.get("/api/proyectos-investigacion/{id_proyecto}/productos-esperados")
+async def obtener_productos_esperados(id_proyecto: str):
+    try:
+        from modules import productos_proyectos_investigacion as prod_mod
+        productos = prod_mod.obtener_productos_esperados(id_proyecto)
+        return {"status": "success", "data": productos}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener productos esperados: {str(e)}")
+
+
+@app.put("/api/proyectos-investigacion/{id_proyecto}/productos-esperados")
+async def guardar_productos_esperados(
+    id_proyecto: str,
+    productos: List[Dict[str, Any]] = Body(..., embed=True, description="Lista de productos esperados")
+):
+    try:
+        from modules import productos_proyectos_investigacion as prod_mod
+        resultado = prod_mod.guardar_productos_esperados(id_proyecto, productos)
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al guardar productos esperados'))
+        return {"status": "success", "message": resultado['message'], "total": resultado['total']}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al guardar productos esperados: {str(e)}")
+
+
+# ENDPOINTS DE PRODUCTOS ENTREGADOS
+
+@app.get("/api/proyectos-investigacion/{id_proyecto}/productos-entregados")
+async def obtener_productos_entregados(id_proyecto: str):
+    try:
+        from modules import productos_proyectos_investigacion as prod_mod
+        productos = prod_mod.obtener_productos_entregados(id_proyecto)
+        return {"status": "success", "data": productos}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener productos entregados: {str(e)}")
+
+
+@app.put("/api/proyectos-investigacion/{id_proyecto}/productos-entregados")
+async def guardar_productos_entregados(
+    id_proyecto: str,
+    productos: List[Dict[str, Any]] = Body(..., embed=True, description="Lista de productos entregados")
+):
+    try:
+        from modules import productos_proyectos_investigacion as prod_mod
+        resultado = prod_mod.guardar_productos_entregados(id_proyecto, productos)
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al guardar productos entregados'))
+        return {"status": "success", "message": resultado['message'], "total": resultado['total']}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al guardar productos entregados: {str(e)}")
 
 
 @app.get("/api/tipos-producto")
