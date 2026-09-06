@@ -1,6 +1,7 @@
 CREATE TABLE PROYECTOS_CURRICULARES( 
      id_proyecto INT PRIMARY KEY AUTO_INCREMENT, 
-     nombre_proyecto VARCHAR(50) NOT NULL 
+     nombre_proyecto VARCHAR(50) NOT NULL,
+     imagen VARCHAR(2000) NULL
 ); 
 
 CREATE TABLE GRUPOINVESTIGACION( 
@@ -135,3 +136,119 @@ CREATE TABLE PROTOTIPOS(
      autores VARCHAR(150), 
      FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE
 ); 
+
+CREATE TABLE INVESTIGADORES(
+     id_investigador VARCHAR(36) DEFAULT (UUID()) PRIMARY KEY,
+     nombre VARCHAR(300) NOT NULL UNIQUE,
+     link_cvlac VARCHAR(200)
+);
+
+CREATE TABLE PROYECTOS_INVESTIGACION(
+     id_proyecto_investigacion VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_proyecto VARCHAR(700) NOT NULL UNIQUE,
+     estado VARCHAR(100) CHECK(estado IN('VIGENTE', 'CANCELADO', 'FINALIZADO', 'SUSPENDIDO', 'CRITICO', 'PROCESO DE FINALIZACION')) DEFAULT('VIGENTE'),
+     codigo VARCHAR(20) NOT NULL UNIQUE,
+     fecha_inicio DATE NOT NULL,
+     fecha_finalizacion DATE NOT NULL,
+     convocatoria VARCHAR(10),
+     fecha_aprob_consejo DATE,
+     num_acta_consejo VARCHAR(15),
+     fecha_aprob_comite DATE,
+     num_acta_comite VARCHAR(15),
+     fecha_aprob_cierre_comite DATE,
+     num_acta_cierre VARCHAR(15),
+     investigador_principal_id VARCHAR(36),
+     FOREIGN KEY(investigador_principal_id) REFERENCES INVESTIGADORES(id_investigador) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE COINVESTIGADORES(
+     investigador_id VARCHAR(36),
+     proyecto_investigacion_id VARCHAR(36),
+     PRIMARY KEY(investigador_id, proyecto_investigacion_id),
+     FOREIGN KEY(investigador_id) REFERENCES INVESTIGADORES(id_investigador),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion)
+);
+
+CREATE TABLE ESTUDIANTES(
+     id_estudiante VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_estudiante VARCHAR(300) NOT NULL UNIQUE
+);
+
+CREATE TABLE ESTUDIANTESPROYECTO(
+     estudiante_id VARCHAR(36),
+     proyecto_investigacion_id VARCHAR(36),
+     PRIMARY KEY(estudiante_id, proyecto_investigacion_id),
+     FOREIGN KEY(estudiante_id) REFERENCES ESTUDIANTES(id_estudiante),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion)
+);
+
+CREATE TABLE SEMILLEROS(
+     id_semillero VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_semillero VARCHAR(500) NOT NULL UNIQUE,
+     grupo_id INT,
+     FOREIGN KEY(grupo_id) REFERENCES GRUPOINVESTIGACION(id_grupo)
+);
+
+CREATE TABLE PROYECTOSINVESTIGACIONSEMILLERO(
+     semillero_id VARCHAR(36),
+     proyecto_investigacion_id VARCHAR(36),
+     PRIMARY KEY(semillero_id, proyecto_investigacion_id),
+     FOREIGN KEY(semillero_id) REFERENCES SEMILLEROS(id_semillero),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion)
+);
+
+CREATE TABLE PROYECTOSINVESTIGACIONGRUPO(
+     grupo_id INT,
+     proyecto_investigacion_id VARCHAR(36),
+     PRIMARY KEY(grupo_id, proyecto_investigacion_id),
+     FOREIGN KEY(grupo_id) REFERENCES GRUPOINVESTIGACION(id_grupo),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion)
+);
+
+CREATE TABLE INFORMES_PARCIALES(
+     id_informe VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_informe VARCHAR(300),
+     fecha_solicitud DATE,
+     estado VARCHAR(100) CHECK(estado IN('PRESENTADO', 'NO SE HA PRESENTADO')) DEFAULT('NO SE HA PRESENTADO'),
+     proyecto_investigacion_id VARCHAR(36),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion)
+);
+
+CREATE TABLE TIPOS_PRODUCTOS(
+     id_tipo_producto VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_tipo_producto VARCHAR(200) NOT NULL UNIQUE
+);
+
+CREATE TABLE PRODUCTOS_ESPERADOS(
+     proyecto_investigacion_id VARCHAR(36),
+     tipo_producto_id VARCHAR(36),
+     cantidad INT,
+     PRIMARY KEY(proyecto_investigacion_id, tipo_producto_id),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion),
+     FOREIGN KEY(tipo_producto_id) REFERENCES TIPOS_PRODUCTOS (id_tipo_producto)
+);
+
+CREATE TABLE PRODUCTOS_ENTREGADOS(
+     proyecto_investigacion_id VARCHAR(36),
+     tipo_producto_id VARCHAR(36),
+     nombre_producto VARCHAR(700),
+     PRIMARY KEY(proyecto_investigacion_id, tipo_producto_id, nombre_producto),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion),
+     FOREIGN KEY(tipo_producto_id) REFERENCES TIPOS_PRODUCTOS(id_tipo_producto)
+);
+
+CREATE TABLE TIPOS_NOVEDAD(
+     id_tipo_novedad VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_tipo_novedad VARCHAR(300) NOT NULL UNIQUE
+);
+
+CREATE TABLE NOVEDADES_PROYECTO_INVESTIGACION(
+     id_novedad VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     fecha_novedad DATETIME DEFAULT CURRENT_TIMESTAMP,
+     motivo VARCHAR(500),
+     descripcion VARCHAR(500),
+     proyecto_investigacion_id VARCHAR(36),
+     tipo_novedad_id VARCHAR(36),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion),
+     FOREIGN KEY(tipo_novedad_id) REFERENCES TIPOS_NOVEDAD(id_tipo_novedad)
+);

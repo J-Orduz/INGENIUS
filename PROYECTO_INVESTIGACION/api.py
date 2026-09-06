@@ -904,6 +904,617 @@ async def eliminar_imagen_proyecto(id_proyecto: int):
     return {"status": "success", "message": "Imagen eliminada correctamente"}
 
 
+# ENDPOINTS DE INVESTIGADORES
+
+@app.get("/api/investigadores")
+async def obtener_investigadores():
+    try:
+        from modules import investigador as investigador_mod
+        investigadores = investigador_mod.obtener_investigadores()
+        return {"status": "success", "data": investigadores}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener investigadores: {str(e)}")
+
+
+@app.get("/api/investigadores/{id_investigador}")
+async def obtener_investigador_por_id(id_investigador: str):
+    try:
+        from modules import investigador as investigador_mod
+        investigador = investigador_mod.obtener_investigador_por_id(id_investigador)
+        if not investigador:
+            raise HTTPException(status_code=404, detail=f"No se encontro el investigador con ID: {id_investigador}")
+        return {"status": "success", "data": investigador}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener el investigador: {str(e)}")
+
+
+@app.post("/api/investigadores")
+async def crear_investigador(
+    nombre: str = Body(..., embed=True, description="Nombre del investigador"),
+    link_cvlac: Optional[str] = Body(None, embed=True, description="Link a CVLAC")
+):
+    try:
+        from modules import investigador as investigador_mod
+        resultado = investigador_mod.crear_investigador(nombre, link_cvlac)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al crear el investigador'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "data": resultado['data']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al crear el investigador: {str(e)}")
+
+
+@app.patch("/api/investigadores/{id_investigador}")
+async def actualizar_investigador(
+    id_investigador: str,
+    nombre: Optional[str] = Body(None, embed=True, description="Nombre del investigador"),
+    link_cvlac: Optional[str] = Body(None, embed=True, description="Link a CVLAC")
+):
+    try:
+        from modules import investigador as investigador_mod
+        datos_actualizar = {}
+        if nombre is not None:
+            datos_actualizar['nombre'] = nombre
+        if link_cvlac is not None:
+            datos_actualizar['link_cvlac'] = link_cvlac
+
+        resultado = investigador_mod.actualizar_investigador(id_investigador, datos_actualizar)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al actualizar el investigador'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "data": resultado['data']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al actualizar el investigador: {str(e)}")
+
+
+@app.delete("/api/investigadores/{id_investigador}")
+async def eliminar_investigador(id_investigador: str):
+    try:
+        from modules import investigador as investigador_mod
+        resultado = investigador_mod.eliminar_investigador(id_investigador)
+
+        if not resultado['success']:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": resultado.get('error', 'Error al eliminar el investigador'),
+                    "asociaciones": resultado.get('asociaciones')
+                }
+            )
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "id_investigador": resultado['id_investigador'],
+            "nombre": resultado['nombre']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al eliminar el investigador: {str(e)}")
+
+
+# ENDPOINTS DE ESTUDIANTES
+
+@app.get("/api/estudiantes")
+async def obtener_estudiantes():
+    try:
+        from modules import estudiante as estudiante_mod
+        estudiantes = estudiante_mod.obtener_estudiantes()
+        return {"status": "success", "data": estudiantes}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener estudiantes: {str(e)}")
+
+
+@app.get("/api/estudiantes/{id_estudiante}")
+async def obtener_estudiante_por_id(id_estudiante: str):
+    try:
+        from modules import estudiante as estudiante_mod
+        estudiante = estudiante_mod.obtener_estudiante_por_id(id_estudiante)
+        if not estudiante:
+            raise HTTPException(status_code=404, detail=f"No se encontro el estudiante con ID: {id_estudiante}")
+        return {"status": "success", "data": estudiante}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener el estudiante: {str(e)}")
+
+
+@app.post("/api/estudiantes")
+async def crear_estudiante(
+    nombre_estudiante: str = Body(..., embed=True, description="Nombre del estudiante")
+):
+    try:
+        from modules import estudiante as estudiante_mod
+        resultado = estudiante_mod.crear_estudiante(nombre_estudiante)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al crear el estudiante'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "data": resultado['data']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al crear el estudiante: {str(e)}")
+
+
+@app.patch("/api/estudiantes/{id_estudiante}")
+async def actualizar_estudiante(
+    id_estudiante: str,
+    nombre_estudiante: Optional[str] = Body(None, embed=True, description="Nombre del estudiante")
+):
+    try:
+        from modules import estudiante as estudiante_mod
+        datos_actualizar = {}
+        if nombre_estudiante is not None:
+            datos_actualizar['nombre_estudiante'] = nombre_estudiante
+
+        resultado = estudiante_mod.actualizar_estudiante(id_estudiante, datos_actualizar)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al actualizar el estudiante'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "data": resultado['data']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al actualizar el estudiante: {str(e)}")
+
+
+@app.delete("/api/estudiantes/{id_estudiante}")
+async def eliminar_estudiante(id_estudiante: str):
+    try:
+        from modules import estudiante as estudiante_mod
+        resultado = estudiante_mod.eliminar_estudiante(id_estudiante)
+
+        if not resultado['success']:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": resultado.get('error', 'Error al eliminar el estudiante'),
+                    "asociaciones": resultado.get('asociaciones')
+                }
+            )
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "id_estudiante": resultado['id_estudiante'],
+            "nombre_estudiante": resultado['nombre_estudiante']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al eliminar el estudiante: {str(e)}")
+
+
+# ENDPOINTS DE SEMILLEROS
+
+@app.get("/api/semilleros")
+async def obtener_semilleros():
+    try:
+        from modules import semillero as semillero_mod
+        semilleros = semillero_mod.obtener_semilleros()
+        return {"status": "success", "data": semilleros}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener semilleros: {str(e)}")
+
+
+@app.get("/api/semilleros/{id_semillero}")
+async def obtener_semillero_por_id(id_semillero: str):
+    try:
+        from modules import semillero as semillero_mod
+        semillero = semillero_mod.obtener_semillero_por_id(id_semillero)
+        if not semillero:
+            raise HTTPException(status_code=404, detail=f"No se encontro el semillero con ID: {id_semillero}")
+        return {"status": "success", "data": semillero}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener el semillero: {str(e)}")
+
+
+@app.post("/api/semilleros")
+async def crear_semillero(
+    nombre_semillero: str = Body(..., embed=True, description="Nombre del semillero"),
+    grupo_id: Optional[int] = Body(None, embed=True, description="ID del grupo de investigacion asociado")
+):
+    try:
+        from modules import semillero as semillero_mod
+        resultado = semillero_mod.crear_semillero(nombre_semillero, grupo_id)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al crear el semillero'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "data": resultado['data']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al crear el semillero: {str(e)}")
+
+
+@app.patch("/api/semilleros/{id_semillero}")
+async def actualizar_semillero(
+    id_semillero: str,
+    nombre_semillero: Optional[str] = Body(None, embed=True, description="Nombre del semillero"),
+    grupo_id: Optional[int] = Body(None, embed=True, description="ID del grupo de investigacion")
+):
+    try:
+        from modules import semillero as semillero_mod
+        datos_actualizar = {}
+        if nombre_semillero is not None:
+            datos_actualizar['nombre_semillero'] = nombre_semillero
+        if grupo_id is not None:
+            datos_actualizar['grupo_id'] = grupo_id
+
+        resultado = semillero_mod.actualizar_semillero(id_semillero, datos_actualizar)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al actualizar el semillero'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "data": resultado['data']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al actualizar el semillero: {str(e)}")
+
+
+@app.delete("/api/semilleros/{id_semillero}")
+async def eliminar_semillero(id_semillero: str):
+    try:
+        from modules import semillero as semillero_mod
+        resultado = semillero_mod.eliminar_semillero(id_semillero)
+
+        if not resultado['success']:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": resultado.get('error', 'Error al eliminar el semillero'),
+                    "asociaciones": resultado.get('asociaciones')
+                }
+            )
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "id_semillero": resultado['id_semillero'],
+            "nombre_semillero": resultado['nombre_semillero']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al eliminar el semillero: {str(e)}")
+
+
+# ENDPOINTS DE PROYECTOS DE INVESTIGACION
+
+@app.get("/api/proyectos-investigacion")
+async def obtener_proyectos_investigacion():
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        proyectos = pi_mod.obtener_proyectos_investigacion()
+        return {"status": "success", "data": proyectos}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener proyectos de investigacion: {str(e)}")
+
+
+@app.get("/api/proyectos-investigacion/{id_proyecto}")
+async def obtener_proyecto_investigacion_por_id(id_proyecto: str):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        proyecto = pi_mod.obtener_proyecto_por_id(id_proyecto)
+        if not proyecto:
+            raise HTTPException(status_code=404, detail=f"No se encontro el proyecto con ID: {id_proyecto}")
+
+        semilleros = pi_mod.obtener_semilleros(id_proyecto)
+        coinvestigadores = pi_mod.obtener_coinvestigadores(id_proyecto)
+        estudiantes = pi_mod.obtener_estudiantes(id_proyecto)
+        grupos = pi_mod.obtener_grupos(id_proyecto)
+
+        proyecto['semilleros'] = semilleros
+        proyecto['coinvestigadores'] = coinvestigadores
+        proyecto['estudiantes'] = estudiantes
+        proyecto['grupos'] = grupos
+
+        return {"status": "success", "data": proyecto}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener el proyecto: {str(e)}")
+
+
+@app.post("/api/proyectos-investigacion")
+async def crear_proyecto_investigacion(
+    nombre_proyecto: str = Body(..., embed=True),
+    estado: str = Body("VIGENTE", embed=True),
+    codigo: str = Body(..., embed=True),
+    fecha_inicio: str = Body(..., embed=True),
+    fecha_finalizacion: str = Body(..., embed=True),
+    convocatoria: Optional[str] = Body(None, embed=True),
+    fecha_aprob_consejo: Optional[str] = Body(None, embed=True),
+    num_acta_consejo: Optional[str] = Body(None, embed=True),
+    fecha_aprob_comite: Optional[str] = Body(None, embed=True),
+    num_acta_comite: Optional[str] = Body(None, embed=True),
+    fecha_aprob_cierre_comite: Optional[str] = Body(None, embed=True),
+    num_acta_cierre: Optional[str] = Body(None, embed=True),
+    investigador_principal_id: Optional[str] = Body(None, embed=True),
+):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        datos = {
+            'nombre_proyecto': nombre_proyecto,
+            'estado': estado,
+            'codigo': codigo,
+            'fecha_inicio': fecha_inicio,
+            'fecha_finalizacion': fecha_finalizacion,
+            'convocatoria': convocatoria,
+            'fecha_aprob_consejo': fecha_aprob_consejo,
+            'num_acta_consejo': num_acta_consejo,
+            'fecha_aprob_comite': fecha_aprob_comite,
+            'num_acta_comite': num_acta_comite,
+            'fecha_aprob_cierre_comite': fecha_aprob_cierre_comite,
+            'num_acta_cierre': num_acta_cierre,
+            'investigador_principal_id': investigador_principal_id,
+        }
+        resultado = pi_mod.crear_proyecto_investigacion(datos)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al crear el proyecto'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "data": resultado['data']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al crear el proyecto de investigacion: {str(e)}")
+
+
+@app.patch("/api/proyectos-investigacion/{id_proyecto}")
+async def actualizar_proyecto_investigacion(
+    id_proyecto: str,
+    nombre_proyecto: Optional[str] = Body(None, embed=True),
+    estado: Optional[str] = Body(None, embed=True),
+    codigo: Optional[str] = Body(None, embed=True),
+    fecha_inicio: Optional[str] = Body(None, embed=True),
+    fecha_finalizacion: Optional[str] = Body(None, embed=True),
+    convocatoria: Optional[str] = Body(None, embed=True),
+    fecha_aprob_consejo: Optional[str] = Body(None, embed=True),
+    num_acta_consejo: Optional[str] = Body(None, embed=True),
+    fecha_aprob_comite: Optional[str] = Body(None, embed=True),
+    num_acta_comite: Optional[str] = Body(None, embed=True),
+    fecha_aprob_cierre_comite: Optional[str] = Body(None, embed=True),
+    num_acta_cierre: Optional[str] = Body(None, embed=True),
+    investigador_principal_id: Optional[str] = Body(None, embed=True),
+):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        datos_actualizar = {}
+        if nombre_proyecto is not None: datos_actualizar['nombre_proyecto'] = nombre_proyecto
+        if estado is not None: datos_actualizar['estado'] = estado
+        if codigo is not None: datos_actualizar['codigo'] = codigo
+        if fecha_inicio is not None: datos_actualizar['fecha_inicio'] = fecha_inicio
+        if fecha_finalizacion is not None: datos_actualizar['fecha_finalizacion'] = fecha_finalizacion
+        if convocatoria is not None: datos_actualizar['convocatoria'] = convocatoria
+        if fecha_aprob_consejo is not None: datos_actualizar['fecha_aprob_consejo'] = fecha_aprob_consejo
+        if num_acta_consejo is not None: datos_actualizar['num_acta_consejo'] = num_acta_consejo
+        if fecha_aprob_comite is not None: datos_actualizar['fecha_aprob_comite'] = fecha_aprob_comite
+        if num_acta_comite is not None: datos_actualizar['num_acta_comite'] = num_acta_comite
+        if fecha_aprob_cierre_comite is not None: datos_actualizar['fecha_aprob_cierre_comite'] = fecha_aprob_cierre_comite
+        if num_acta_cierre is not None: datos_actualizar['num_acta_cierre'] = num_acta_cierre
+        if investigador_principal_id is not None: datos_actualizar['investigador_principal_id'] = investigador_principal_id
+
+        resultado = pi_mod.actualizar_proyecto_investigacion(id_proyecto, datos_actualizar)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al actualizar el proyecto'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "data": resultado['data']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al actualizar el proyecto de investigacion: {str(e)}")
+
+
+@app.delete("/api/proyectos-investigacion/{id_proyecto}")
+async def eliminar_proyecto_investigacion(id_proyecto: str):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        resultado = pi_mod.eliminar_proyecto_investigacion(id_proyecto)
+
+        if not resultado['success']:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "message": resultado.get('error', 'Error al eliminar el proyecto'),
+                    "asociaciones": resultado.get('asociaciones')
+                }
+            )
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "id_proyecto_investigacion": resultado['id_proyecto_investigacion'],
+            "nombre_proyecto": resultado['nombre_proyecto']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al eliminar el proyecto de investigacion: {str(e)}")
+
+
+# ENDPOINTS DE ASOCIACIONES
+
+@app.get("/api/proyectos-investigacion/{id_proyecto}/semilleros")
+async def obtener_semilleros_proyecto(id_proyecto: str):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        semilleros = pi_mod.obtener_semilleros(id_proyecto)
+        return {"status": "success", "data": semilleros}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener semilleros: {str(e)}")
+
+
+@app.put("/api/proyectos-investigacion/{id_proyecto}/semilleros")
+async def asociar_semilleros_proyecto(
+    id_proyecto: str,
+    semillero_ids: List[str] = Body(..., embed=True, description="Lista de IDs de semilleros")
+):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        resultado = pi_mod.asociar_semilleros(id_proyecto, semillero_ids)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al asociar semilleros'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "total": resultado['total']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al asociar semilleros: {str(e)}")
+
+
+@app.get("/api/proyectos-investigacion/{id_proyecto}/coinvestigadores")
+async def obtener_coinvestigadores_proyecto(id_proyecto: str):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        coinvestigadores = pi_mod.obtener_coinvestigadores(id_proyecto)
+        return {"status": "success", "data": coinvestigadores}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener coinvestigadores: {str(e)}")
+
+
+@app.put("/api/proyectos-investigacion/{id_proyecto}/coinvestigadores")
+async def asociar_coinvestigadores_proyecto(
+    id_proyecto: str,
+    investigador_ids: List[str] = Body(..., embed=True, description="Lista de IDs de investigadores")
+):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        resultado = pi_mod.asociar_coinvestigadores(id_proyecto, investigador_ids)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al asociar coinvestigadores'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "total": resultado['total']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al asociar coinvestigadores: {str(e)}")
+
+
+@app.get("/api/proyectos-investigacion/{id_proyecto}/estudiantes")
+async def obtener_estudiantes_proyecto(id_proyecto: str):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        estudiantes = pi_mod.obtener_estudiantes(id_proyecto)
+        return {"status": "success", "data": estudiantes}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener estudiantes: {str(e)}")
+
+
+@app.put("/api/proyectos-investigacion/{id_proyecto}/estudiantes")
+async def asociar_estudiantes_proyecto(
+    id_proyecto: str,
+    estudiante_ids: List[str] = Body(..., embed=True, description="Lista de IDs de estudiantes")
+):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        resultado = pi_mod.asociar_estudiantes(id_proyecto, estudiante_ids)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al asociar estudiantes'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "total": resultado['total']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al asociar estudiantes: {str(e)}")
+
+
+@app.get("/api/proyectos-investigacion/{id_proyecto}/grupos")
+async def obtener_grupos_proyecto(id_proyecto: str):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        grupos = pi_mod.obtener_grupos(id_proyecto)
+        return {"status": "success", "data": grupos}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener grupos: {str(e)}")
+
+
+@app.put("/api/proyectos-investigacion/{id_proyecto}/grupos")
+async def asociar_grupos_proyecto(
+    id_proyecto: str,
+    grupo_ids: List[int] = Body(..., embed=True, description="Lista de IDs de grupos")
+):
+    try:
+        from modules import proyecto_investigacion as pi_mod
+        resultado = pi_mod.asociar_grupos(id_proyecto, grupo_ids)
+
+        if not resultado['success']:
+            raise HTTPException(status_code=400, detail=resultado.get('error', 'Error al asociar grupos'))
+
+        return {
+            "status": "success",
+            "message": resultado['message'],
+            "total": resultado['total']
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al asociar grupos: {str(e)}")
+
+
 @app.get("/api/tipos-producto")
 async def obtener_tipos_producto():
     """
