@@ -163,11 +163,11 @@ class GuardarNovedad:
             self.cerrar_conexion()
 
     @staticmethod
-    def _utc_a_colombia(fecha):
+    def _formato_fecha(fecha):
         if fecha is None:
             return None
         if isinstance(fecha, datetime.datetime):
-            return (fecha - datetime.timedelta(hours=5)).strftime('%Y-%m-%d %H:%M:%S')
+            return fecha.strftime('%Y-%m-%d %H:%M:%S')
         return str(fecha)
 
     # NOVEDADES
@@ -185,7 +185,7 @@ class GuardarNovedad:
         resultado = self.cursor.fetchone()
         self._clear_results()
         if resultado:
-            resultado['fecha_novedad'] = self._utc_a_colombia(resultado.get('fecha_novedad'))
+            resultado['fecha_novedad'] = self._formato_fecha(resultado.get('fecha_novedad'))
         return resultado
 
     def obtener_novedades_por_proyecto(self, id_proyecto: str) -> List[Dict[str, Any]]:
@@ -205,7 +205,7 @@ class GuardarNovedad:
             resultados = self.cursor.fetchall()
             self._clear_results()
             for r in resultados:
-                r['fecha_novedad'] = self._utc_a_colombia(r.get('fecha_novedad'))
+                r['fecha_novedad'] = self._formato_fecha(r.get('fecha_novedad'))
             return resultados
         except Exception as e:
             print(f"Error obteniendo novedades: {e}")
