@@ -34,6 +34,14 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       disabled: false
     },
     {
+      id: 'modificacion-semilleros',
+      title: 'Modificación de Semilleros',
+      description: 'Cree, modifique o elimine semilleros de investigación. Asocie cada semillero a un grupo de investigación.',
+      icon: './Modificacion.png',
+      buttonText: 'Modificar Semillero',
+      disabled: false
+    },
+    {
       id: 'modificacion-vigencia',
       title: 'Modificación de Vigencia de Revistas',
       description: 'Actualice la clasificación y vigencia de revistas nacionales e internacionales desde los datos oficiales de Publindex MinCiencias.',

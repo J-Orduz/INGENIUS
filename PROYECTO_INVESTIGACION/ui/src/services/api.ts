@@ -1022,3 +1022,87 @@ export async function actualizarProductosPorUrl(urls: string[]): Promise<ApiResp
     throw error;
   }
 }
+
+// SEMILLEROS
+
+export interface Semillero {
+  id_semillero: string;
+  nombre_semillero: string;
+  grupo_id: number | null;
+  nombre_grupo: string | null;
+}
+
+export async function obtenerSemilleros(): Promise<ApiResponse<Semillero[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/semilleros`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo semilleros:', error);
+    throw error;
+  }
+}
+
+export async function obtenerSemilleroPorId(id: string): Promise<ApiResponse<Semillero>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/semilleros/${id}`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo semillero:', error);
+    throw error;
+  }
+}
+
+export async function crearSemillero(nombre_semillero: string, grupo_id: number | null = null): Promise<ApiResponse<any>> {
+  try {
+    const body: any = { nombre_semillero };
+    if (grupo_id !== null) body.grupo_id = grupo_id;
+    const response = await fetch(`${API_BASE_URL}/api/semilleros`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw { message: data.detail || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error creando semillero:', error);
+    throw error;
+  }
+}
+
+export async function actualizarSemillero(id: string, nombre_semillero?: string, grupo_id?: number | null): Promise<ApiResponse<any>> {
+  try {
+    const body: any = {};
+    if (nombre_semillero !== undefined) body.nombre_semillero = nombre_semillero;
+    if (grupo_id !== undefined) body.grupo_id = grupo_id;
+    const response = await fetch(`${API_BASE_URL}/api/semilleros/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw { message: data.detail || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error actualizando semillero:', error);
+    throw error;
+  }
+}
+
+export async function eliminarSemillero(id: string): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/semilleros/${id}`, {
+      method: 'DELETE',
+    });
+    const data = await response.json();
+    if (!response.ok) throw { detail: data.detail, message: data.detail?.message || data.message || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error eliminando semillero:', error);
+    throw error;
+  }
+}

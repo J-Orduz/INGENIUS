@@ -1,0 +1,70 @@
+.modificacion-semilleros-container {
+  padding: var(--spacing-xl) 0;
+  width: 100%;
+  min-height: calc(100vh - 140px);
+}
+
+.semilleros-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: var(--spacing-lg);
+  margin-top: var(--spacing-lg);
+}
+
+.semillero-card {
+  background-color: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: var(--transition);
+  cursor: pointer;
+  border: 1px solid var(--bg-gray);
+}
+
+.semillero-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--secondary-color);
+}
+
+.semillero-card .card-header-simple {
+  background: linear-gradient(135deg, var(--primary-color) 0%, #0055a0 100%);
+  color: var(--text-white);
+  padding: var(--spacing-md);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.semillero-card .card-header-simple h3 {
+  font-size: 1rem;
+  margin: 0;
+  flex: 1;
+  line-height: 1.4;
+}
+
+.semillero-card .card-content-simple {
+  padding: var(--spacing-md);
+}
+
+.semillero-card .card-content-simple p {
+  margin-bottom: var(--spacing-xs);
+  font-size: 0.9rem;
+  color: var(--text-dark);
+}
+
+.semillero-card .card-content-simple strong {
+  color: var(--primary-color);
+}
+
+.semillero-card .card-content-simple .sin-grupo {
+  color: var(--text-light);
+  font-style: italic;
+}
+
+.semillero-card .card-footer-simple {
+  padding: var(--spacing-md);
+  border-top: 1px solid var(--bg-gray);
+  text-align: center;
+}
