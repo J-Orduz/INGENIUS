@@ -52,19 +52,95 @@
 
 .update-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-lg);
   margin-top: var(--spacing-lg);
+  justify-items: center;
+}
+
+@media (max-width: 1024px) {
+  .update-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .update-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Barra de búsqueda */
+.actualiza-search-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--spacing-xl);
+  padding: 0 var(--spacing-md);
+}
+
+.actualiza-search-bar {
+  position: relative;
+  width: 100%;
+  max-width: 700px;
+}
+
+.search-icon-small {
+  position: absolute;
+  left: var(--spacing-md);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.actualiza-search-bar input {
+  width: 100%;
+  padding: 18px var(--spacing-lg) 18px calc(var(--spacing-md) * 2.5);
+  border: 2px solid var(--bg-gray);
+  border-radius: 50px;
+  font-size: 1.15rem;
+  transition: var(--transition);
+  background-color: var(--bg-white);
+  color: var(--text-dark);
+  box-shadow: var(--shadow-sm);
+}
+
+.actualiza-search-bar input:focus {
+  outline: none;
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px rgba(255, 102, 0, 0.15);
+}
+
+.actualiza-search-bar input::placeholder {
+  color: var(--text-light);
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: var(--spacing-md);
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--bg-gray);
+  border: none;
+  font-size: 1rem;
+  cursor: pointer;
+  color: var(--text-light);
+  padding: 6px 12px;
+  border-radius: 50%;
+  transition: var(--transition);
+}
+
+.search-clear-btn:hover {
+  background: var(--secondary-color);
+  color: var(--text-white);
 }
 
 @media (max-width: 768px) {
-  .update-grid {
-    grid-template-columns: 1fr;
-    gap: var(--spacing-md);
+  .actualiza-search-bar {
+    max-width: 100%;
   }
   
-  .page-header {
-    flex-direction: column;
-    text-align: center;
+  .actualiza-search-bar input {
+    padding: 14px var(--spacing-sm) 14px calc(var(--spacing-sm) * 2.5);
+    font-size: 1rem;
   }
 }

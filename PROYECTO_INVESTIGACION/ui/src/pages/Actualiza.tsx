@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import UpdateCard from '../components/UpdateCard';
 import '../styles/Actualiza.css';
 
@@ -7,6 +7,8 @@ interface ActualizaProps {
 }
 
 const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
+  const [searchTerm, setSearchTerm] = useState('');
+
   const updateModules = [
     {
       id: 'modificacion-manual',
@@ -51,6 +53,15 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
     }
   ];
 
+  const filteredModules = useMemo(() => {
+    if (!searchTerm.trim()) return updateModules;
+    const term = searchTerm.toLowerCase();
+    return updateModules.filter(m =>
+      m.title.toLowerCase().includes(term) ||
+      m.description.toLowerCase().includes(term)
+    );
+  }, [searchTerm]);
+
   return (
     <div className="actualiza-container">
       <div className="container">
@@ -71,20 +82,55 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
           </p>
         </div>
 
+        {/* Barra de búsqueda centrada */}
+        <div className="actualiza-search-wrapper">
+          <div className="actualiza-search-bar">
+            <span className="search-icon-small"
+              style={{
+                display: 'inline-block',
+                width: '38px',
+                height: '38px',
+                backgroundImage: 'url(./Lupa.png)',
+                backgroundSize: 'contain',
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center',
+                verticalAlign: 'middle',
+                marginRight: '3px'
+              }}
+            />
+            <input
+              type="text"
+              placeholder="Buscar módulo..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            {searchTerm && (
+              <button className="search-clear-btn" onClick={() => setSearchTerm('')}>✕</button>
+            )}
+          </div>
+        </div>
+
         {/* Grid de tarjetas */}
         <div className="update-grid">
-          {updateModules.map(module => (
-            <UpdateCard
-              key={module.id}
-              title={module.title}
-              description={module.description}
-              icon={module.icon}
-              buttonText={module.buttonText}
-              onClick={() => onNavigate(module.id)}
-              disabled={module.disabled}
-              data-tour={module['data-tour'] || (module.id === 'modificacion-manual' ? 'update-card-manual' : undefined)}
-            />
-          ))}
+          {filteredModules.length === 0 ? (
+            <div className="no-results" style={{ gridColumn: '1 / -1' }}>
+              <p>No se encontraron módulos que coincidan con "<strong>{searchTerm}</strong>"</p>
+              <button onClick={() => setSearchTerm('')} className="btn-clear-search">Limpiar búsqueda</button>
+            </div>
+          ) : (
+            filteredModules.map(module => (
+              <UpdateCard
+                key={module.id}
+                title={module.title}
+                description={module.description}
+                icon={module.icon}
+                buttonText={module.buttonText}
+                onClick={() => onNavigate(module.id)}
+                disabled={module.disabled}
+                data-tour={module['data-tour'] || (module.id === 'modificacion-manual' ? 'update-card-manual' : undefined)}
+              />
+            ))
+          )}
         </div>
       </div>
     </div>
