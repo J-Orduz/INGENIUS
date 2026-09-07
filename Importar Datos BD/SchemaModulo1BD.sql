@@ -151,10 +151,6 @@ CREATE TABLE PROYECTOS_INVESTIGACION(
      fecha_inicio DATE NOT NULL,
      fecha_finalizacion DATE NOT NULL,
      convocatoria VARCHAR(10),
-     fecha_aprob_consejo DATE,
-     num_acta_consejo VARCHAR(15),
-     fecha_aprob_comite DATE,
-     num_acta_comite VARCHAR(15),
      fecha_aprob_cierre_comite DATE,
      num_acta_cierre VARCHAR(15),
      investigador_principal_id VARCHAR(36),
@@ -249,6 +245,10 @@ CREATE TABLE NOVEDADES_PROYECTO_INVESTIGACION(
      descripcion VARCHAR(500),
      proyecto_investigacion_id VARCHAR(36),
      tipo_novedad_id VARCHAR(36),
+     fecha_aprob_consejo DATE,
+     num_acta_consejo VARCHAR(15),
+     fecha_aprob_comite DATE,
+     num_acta_comite VARCHAR(15),
      FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion),
      FOREIGN KEY(tipo_novedad_id) REFERENCES TIPOS_NOVEDAD(id_tipo_novedad)
 );

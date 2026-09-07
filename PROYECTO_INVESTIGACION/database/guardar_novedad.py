@@ -176,6 +176,8 @@ class GuardarNovedad:
         query = """
             SELECT n.id_novedad, n.fecha_novedad, n.motivo, n.descripcion,
                    n.proyecto_investigacion_id, n.tipo_novedad_id,
+                   n.fecha_aprob_consejo, n.num_acta_consejo,
+                   n.fecha_aprob_comite, n.num_acta_comite,
                    t.nombre_tipo_novedad
             FROM NOVEDADES_PROYECTO_INVESTIGACION n
             INNER JOIN TIPOS_NOVEDAD t ON n.tipo_novedad_id = t.id_tipo_novedad
@@ -195,6 +197,8 @@ class GuardarNovedad:
             query = """
                 SELECT n.id_novedad, n.fecha_novedad, n.motivo, n.descripcion,
                        n.proyecto_investigacion_id, n.tipo_novedad_id,
+                       n.fecha_aprob_consejo, n.num_acta_consejo,
+                       n.fecha_aprob_comite, n.num_acta_comite,
                        t.nombre_tipo_novedad
                 FROM NOVEDADES_PROYECTO_INVESTIGACION n
                 INNER JOIN TIPOS_NOVEDAD t ON n.tipo_novedad_id = t.id_tipo_novedad
@@ -246,14 +250,20 @@ class GuardarNovedad:
             id_novedad = self.cursor.fetchone()['uuid']
 
             query = """
-                INSERT INTO NOVEDADES_PROYECTO_INVESTIGACION (motivo, descripcion, proyecto_investigacion_id, tipo_novedad_id)
-                VALUES (%s, %s, %s, %s)
+                INSERT INTO NOVEDADES_PROYECTO_INVESTIGACION (
+                    motivo, descripcion, proyecto_investigacion_id, tipo_novedad_id,
+                    fecha_aprob_consejo, num_acta_consejo, fecha_aprob_comite, num_acta_comite
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             """
             valores = (
                 datos.get('motivo'),
                 datos.get('descripcion'),
                 id_proyecto,
-                id_tipo
+                id_tipo,
+                datos.get('fecha_aprob_consejo'),
+                datos.get('num_acta_consejo'),
+                datos.get('fecha_aprob_comite'),
+                datos.get('num_acta_comite')
             )
             self.cursor.execute(query, valores)
             self.connection.commit()
@@ -285,7 +295,7 @@ class GuardarNovedad:
                 if not tipo:
                     return {'success': False, 'error': f'No existe un tipo de novedad con ID: {datos["tipo_novedad_id"]}'}
 
-            campos_permitidos = ['motivo', 'descripcion', 'tipo_novedad_id']
+            campos_permitidos = ['motivo', 'descripcion', 'tipo_novedad_id', 'fecha_aprob_consejo', 'num_acta_consejo', 'fecha_aprob_comite', 'num_acta_comite']
             campos_a_actualizar = {k: v for k, v in datos.items() if k in campos_permitidos}
             if not campos_a_actualizar:
                 return {'success': False, 'error': 'No se proporcionaron campos validos para actualizar'}
@@ -335,7 +345,7 @@ class GuardarNovedad:
             self.cerrar_conexion()
 
 
-# ==================== FUNCIONES PLACEHOLDER ====================
+# FUNCIONES PLACEHOLDER
 
 def obtener_tipos_novedad():
     n = GuardarNovedad()

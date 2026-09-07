@@ -59,7 +59,7 @@ def crear_novedad(datos: Dict[str, Any]) -> Dict[str, Any]:
 def actualizar_novedad(id_novedad: str, datos: Dict[str, Any]) -> Dict[str, Any]:
     if not datos:
         return {'success': False, 'error': 'No se proporcionaron campos para actualizar'}
-    campos_permitidos = ['motivo', 'descripcion', 'tipo_novedad_id']
+    campos_permitidos = ['motivo', 'descripcion', 'tipo_novedad_id', 'fecha_aprob_consejo', 'num_acta_consejo', 'fecha_aprob_comite', 'num_acta_comite']
     campos_a_actualizar = {k: v for k, v in datos.items() if k in campos_permitidos}
     if not campos_a_actualizar:
         return {'success': False, 'error': 'No se proporcionaron campos validos para actualizar'}

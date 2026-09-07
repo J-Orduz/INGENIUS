@@ -48,10 +48,6 @@ class GuardarProyectoInvestigacion:
                     p.fecha_inicio,
                     p.fecha_finalizacion,
                     p.convocatoria,
-                    p.fecha_aprob_consejo,
-                    p.num_acta_consejo,
-                    p.fecha_aprob_comite,
-                    p.num_acta_comite,
                     p.fecha_aprob_cierre_comite,
                     p.num_acta_cierre,
                     p.investigador_principal_id,
@@ -84,10 +80,6 @@ class GuardarProyectoInvestigacion:
                     p.fecha_inicio,
                     p.fecha_finalizacion,
                     p.convocatoria,
-                    p.fecha_aprob_consejo,
-                    p.num_acta_consejo,
-                    p.fecha_aprob_comite,
-                    p.num_acta_comite,
                     p.fecha_aprob_cierre_comite,
                     p.num_acta_cierre,
                     p.investigador_principal_id,
@@ -116,10 +108,6 @@ class GuardarProyectoInvestigacion:
                 p.fecha_inicio,
                 p.fecha_finalizacion,
                 p.convocatoria,
-                p.fecha_aprob_consejo,
-                p.num_acta_consejo,
-                p.fecha_aprob_comite,
-                p.num_acta_comite,
                 p.fecha_aprob_cierre_comite,
                 p.num_acta_cierre,
                 p.investigador_principal_id,
@@ -195,13 +183,11 @@ class GuardarProyectoInvestigacion:
             query = """
                 INSERT INTO PROYECTOS_INVESTIGACION (
                     nombre_proyecto, estado, codigo, fecha_inicio, fecha_finalizacion,
-                    convocatoria, fecha_aprob_consejo, num_acta_consejo,
-                    fecha_aprob_comite, num_acta_comite, fecha_aprob_cierre_comite,
+                    convocatoria, fecha_aprob_cierre_comite,
                     num_acta_cierre, investigador_principal_id
                 ) VALUES (
                     %s, %s, %s, %s, %s,
-                    %s, %s, %s,
-                    %s, %s, %s,
+                    %s, %s,
                     %s, %s
                 )
             """
@@ -212,10 +198,6 @@ class GuardarProyectoInvestigacion:
                 datos.get('fecha_inicio'),
                 datos.get('fecha_finalizacion'),
                 datos.get('convocatoria'),
-                datos.get('fecha_aprob_consejo'),
-                datos.get('num_acta_consejo'),
-                datos.get('fecha_aprob_comite'),
-                datos.get('num_acta_comite'),
                 datos.get('fecha_aprob_cierre_comite'),
                 datos.get('num_acta_cierre'),
                 datos.get('investigador_principal_id')
@@ -275,8 +257,7 @@ class GuardarProyectoInvestigacion:
 
             campos_permitidos = [
                 'nombre_proyecto', 'estado', 'codigo', 'fecha_inicio', 'fecha_finalizacion',
-                'convocatoria', 'fecha_aprob_consejo', 'num_acta_consejo',
-                'fecha_aprob_comite', 'num_acta_comite', 'fecha_aprob_cierre_comite',
+                'convocatoria', 'fecha_aprob_cierre_comite',
                 'num_acta_cierre', 'investigador_principal_id'
             ]
 

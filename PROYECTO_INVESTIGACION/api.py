@@ -1275,10 +1275,6 @@ async def crear_proyecto_investigacion(
     fecha_inicio: str = Body(..., embed=True),
     fecha_finalizacion: str = Body(..., embed=True),
     convocatoria: Optional[str] = Body(None, embed=True),
-    fecha_aprob_consejo: Optional[str] = Body(None, embed=True),
-    num_acta_consejo: Optional[str] = Body(None, embed=True),
-    fecha_aprob_comite: Optional[str] = Body(None, embed=True),
-    num_acta_comite: Optional[str] = Body(None, embed=True),
     fecha_aprob_cierre_comite: Optional[str] = Body(None, embed=True),
     num_acta_cierre: Optional[str] = Body(None, embed=True),
     investigador_principal_id: Optional[str] = Body(None, embed=True),
@@ -1292,10 +1288,6 @@ async def crear_proyecto_investigacion(
             'fecha_inicio': fecha_inicio,
             'fecha_finalizacion': fecha_finalizacion,
             'convocatoria': convocatoria,
-            'fecha_aprob_consejo': fecha_aprob_consejo,
-            'num_acta_consejo': num_acta_consejo,
-            'fecha_aprob_comite': fecha_aprob_comite,
-            'num_acta_comite': num_acta_comite,
             'fecha_aprob_cierre_comite': fecha_aprob_cierre_comite,
             'num_acta_cierre': num_acta_cierre,
             'investigador_principal_id': investigador_principal_id,
@@ -1325,10 +1317,6 @@ async def actualizar_proyecto_investigacion(
     fecha_inicio: Optional[str] = Body(None, embed=True),
     fecha_finalizacion: Optional[str] = Body(None, embed=True),
     convocatoria: Optional[str] = Body(None, embed=True),
-    fecha_aprob_consejo: Optional[str] = Body(None, embed=True),
-    num_acta_consejo: Optional[str] = Body(None, embed=True),
-    fecha_aprob_comite: Optional[str] = Body(None, embed=True),
-    num_acta_comite: Optional[str] = Body(None, embed=True),
     fecha_aprob_cierre_comite: Optional[str] = Body(None, embed=True),
     num_acta_cierre: Optional[str] = Body(None, embed=True),
     investigador_principal_id: Optional[str] = Body(None, embed=True),
@@ -1342,10 +1330,6 @@ async def actualizar_proyecto_investigacion(
         if fecha_inicio is not None: datos_actualizar['fecha_inicio'] = fecha_inicio
         if fecha_finalizacion is not None: datos_actualizar['fecha_finalizacion'] = fecha_finalizacion
         if convocatoria is not None: datos_actualizar['convocatoria'] = convocatoria
-        if fecha_aprob_consejo is not None: datos_actualizar['fecha_aprob_consejo'] = fecha_aprob_consejo
-        if num_acta_consejo is not None: datos_actualizar['num_acta_consejo'] = num_acta_consejo
-        if fecha_aprob_comite is not None: datos_actualizar['fecha_aprob_comite'] = fecha_aprob_comite
-        if num_acta_comite is not None: datos_actualizar['num_acta_comite'] = num_acta_comite
         if fecha_aprob_cierre_comite is not None: datos_actualizar['fecha_aprob_cierre_comite'] = fecha_aprob_cierre_comite
         if num_acta_cierre is not None: datos_actualizar['num_acta_cierre'] = num_acta_cierre
         if investigador_principal_id is not None: datos_actualizar['investigador_principal_id'] = investigador_principal_id
@@ -1813,7 +1797,11 @@ async def crear_novedad(
     proyecto_investigacion_id: str = Body(..., embed=True),
     tipo_novedad_id: str = Body(..., embed=True),
     motivo: Optional[str] = Body(None, embed=True),
-    descripcion: Optional[str] = Body(None, embed=True)
+    descripcion: Optional[str] = Body(None, embed=True),
+    fecha_aprob_consejo: Optional[str] = Body(None, embed=True),
+    num_acta_consejo: Optional[str] = Body(None, embed=True),
+    fecha_aprob_comite: Optional[str] = Body(None, embed=True),
+    num_acta_comite: Optional[str] = Body(None, embed=True)
 ):
     try:
         from modules import novedades_proyectos_investigacion as nov_mod
@@ -1821,7 +1809,11 @@ async def crear_novedad(
             'proyecto_investigacion_id': proyecto_investigacion_id,
             'tipo_novedad_id': tipo_novedad_id,
             'motivo': motivo,
-            'descripcion': descripcion
+            'descripcion': descripcion,
+            'fecha_aprob_consejo': fecha_aprob_consejo,
+            'num_acta_consejo': num_acta_consejo,
+            'fecha_aprob_comite': fecha_aprob_comite,
+            'num_acta_comite': num_acta_comite
         }
         resultado = nov_mod.crear_novedad(datos)
         if not resultado['success']:
@@ -1838,7 +1830,11 @@ async def actualizar_novedad(
     id_novedad: str,
     motivo: Optional[str] = Body(None, embed=True),
     descripcion: Optional[str] = Body(None, embed=True),
-    tipo_novedad_id: Optional[str] = Body(None, embed=True)
+    tipo_novedad_id: Optional[str] = Body(None, embed=True),
+    fecha_aprob_consejo: Optional[str] = Body(None, embed=True),
+    num_acta_consejo: Optional[str] = Body(None, embed=True),
+    fecha_aprob_comite: Optional[str] = Body(None, embed=True),
+    num_acta_comite: Optional[str] = Body(None, embed=True)
 ):
     try:
         from modules import novedades_proyectos_investigacion as nov_mod
@@ -1849,6 +1845,14 @@ async def actualizar_novedad(
             datos_actualizar['descripcion'] = descripcion
         if tipo_novedad_id is not None:
             datos_actualizar['tipo_novedad_id'] = tipo_novedad_id
+        if fecha_aprob_consejo is not None:
+            datos_actualizar['fecha_aprob_consejo'] = fecha_aprob_consejo
+        if num_acta_consejo is not None:
+            datos_actualizar['num_acta_consejo'] = num_acta_consejo
+        if fecha_aprob_comite is not None:
+            datos_actualizar['fecha_aprob_comite'] = fecha_aprob_comite
+        if num_acta_comite is not None:
+            datos_actualizar['num_acta_comite'] = num_acta_comite
 
         resultado = nov_mod.actualizar_novedad(id_novedad, datos_actualizar)
         if not resultado['success']:
