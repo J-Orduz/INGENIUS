@@ -21,6 +21,8 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
   const [nombreProyecto, setNombreProyecto] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [showValidationModal, setShowValidationModal] = useState(false);
+  const [validationMessage, setValidationMessage] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -123,7 +125,8 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
 
   const handleSubmit = async () => {
     if (!nombreProyecto.trim()) {
-      setSaveMessage({ type: 'error', text: 'El nombre del proyecto curricular es obligatorio' });
+      setValidationMessage('El nombre del proyecto curricular es obligatorio');
+      setShowValidationModal(true);
       return;
     }
 
@@ -251,6 +254,19 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
               </div>
             )}
 
+            {showValidationModal && (
+              <div className="modal-overlay" onClick={() => setShowValidationModal(false)}>
+                <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                  <div className="modal-icon">⚠️</div>
+                  <h3>Campo obligatorio</h3>
+                  <p>{validationMessage}</p>
+                  <div className="modal-buttons">
+                    <button onClick={() => setShowValidationModal(false)} className="btn-cancelar-modal">Entendido</button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
               <div className="form-grid">
                 <div className="form-group full-width">
@@ -260,7 +276,6 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
                     value={nombreProyecto}
                     onChange={(e) => setNombreProyecto(e.target.value)}
                     placeholder="Ej: Ingeniería de Sistemas"
-                    required
                     autoFocus
                   />
                 </div>
@@ -327,6 +342,7 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
               <div className="form-buttons">
                 {!isCreating && (
                   <button type="button" onClick={() => setShowDeleteConfirm(true)} className="btn-eliminar" disabled={saving || deleting}>
+                    <img src="./EliminarGrupo.png" alt="" style={{ width: '18px', height: '18px', marginRight: '6px', verticalAlign: 'middle' }} />
                     Eliminar Proyecto
                   </button>
                 )}

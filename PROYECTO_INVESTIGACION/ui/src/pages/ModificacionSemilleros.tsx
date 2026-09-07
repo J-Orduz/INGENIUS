@@ -25,6 +25,8 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
   const [selectedGrupoId, setSelectedGrupoId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [showValidationModal, setShowValidationModal] = useState(false);
+  const [validationMessage, setValidationMessage] = useState('');
 
   useEffect(() => {
     cargarDatos();
@@ -106,7 +108,8 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
 
   const handleSubmit = async () => {
     if (!nombreSemillero.trim()) {
-      setSaveMessage({ type: 'error', text: 'El nombre del semillero es obligatorio' });
+      setValidationMessage('El nombre del semillero es obligatorio');
+      setShowValidationModal(true);
       return;
     }
 
@@ -241,6 +244,19 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
               </div>
             )}
 
+            {showValidationModal && (
+              <div className="modal-overlay" onClick={() => setShowValidationModal(false)}>
+                <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                  <div className="modal-icon">⚠️</div>
+                  <h3>Campo obligatorio</h3>
+                  <p>{validationMessage}</p>
+                  <div className="modal-buttons">
+                    <button onClick={() => setShowValidationModal(false)} className="btn-cancelar-modal">Entendido</button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
               <div className="form-grid">
                 <div className="form-group full-width">
@@ -250,7 +266,6 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
                     value={nombreSemillero}
                     onChange={(e) => setNombreSemillero(e.target.value)}
                     placeholder="Ej: Semillero de Investigación en Software"
-                    required
                     autoFocus
                   />
                 </div>
@@ -268,6 +283,7 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
               <div className="form-buttons">
                 {!isCreating && (
                   <button type="button" onClick={() => setShowDeleteConfirm(true)} className="btn-eliminar" disabled={saving || deleting}>
+                    <img src="./EliminarGrupo.png" alt="" style={{ width: '18px', height: '18px', marginRight: '6px', verticalAlign: 'middle' }} />
                     Eliminar Semillero
                   </button>
                 )}

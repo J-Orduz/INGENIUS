@@ -1106,3 +1106,86 @@ export async function eliminarSemillero(id: string): Promise<any> {
     throw error;
   }
 }
+
+// INVESTIGADORES
+
+export interface Investigador {
+  id_investigador: string;
+  nombre: string;
+  link_cvlac: string | null;
+}
+
+export async function obtenerInvestigadores(): Promise<ApiResponse<Investigador[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/investigadores`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo investigadores:', error);
+    throw error;
+  }
+}
+
+export async function obtenerInvestigadorPorId(id: string): Promise<ApiResponse<Investigador>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/investigadores/${id}`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo investigador:', error);
+    throw error;
+  }
+}
+
+export async function crearInvestigador(nombre: string, link_cvlac: string | null = null): Promise<ApiResponse<any>> {
+  try {
+    const body: any = { nombre };
+    if (link_cvlac !== null) body.link_cvlac = link_cvlac;
+    const response = await fetch(`${API_BASE_URL}/api/investigadores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw { message: data.detail || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error creando investigador:', error);
+    throw error;
+  }
+}
+
+export async function actualizarInvestigador(id: string, nombre?: string, link_cvlac?: string | null): Promise<ApiResponse<any>> {
+  try {
+    const body: any = {};
+    if (nombre !== undefined) body.nombre = nombre;
+    if (link_cvlac !== undefined) body.link_cvlac = link_cvlac;
+    const response = await fetch(`${API_BASE_URL}/api/investigadores/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw { message: data.detail || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error actualizando investigador:', error);
+    throw error;
+  }
+}
+
+export async function eliminarInvestigador(id: string): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/investigadores/${id}`, {
+      method: 'DELETE',
+    });
+    const data = await response.json();
+    if (!response.ok) throw { detail: data.detail, message: data.detail?.message || data.message || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error eliminando investigador:', error);
+    throw error;
+  }
+}
