@@ -60,6 +60,7 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
 
   const handleSelectProyecto = (proyecto: ProyectoCurricular) => {
     setSelectedProyecto(proyecto);
+    window.scrollTo(0, 0);
     setIsCreating(false);
     setNombreProyecto(proyecto.nombre_proyecto);
     setSaveMessage(null);
@@ -109,6 +110,7 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
 
   const handleCreate = () => {
     setSelectedProyecto(null);
+    window.scrollTo(0, 0);
     setIsCreating(true);
     setNombreProyecto('');
     setSaveMessage(null);
@@ -121,6 +123,7 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
     setNombreProyecto('');
     setSaveMessage(null);
     setShowDeleteConfirm(false);
+    window.scrollTo(0, 0);
   };
 
   const handleSubmit = async () => {
@@ -403,12 +406,11 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
               <button className="search-clear" onClick={() => setSearchTerm('')}>✕</button>
             )}
           </div>
-        </div>
-
-        <div className="create-button-container">
-          <button onClick={handleCreate} className="btn-create">
-            + Crear Nuevo Proyecto
-          </button>
+          <div className="create-button-container">
+            <button onClick={handleCreate} className="btn-create">
+              + Crear Nuevo Proyecto
+            </button>
+          </div>
         </div>
 
         {filteredProyectos.length === 0 ? (

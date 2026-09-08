@@ -20,7 +20,7 @@ const Header: React.FC = () => {
           <img 
             src="./logo_ud.png" 
             alt="Logo Universidad" 
-            style={{ height: '90px', objectFit: 'contain' }}
+            style={{ height: '95px', objectFit: 'contain' }}
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = 'none';
             }}
@@ -32,7 +32,7 @@ const Header: React.FC = () => {
           <img 
             src="./logo_UIFI.png" 
             alt="Unidad de Investigación Facultad de Ingeniería" 
-            style={{ height: '80px', objectFit: 'contain' }}
+            style={{ height: '85px', objectFit: 'contain' }}
             onError={(e) => {
               // Si la imagen no carga, mostrar el texto como fallback
               (e.target as HTMLImageElement).style.display = 'none';

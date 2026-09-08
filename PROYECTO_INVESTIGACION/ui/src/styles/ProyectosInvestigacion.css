@@ -11,6 +11,8 @@
   margin-bottom: var(--spacing-xl);
   flex-wrap: wrap;
   justify-content: center;
+  position: relative;
+  min-height: 48px;
 }
 
 .page-header-centered h1 {
@@ -18,11 +20,70 @@
   color: var(--primary-color);
   margin: 0;
   text-align: center;
+  width: 100%;
 }
 
 .page-header-centered .btn-back {
   position: absolute;
   left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Mismo layout centrado para la lista (usa .page-header) */
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+  flex-wrap: wrap;
+  justify-content: center;
+  position: relative;
+  min-height: 48px;
+}
+
+.page-header h1 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  color: var(--primary-color);
+  margin: 0;
+  text-align: center;
+  width: 100%;
+}
+
+.page-header .btn-back {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.page-header .stats-badge,
+.page-header-centered .stats-badge {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: var(--secondary-color);
+  color: var(--text-white);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: 20px;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  .page-header,
+  .page-header-centered {
+    flex-direction: column;
+  }
+
+  .page-header .btn-back,
+  .page-header-centered .btn-back,
+  .page-header .stats-badge,
+  .page-header-centered .stats-badge {
+    position: static;
+    transform: none;
+  }
 }
 
 .sin-datos {

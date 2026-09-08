@@ -87,10 +87,12 @@ const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigat
   return (
     <div className="modificacion-productos-container">
       <div className="container">
-        <button onClick={() => onNavigate('actualiza')} className="btn-back">
-          ← Volver a Actualización
-        </button>
-        <h1>Actualización de Productos desde GrupLAC</h1>
+        <div className="page-header">
+          <button onClick={() => onNavigate('actualiza')} className="btn-back">
+            ← Volver a Actualización
+          </button>
+          <h1>Actualización de Productos desde GrupLAC</h1>
+        </div>
         
         {/* Sección para subir archivo */}
         <div className="file-upload-container" data-tour="file-upload-container">

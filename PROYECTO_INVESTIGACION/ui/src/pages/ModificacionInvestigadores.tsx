@@ -60,6 +60,7 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
 
   const handleSelectInvestigador = (investigador: Investigador) => {
     setSelectedInvestigador(investigador);
+    window.scrollTo(0, 0);
     setIsCreating(false);
     setNombre(investigador.nombre);
     setLinkCvlac(investigador.link_cvlac || '');
@@ -69,6 +70,7 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
 
   const handleCreate = () => {
     setSelectedInvestigador(null);
+    window.scrollTo(0, 0);
     setIsCreating(true);
     setNombre('');
     setLinkCvlac('');
@@ -78,6 +80,7 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
 
   const handleCancel = () => {
     setSelectedInvestigador(null);
+    window.scrollTo(0, 0);
     setIsCreating(false);
     setNombre('');
     setLinkCvlac('');
@@ -316,12 +319,11 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
               <button className="search-clear" onClick={() => setSearchTerm('')}>✕</button>
             )}
           </div>
-        </div>
-
-        <div className="create-button-container">
-          <button onClick={handleCreate} className="btn-create">
-            + Crear Nuevo Investigador
-          </button>
+          <div className="create-button-container">
+            <button onClick={handleCreate} className="btn-create">
+              + Crear Nuevo Investigador
+            </button>
+          </div>
         </div>
 
         {filteredInvestigadores.length === 0 ? (

@@ -78,6 +78,7 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
 
   const handleSelectSemillero = (semillero: Semillero) => {
     setSelectedSemillero(semillero);
+    window.scrollTo(0, 0);
     setIsCreating(false);
     setNombreSemillero(semillero.nombre_semillero);
     setNombreGrupo(semillero.nombre_grupo || '');
@@ -88,6 +89,7 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
 
   const handleCreate = () => {
     setSelectedSemillero(null);
+    window.scrollTo(0, 0);
     setIsCreating(true);
     setNombreSemillero('');
     setNombreGrupo('');
@@ -98,6 +100,7 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
 
   const handleCancel = () => {
     setSelectedSemillero(null);
+    window.scrollTo(0, 0);
     setIsCreating(false);
     setNombreSemillero('');
     setNombreGrupo('');
@@ -343,12 +346,11 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
               <button className="search-clear" onClick={() => setSearchTerm('')}>✕</button>
             )}
           </div>
-        </div>
-
-        <div className="create-button-container">
-          <button onClick={handleCreate} className="btn-create">
-            + Crear Nuevo Semillero
-          </button>
+          <div className="create-button-container">
+            <button onClick={handleCreate} className="btn-create">
+              + Crear Nuevo Semillero
+            </button>
+          </div>
         </div>
 
         {filteredSemilleros.length === 0 ? (

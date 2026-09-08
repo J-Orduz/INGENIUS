@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Header from './components/Header';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
@@ -29,6 +29,12 @@ function App() {
   // Estados para el componente de ayuda
   const [showAyuda, setShowAyuda] = useState(false);
   const [pendingTour, setPendingTour] = useState<string | null>(null);
+
+  // Al cambiar de página, volver arriba (el scroll se conserva entre vistas
+  // porque la navegación es por estado y no hay cambio de ruta)
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentPage]);
 
   const handleNavigate = (page: string, id?: number | string, anioInicio?: number, anioFin?: number) => {
     setCurrentPage(page);
