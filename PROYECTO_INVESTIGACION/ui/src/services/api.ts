@@ -1189,3 +1189,51 @@ export async function eliminarInvestigador(id: string): Promise<any> {
     throw error;
   }
 }
+
+// PROYECTOS DE INVESTIGACION
+
+export interface ProyectoInvestigacion {
+  id_proyecto_investigacion: string;
+  nombre_proyecto: string;
+  estado: string;
+  codigo: string;
+  fecha_inicio: string;
+  fecha_finalizacion: string;
+  convocatoria: string | null;
+  fecha_aprob_cierre_comite: string | null;
+  num_acta_cierre: string | null;
+  investigador_principal_id: string | null;
+  nombre_investigador: string | null;
+  semilleros?: any[];
+  coinvestigadores?: any[];
+  estudiantes?: any[];
+  grupos?: any[];
+  informes_parciales?: any[];
+  productos_esperados?: any[];
+  productos_entregados?: any[];
+  novedades?: any[];
+}
+
+export async function obtenerProyectosInvestigacion(): Promise<ApiResponse<ProyectoInvestigacion[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo proyectos de investigación:', error);
+    throw error;
+  }
+}
+
+export async function obtenerProyectoInvestigacionPorId(id: string): Promise<ApiResponse<ProyectoInvestigacion>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${id}`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo proyecto de investigación:', error);
+    throw error;
+  }
+}

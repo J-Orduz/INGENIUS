@@ -14,6 +14,8 @@ import ModificacionProductos from './pages/ModificacionProductos';
 import ModificacionProyectos from './pages/ModificacionProyectos';
 import ModificacionSemilleros from './pages/ModificacionSemilleros';
 import ModificacionInvestigadores from './pages/ModificacionInvestigadores';
+import ProyectosInvestigacion from './pages/ProyectosInvestigacion';
+import ProyectoInvestigacionDetalle from './pages/ProyectoInvestigacionDetalle';
 import Ayuda from './components/Ayuda';
 import './styles/variables.css';
 
@@ -22,17 +24,22 @@ function App() {
   const [selectedProyectoId, setSelectedProyectoId] = useState<number | undefined>();
   const [selectedAnioInicio, setSelectedAnioInicio] = useState<number | undefined>();
   const [selectedAnioFin, setSelectedAnioFin] = useState<number | undefined>();
+  const [selectedProyectoInvId, setSelectedProyectoInvId] = useState<string>('');
 
   // Estados para el componente de ayuda
   const [showAyuda, setShowAyuda] = useState(false);
   const [pendingTour, setPendingTour] = useState<string | null>(null);
 
-  const handleNavigate = (page: string, id?: number, anioInicio?: number, anioFin?: number) => {
+  const handleNavigate = (page: string, id?: number | string, anioInicio?: number, anioFin?: number) => {
     setCurrentPage(page);
     
     // Actualizar ID del proyecto
     if (id !== undefined) {
-      setSelectedProyectoId(id);
+      if (typeof id === 'number') {
+        setSelectedProyectoId(id);
+      } else if (typeof id === 'string') {
+        setSelectedProyectoInvId(id);
+      }
     }
     
     // Actualizar años (permitir undefined explícitamente)
@@ -116,6 +123,10 @@ function App() {
         return <ModificacionSemilleros onNavigate={handleNavigate} />;
       case 'modificacion-investigadores':
         return <ModificacionInvestigadores onNavigate={handleNavigate} />;
+      case 'proyectos-investigacion':
+        return <ProyectosInvestigacion onNavigate={handleNavigate} />;
+      case 'proyecto-investigacion-detalle':
+        return <ProyectoInvestigacionDetalle onNavigate={handleNavigate} idProyecto={selectedProyectoInvId} />;
       default:
         return <Home onNavigate={handleNavigate} />;
     }

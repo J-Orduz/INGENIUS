@@ -2,7 +2,7 @@ import React from 'react';
 
 interface NavbarProps {
   activePage: string;
-  onPageChange: (page: string, idGrupo?: number) => void;
+  onPageChange: (page: string, id?: number | string) => void;
   onOpenHelp?: () => void; 
 }
 
@@ -13,6 +13,7 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp })
     { id: 'cuadro-maestro', label: 'Cuadro Maestro' },
     { id: 'clasificador', label: 'Clasificador' },
     { id: 'grupos-investigacion', label: 'Grupos Investigación' },
+    { id: 'proyectos-investigacion', label: 'Proyectos Investigación' },
     { id: 'actualiza', label: 'Actualizar' }
   ];
 
