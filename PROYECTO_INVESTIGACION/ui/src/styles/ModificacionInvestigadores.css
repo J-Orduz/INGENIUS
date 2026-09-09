@@ -4,9 +4,6 @@
   min-height: calc(100vh - 140px);
 }
 
-/* Barra de búsqueda centrada con botón Crear compacto al borde derecho
-   (solo posición). Reglas acotadas al contenedor para no afectar otras páginas.
-   La grilla 1fr | buscador | 1fr mantiene el buscador centrado y el botón a la derecha. */
 .modificacion-investigadores-container .search-bar-container {
   display: grid;
   grid-template-columns: 1fr minmax(0, 600px) 1fr;
