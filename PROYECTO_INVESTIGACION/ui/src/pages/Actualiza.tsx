@@ -52,6 +52,14 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       disabled: false
     },
     {
+      id: 'modificacion-proyectos-inv',
+      title: 'Modificación Proyectos de Investigación',
+      description: 'Cree proyectos de investigación y registre novedades (prórrogas, suspensiones, cambio de productos, vinculaciones, cierre y más).',
+      icon: './Modificacion.png',
+      buttonText: 'Modificar Proyecto de Investigación',
+      disabled: false
+    },
+    {
       id: 'modificacion-vigencia',
       title: 'Modificación de Vigencia de Revistas',
       description: 'Actualice la clasificación y vigencia de revistas nacionales e internacionales desde los datos oficiales de Publindex MinCiencias.',

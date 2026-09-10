@@ -207,6 +207,18 @@ class GuardarProyectoInvestigacion:
             id_proyecto = self.cursor.lastrowid
             self._clear_results()
 
+            if not id_proyecto:
+                # Respaldo: si el motor no devuelve lastrowid, el código es único
+                # y permite recuperar el ID recién insertado
+                self.cursor.execute(
+                    "SELECT id_proyecto_investigacion FROM PROYECTOS_INVESTIGACION WHERE codigo = %s",
+                    (codigo,)
+                )
+                fila = self.cursor.fetchone()
+                self._clear_results()
+                if fila:
+                    id_proyecto = fila['id_proyecto_investigacion']
+
             return {
                 'success': True,
                 'message': f'Proyecto de investigacion "{nombre}" creado correctamente',

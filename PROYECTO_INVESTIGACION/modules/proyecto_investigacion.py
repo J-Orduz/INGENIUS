@@ -62,13 +62,32 @@ def crear_proyecto_investigacion(datos: Dict[str, Any]) -> Dict[str, Any]:
 
     resultado = guardar_proyectos_investigacion.crear(datos_limpios)
 
-    if resultado['success'] and resultado.get('data', {}).get('id_proyecto_investigacion'):
-        id_proyecto = resultado['data']['id_proyecto_investigacion']
-        guardar_informes_parciales.sincronizar_por_fechas(
-            id_proyecto,
-            datos_limpios['fecha_inicio'],
-            datos_limpios['fecha_finalizacion']
-        )
+    if resultado['success']:
+        datos_resp = resultado.get('data') or {}
+        id_proyecto = datos_resp.get('id_proyecto_investigacion')
+        if not id_proyecto:
+            # Respaldo: el código es único, se recupera el ID recién creado
+            try:
+                for p in guardar_proyectos_investigacion.obtener_todos():
+                    if str(p.get('codigo', '')).lower() == str(datos_limpios['codigo']).lower():
+                        id_proyecto = p.get('id_proyecto_investigacion')
+                        break
+            except Exception:
+                id_proyecto = None
+        if id_proyecto:
+            datos_resp['id_proyecto_investigacion'] = id_proyecto
+            resultado['data'] = datos_resp
+            try:
+                sync = guardar_informes_parciales.sincronizar_por_fechas(
+                    id_proyecto,
+                    datos_limpios['fecha_inicio'],
+                    datos_limpios['fecha_finalizacion']
+                )
+                if not sync.get('success'):
+                    print(f"Advertencia sincronizando informes del proyecto {id_proyecto}: {sync.get('error')}")
+            except Exception as e:
+                # No se tumba la creación: se deja constancia en el log del servidor
+                print(f"Advertencia sincronizando informes del proyecto {id_proyecto}: {e}")
 
     return resultado
 

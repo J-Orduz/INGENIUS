@@ -14,6 +14,7 @@ import ModificacionProductos from './pages/ModificacionProductos';
 import ModificacionProyectos from './pages/ModificacionProyectos';
 import ModificacionSemilleros from './pages/ModificacionSemilleros';
 import ModificacionInvestigadores from './pages/ModificacionInvestigadores';
+import ModificacionProyectosInvestigacion from './pages/ModificacionProyectosInvestigacion';
 import ProyectosInvestigacion from './pages/ProyectosInvestigacion';
 import ProyectoInvestigacionDetalle from './pages/ProyectoInvestigacionDetalle';
 import Ayuda from './components/Ayuda';
@@ -129,6 +130,8 @@ function App() {
         return <ModificacionSemilleros onNavigate={handleNavigate} />;
       case 'modificacion-investigadores':
         return <ModificacionInvestigadores onNavigate={handleNavigate} />;
+      case 'modificacion-proyectos-inv':
+        return <ModificacionProyectosInvestigacion onNavigate={handleNavigate} />;
       case 'proyectos-investigacion':
         return <ProyectosInvestigacion onNavigate={handleNavigate} />;
       case 'proyecto-investigacion-detalle':

@@ -8,6 +8,27 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from database.connection import get_connection
 
 
+def _normalizar_fecha_ymd(fecha):
+    """Normaliza una fecha a 'AAAA-MM-DD'.
+
+    Acepta objetos date/datetime y textos con '-' o '/' (con o sin hora).
+    Así el cálculo de informes funciona igual al crear o al modificar fechas,
+    sin importar el formato con el que llegue la fecha.
+    """
+    if fecha is None:
+        return None
+    if isinstance(fecha, datetime):
+        return fecha.strftime('%Y-%m-%d')
+    try:
+        from datetime import date as _date
+        if isinstance(fecha, _date):
+            return fecha.strftime('%Y-%m-%d')
+    except Exception:
+        pass
+    texto = str(fecha).strip().split(' ')[0].replace('/', '-')
+    return texto
+
+
 class GuardarInformeParcial:
     def __init__(self):
         self.connection = None
@@ -200,8 +221,8 @@ class GuardarInformeParcial:
             if not self.conectar_bd():
                 return {'success': False, 'error': 'No se pudo conectar a la base de datos'}
 
-            inicio = datetime.strptime(fecha_inicio, '%Y-%m-%d')
-            fin = datetime.strptime(fecha_finalizacion, '%Y-%m-%d')
+            inicio = datetime.strptime(_normalizar_fecha_ymd(fecha_inicio), '%Y-%m-%d')
+            fin = datetime.strptime(_normalizar_fecha_ymd(fecha_finalizacion), '%Y-%m-%d')
 
             if fin <= inicio:
                 query = "DELETE FROM INFORMES_PARCIALES WHERE proyecto_investigacion_id = %s"
@@ -212,6 +233,21 @@ class GuardarInformeParcial:
 
             meses_totales = (fin.year - inicio.year) * 12 + (fin.month - inicio.month)
             num_informes = meses_totales // 6
+
+            # Respaldo: conservar los PRESENTADO por nombre antes de regenerar,
+            # para que una prórroga no les devuelva el estado a NO SE HA PRESENTADO
+            presentados = set()
+            try:
+                self.cursor.execute(
+                    "SELECT nombre_informe FROM INFORMES_PARCIALES "
+                    "WHERE proyecto_investigacion_id = %s AND estado = 'PRESENTADO'",
+                    (id_proyecto,)
+                )
+                for r in (self.cursor.fetchall() or []):
+                    presentados.add(r['nombre_informe'])
+                self._clear_results()
+            except Exception:
+                presentados = set()
 
             query_eliminar = "DELETE FROM INFORMES_PARCIALES WHERE proyecto_investigacion_id = %s"
             self.cursor.execute(query_eliminar, (id_proyecto,))
@@ -226,10 +262,11 @@ class GuardarInformeParcial:
                     fecha_solicitud = inicio + relativedelta(months=i * 6)
                     if fecha_solicitud > fin:
                         fecha_solicitud = fin
+                    nombre_informe = f'INFORME PARCIAL {i}'
                     valores = (
-                        f'INFORME PARCIAL {i}',
+                        nombre_informe,
                         fecha_solicitud.strftime('%Y-%m-%d'),
-                        'NO SE HA PRESENTADO',
+                        'PRESENTADO' if nombre_informe in presentados else 'NO SE HA PRESENTADO',
                         id_proyecto
                     )
                     self.cursor.execute(query_insertar, valores)
