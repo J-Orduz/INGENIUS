@@ -43,6 +43,9 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
   const [proyecto, setProyecto] = useState<ProyectoInvestigacion | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [filtroTipoNovedad, setFiltroTipoNovedad] = useState('');
+  const [filtroFechaDesde, setFiltroFechaDesde] = useState('');
+  const [filtroFechaHasta, setFiltroFechaHasta] = useState('');
 
   useEffect(() => {
     cargarProyecto();
@@ -104,6 +107,14 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
   }
 
   const esFinalizado = proyecto.estado === 'FINALIZADO';
+
+  const novedadesFiltradas = (proyecto.novedades || []).filter((nov: any) => {
+    if (filtroTipoNovedad && nov.nombre_tipo_novedad !== filtroTipoNovedad) return false;
+    const fechaNovedad = (nov.fecha_novedad || '').split(' ')[0];
+    if (filtroFechaDesde && fechaNovedad < filtroFechaDesde) return false;
+    if (filtroFechaHasta && fechaNovedad > filtroFechaHasta) return false;
+    return true;
+  });
 
   return (
     <div className="proyectos-investigacion-container">
@@ -308,8 +319,50 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
           <div className="detalle-seccion">
             <h3>Novedades ({proyecto.novedades?.length || 0})</h3>
             {proyecto.novedades && proyecto.novedades.length > 0 ? (
-              <div className="novedades-lista">
-                {proyecto.novedades.map((nov: any) => (
+              <>
+                  <div className="filtros-novedades">
+                  <div className="filtro-group">
+                    <label>Tipo de Novedad:</label>
+                    <select
+                      value={filtroTipoNovedad}
+                      onChange={(e) => setFiltroTipoNovedad(e.target.value)}
+                    >
+                      <option value="">Todos</option>
+                      {[...new Set(proyecto.novedades.map((n: any) => n.nombre_tipo_novedad))].map((tipo) => (
+                        <option key={tipo} value={tipo}>{tipo}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="filtro-group">
+                    <label>Desde:</label>
+                    <input
+                      type="date"
+                      value={filtroFechaDesde}
+                      onChange={(e) => setFiltroFechaDesde(e.target.value)}
+                    />
+                  </div>
+                  <div className="filtro-group">
+                    <label>Hasta:</label>
+                    <input
+                      type="date"
+                      value={filtroFechaHasta}
+                      onChange={(e) => setFiltroFechaHasta(e.target.value)}
+                    />
+                  </div>
+                  {(filtroTipoNovedad || filtroFechaDesde || filtroFechaHasta) && (
+                    <button
+                      type="button"
+                      className="btn-clear-search"
+                      onClick={() => { setFiltroTipoNovedad(''); setFiltroFechaDesde(''); setFiltroFechaHasta(''); }}
+                    >
+                      Limpiar filtros
+                    </button>
+                  )}
+                </div>
+                <div className="novedades-lista">
+                  {novedadesFiltradas.length === 0 ? (
+                    <p className="sin-datos">No hay novedades que coincidan con el filtro</p>
+                  ) : novedadesFiltradas.map((nov: any) => (
                   <div key={nov.id_novedad} className="novedad-item">
                     <div className="novedad-header">
                       <span className="novedad-tipo">{nov.nombre_tipo_novedad}</span>
@@ -324,8 +377,9 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
                       </div>
                     )}
                   </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              </>
             ) : (
               <p className="sin-datos">No hay novedades registradas</p>
             )}

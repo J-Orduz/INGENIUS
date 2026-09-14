@@ -334,6 +334,44 @@
   text-decoration: underline;
 }
 
+.filtros-novedades {
+  display: flex;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  padding: var(--spacing-md);
+  background-color: var(--bg-light);
+  border-radius: var(--border-radius-sm);
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.filtro-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filtro-group label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.filtro-group select,
+.filtro-group input {
+  padding: 8px 12px;
+  border: 1px solid var(--bg-gray);
+  border-radius: var(--border-radius-sm);
+  font-size: 0.9rem;
+  background-color: var(--bg-white);
+}
+
+.filtro-group select:focus,
+.filtro-group input:focus {
+  outline: none;
+  border-color: var(--secondary-color);
+}
+
 .novedades-lista {
   display: flex;
   flex-direction: column;

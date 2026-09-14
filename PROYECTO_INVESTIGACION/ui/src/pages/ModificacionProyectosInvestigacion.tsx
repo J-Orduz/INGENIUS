@@ -143,6 +143,9 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
   const [entregados, setEntregados] = useState<EntregadoSel[]>([]);
   const [informesMarcados, setInformesMarcados] = useState<string[]>([]);
   const [nuevoEstado, setNuevoEstado] = useState('');
+  const [filtroNovTipo, setFiltroNovTipo] = useState('');
+  const [filtroNovDesde, setFiltroNovDesde] = useState('');
+  const [filtroNovHasta, setFiltroNovHasta] = useState('');
 
   // CARGA
 
@@ -1295,9 +1298,44 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
             <div className="detalle-seccion">
               <h3>Novedades ({proyecto.novedades?.length || 0})</h3>
               {proyecto.novedades && proyecto.novedades.length > 0 ? (
-                <div className="novedades-lista">
-                  {proyecto.novedades.map((nov: any) => (
-                    <div key={nov.id_novedad} className="novedad-item">
+                <>
+                  <div className="filtros-novedades">
+                    <div className="filtro-group">
+                      <label>Tipo de Novedad:</label>
+                      <select value={filtroNovTipo} onChange={(e) => setFiltroNovTipo(e.target.value)}>
+                        <option value="">Todos</option>
+                        {[...new Set(proyecto.novedades.map((n: any) => n.nombre_tipo_novedad))].map((tipo) => (
+                          <option key={tipo} value={tipo}>{tipo}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="filtro-group">
+                      <label>Desde:</label>
+                      <input type="date" value={filtroNovDesde} onChange={(e) => setFiltroNovDesde(e.target.value)} />
+                    </div>
+                    <div className="filtro-group">
+                      <label>Hasta:</label>
+                      <input type="date" value={filtroNovHasta} onChange={(e) => setFiltroNovHasta(e.target.value)} />
+                    </div>
+                    {(filtroNovTipo || filtroNovDesde || filtroNovHasta) && (
+                      <button type="button" className="btn-clear-search" onClick={() => { setFiltroNovTipo(''); setFiltroNovDesde(''); setFiltroNovHasta(''); }}>
+                        Limpiar filtros
+                      </button>
+                    )}
+                  </div>
+                  {(() => {
+                    const novedadesFiltradasMod = (proyecto.novedades as any[]).filter((nov: any) => {
+                      if (filtroNovTipo && nov.nombre_tipo_novedad !== filtroNovTipo) return false;
+                      const fecha = (nov.fecha_novedad || '').split(' ')[0];
+                      if (filtroNovDesde && fecha < filtroNovDesde) return false;
+                      if (filtroNovHasta && fecha > filtroNovHasta) return false;
+                      return true;
+                    });
+                    if (novedadesFiltradasMod.length === 0) return <p className="sin-datos">No hay novedades que coincidan con el filtro</p>;
+                    return (
+                      <div className="novedades-lista">
+                        {novedadesFiltradasMod.map((nov: any) => (
+                          <div key={nov.id_novedad} className="novedad-item">
                       <div className="novedad-header">
                         <span className="novedad-tipo">{nov.nombre_tipo_novedad}</span>
                         <span className="novedad-fecha">{ymdToDMAHora(nov.fecha_novedad)}</span>
@@ -1312,7 +1350,10 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                       )}
                     </div>
                   ))}
-                </div>
+                      </div>
+                    );
+                  })()}
+                </>
               ) : (<p className="sin-datos">No hay novedades registradas</p>)}
             </div>
 
