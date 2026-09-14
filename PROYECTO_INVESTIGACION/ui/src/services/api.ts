@@ -1022,3 +1022,465 @@ export async function actualizarProductosPorUrl(urls: string[]): Promise<ApiResp
     throw error;
   }
 }
+
+// SEMILLEROS
+
+export interface Semillero {
+  id_semillero: string;
+  nombre_semillero: string;
+  grupo_id: number | null;
+  nombre_grupo: string | null;
+}
+
+export async function obtenerSemilleros(): Promise<ApiResponse<Semillero[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/semilleros`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo semilleros:', error);
+    throw error;
+  }
+}
+
+export async function obtenerSemilleroPorId(id: string): Promise<ApiResponse<Semillero>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/semilleros/${id}`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo semillero:', error);
+    throw error;
+  }
+}
+
+export async function crearSemillero(nombre_semillero: string, grupo_id: number | null = null): Promise<ApiResponse<any>> {
+  try {
+    const body: any = { nombre_semillero };
+    if (grupo_id !== null) body.grupo_id = grupo_id;
+    const response = await fetch(`${API_BASE_URL}/api/semilleros`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw { message: data.detail || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error creando semillero:', error);
+    throw error;
+  }
+}
+
+export async function actualizarSemillero(id: string, nombre_semillero?: string, grupo_id?: number | null): Promise<ApiResponse<any>> {
+  try {
+    const body: any = {};
+    if (nombre_semillero !== undefined) body.nombre_semillero = nombre_semillero;
+    if (grupo_id !== undefined) body.grupo_id = grupo_id;
+    const response = await fetch(`${API_BASE_URL}/api/semilleros/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw { message: data.detail || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error actualizando semillero:', error);
+    throw error;
+  }
+}
+
+export async function eliminarSemillero(id: string): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/semilleros/${id}`, {
+      method: 'DELETE',
+    });
+    const data = await response.json();
+    if (!response.ok) throw { detail: data.detail, message: data.detail?.message || data.message || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error eliminando semillero:', error);
+    throw error;
+  }
+}
+
+// INVESTIGADORES
+
+export interface Investigador {
+  id_investigador: string;
+  nombre: string;
+  link_cvlac: string | null;
+}
+
+export async function obtenerInvestigadores(): Promise<ApiResponse<Investigador[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/investigadores`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo investigadores:', error);
+    throw error;
+  }
+}
+
+export async function obtenerInvestigadorPorId(id: string): Promise<ApiResponse<Investigador>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/investigadores/${id}`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo investigador:', error);
+    throw error;
+  }
+}
+
+export async function crearInvestigador(nombre: string, link_cvlac: string | null = null): Promise<ApiResponse<any>> {
+  try {
+    const body: any = { nombre };
+    if (link_cvlac !== null) body.link_cvlac = link_cvlac;
+    const response = await fetch(`${API_BASE_URL}/api/investigadores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw { message: data.detail || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error creando investigador:', error);
+    throw error;
+  }
+}
+
+export async function actualizarInvestigador(id: string, nombre?: string, link_cvlac?: string | null): Promise<ApiResponse<any>> {
+  try {
+    const body: any = {};
+    if (nombre !== undefined) body.nombre = nombre;
+    if (link_cvlac !== undefined) body.link_cvlac = link_cvlac;
+    const response = await fetch(`${API_BASE_URL}/api/investigadores/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw { message: data.detail || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error actualizando investigador:', error);
+    throw error;
+  }
+}
+
+export async function eliminarInvestigador(id: string): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/investigadores/${id}`, {
+      method: 'DELETE',
+    });
+    const data = await response.json();
+    if (!response.ok) throw { detail: data.detail, message: data.detail?.message || data.message || `Error HTTP: ${response.status}` };
+    return data;
+  } catch (error: any) {
+    console.error('Error eliminando investigador:', error);
+    throw error;
+  }
+}
+
+// PROYECTOS DE INVESTIGACION
+
+export interface ProyectoInvestigacion {
+  id_proyecto_investigacion: string;
+  nombre_proyecto: string;
+  estado: string;
+  codigo: string;
+  fecha_inicio: string;
+  fecha_finalizacion: string;
+  convocatoria: string | null;
+  fecha_aprob_cierre_comite: string | null;
+  num_acta_cierre: string | null;
+  investigador_principal_id: string | null;
+  nombre_investigador: string | null;
+  semilleros?: any[];
+  coinvestigadores?: any[];
+  estudiantes?: any[];
+  grupos?: any[];
+  informes_parciales?: any[];
+  productos_esperados?: any[];
+  productos_entregados?: any[];
+  novedades?: any[];
+}
+
+export async function obtenerProyectosInvestigacion(): Promise<ApiResponse<ProyectoInvestigacion[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo proyectos de investigación:', error);
+    throw error;
+  }
+}
+
+export async function obtenerProyectoInvestigacionPorId(id: string): Promise<ApiResponse<ProyectoInvestigacion>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${id}`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo proyecto de investigación:', error);
+    throw error;
+  }
+}
+
+export interface CrearProyectoInvestigacionPayload {
+  nombre_proyecto: string;
+  codigo: string;
+  fecha_inicio: string;
+  fecha_finalizacion: string;
+  estado?: string;
+  convocatoria?: string | null;
+  investigador_principal_id?: string | null;
+}
+
+export async function crearProyectoInvestigacion(payload: CrearProyectoInvestigacionPayload): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    return data;
+  } catch (error) {
+    console.error('Error creando proyecto de investigación:', error);
+    throw error;
+  }
+}
+
+export async function actualizarProyectoInvestigacion(id: string, datos: Record<string, any>): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    return data;
+  } catch (error) {
+    console.error('Error actualizando proyecto de investigación:', error);
+    throw error;
+  }
+}
+
+async function asociarLista(idProyecto: string, recurso: string, body: Record<string, any>): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/${recurso}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    return data;
+  } catch (error) {
+    console.error(`Error asociando ${recurso}:`, error);
+    throw error;
+  }
+}
+
+export async function asociarCoinvestigadores(idProyecto: string, investigador_ids: string[]): Promise<any> {
+  return asociarLista(idProyecto, 'coinvestigadores', { investigador_ids });
+}
+
+export async function asociarEstudiantes(idProyecto: string, estudiante_ids: string[]): Promise<any> {
+  return asociarLista(idProyecto, 'estudiantes', { estudiante_ids });
+}
+
+export async function asociarSemilleros(idProyecto: string, semillero_ids: string[]): Promise<any> {
+  return asociarLista(idProyecto, 'semilleros', { semillero_ids });
+}
+
+export async function asociarGrupos(idProyecto: string, grupo_ids: number[]): Promise<any> {
+  return asociarLista(idProyecto, 'grupos', { grupo_ids });
+}
+
+// TIPOS DE PRODUCTOS (proyectos de investigación)
+
+export interface TipoProductoInv {
+  id_tipo_producto: string;
+  nombre_tipo_producto: string;
+}
+
+export async function obtenerTiposProductosInv(): Promise<ApiResponse<TipoProductoInv[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/tipos-productos`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.error('Error obteniendo tipos de productos:', error);
+    throw error;
+  }
+}
+
+export async function crearTipoProductoInv(nombre_tipo_producto: string): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/tipos-productos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre_tipo_producto }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    return data;
+  } catch (error) {
+    console.error('Error creando tipo de producto:', error);
+    throw error;
+  }
+}
+
+export interface ProductoEsperadoPayload {
+  tipo_producto_id: string;
+  cantidad: number;
+}
+
+export async function guardarProductosEsperados(idProyecto: string, productos: ProductoEsperadoPayload[]): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/productos-esperados`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productos }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    return data;
+  } catch (error) {
+    console.error('Error guardando productos esperados:', error);
+    throw error;
+  }
+}
+
+export interface ProductoEntregadoPayload {
+  tipo_producto_id: string;
+  nombre_producto: string;
+}
+
+export async function guardarProductosEntregados(idProyecto: string, productos: ProductoEntregadoPayload[]): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/productos-entregados`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productos }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    return data;
+  } catch (error) {
+    console.error('Error guardando productos entregados:', error);
+    throw error;
+  }
+}
+
+// TIPOS DE NOVEDAD Y NOVEDADES
+
+export interface TipoNovedad {
+  id_tipo_novedad: string;
+  nombre_tipo_novedad: string;
+}
+
+export async function obtenerTiposNovedad(): Promise<ApiResponse<TipoNovedad[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/tipos-novedad`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.error('Error obteniendo tipos de novedad:', error);
+    throw error;
+  }
+}
+
+export interface CrearNovedadPayload {
+  proyecto_investigacion_id: string;
+  tipo_novedad_id: string;
+  motivo?: string | null;
+  descripcion?: string | null;
+  fecha_aprob_consejo?: string | null;
+  num_acta_consejo?: string | null;
+  fecha_aprob_comite?: string | null;
+  num_acta_comite?: string | null;
+}
+
+export async function crearNovedad(payload: CrearNovedadPayload): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/novedades`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    return data;
+  } catch (error) {
+    console.error('Error creando novedad:', error);
+    throw error;
+  }
+}
+
+// INFORMES PARCIALES
+
+export async function actualizarInformeParcial(idInforme: string, datos: { estado?: string; nombre_informe?: string; fecha_solicitud?: string }): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/informes/${idInforme}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    return data;
+  } catch (error) {
+    console.error('Error actualizando informe parcial:', error);
+    throw error;
+  }
+}
+
+// ESTUDIANTES
+
+export interface Estudiante {
+  id_estudiante: string;
+  nombre_estudiante: string;
+}
+
+export async function obtenerEstudiantes(): Promise<ApiResponse<Estudiante[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/estudiantes`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.error('Error obteniendo estudiantes:', error);
+    throw error;
+  }
+}
+
+export async function crearEstudiante(nombre_estudiante: string): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/estudiantes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre_estudiante }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    return data;
+  } catch (error) {
+    console.error('Error creando estudiante:', error);
+    throw error;
+  }
+}

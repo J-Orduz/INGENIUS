@@ -4,6 +4,117 @@
   min-height: calc(100vh - 140px);
 }
 
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+  flex-wrap: wrap;
+  min-height: 48px;
+}
+
+.page-header h1 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  color: var(--primary-color);
+  margin: 0;
+  width: 100%;
+  text-align: center;
+}
+
+.page-header .btn-back {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: var(--spacing-xs) var(--spacing-md);
+  background-color: var(--bg-gray);
+  color: var(--text-dark);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 1rem;
+}
+
+.page-header .btn-back:hover {
+  background-color: var(--secondary-color);
+  color: var(--text-white);
+  transform: translateY(-50%) translateX(-3px);
+}
+
+.page-header .stats-badge {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: var(--secondary-color);
+  color: var(--text-white);
+  padding: var(--spacing-xs) var(--spacing-md);
+  border-radius: 20px;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+  }
+
+  .page-header .btn-back,
+  .page-header .stats-badge {
+    position: static;
+    transform: none;
+  }
+}
+
+.modificacion-proyectos-container .search-bar-container {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 600px) 1fr;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+}
+
+.modificacion-proyectos-container .search-input-wrapper {
+  grid-column: 2;
+  width: 100%;
+  max-width: 600px;
+  min-width: 0;
+  margin: 0;
+}
+
+.modificacion-proyectos-container .create-button-container {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.modificacion-proyectos-container .btn-create {
+  white-space: nowrap;
+  padding: var(--spacing-xs) var(--spacing-md);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  .modificacion-proyectos-container .search-bar-container {
+    grid-template-columns: 1fr;
+  }
+
+  .modificacion-proyectos-container .search-input-wrapper {
+    grid-column: 1;
+    max-width: none;
+  }
+
+  .modificacion-proyectos-container .create-button-container {
+    grid-column: 1;
+    justify-self: center;
+  }
+}
+
 .create-button-container {
   display: flex;
   justify-content: center;

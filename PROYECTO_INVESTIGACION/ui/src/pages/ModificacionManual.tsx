@@ -118,6 +118,7 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
 
   const handleGroupSelect = (grupo: GrupoCompleto) => {
     setSelectedGroup(grupo);
+    window.scrollTo(0, 0);
     const proyectosDisponibles = proyectosFull.length > 0 ? proyectosFull : proyectos;
     // Buscar el nombre del proyecto por su ID
     const proyectoPrincipal = proyectosDisponibles.find(p => p.id_proyecto === grupo.id_proyecto);
@@ -279,6 +280,7 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
   const handleCancel = () => {
     setSelectedGroup(null);
     setSaveMessage(null);
+    window.scrollTo(0, 0);
   };
 
   const proyectosDisponibles = proyectosFull.length > 0 ? proyectosFull : proyectos;
@@ -327,7 +329,7 @@ const ModificacionManual: React.FC<ModificacionManualProps> = ({ onNavigate }) =
     return (
       <div className="modificacion-manual-container">
         <div className="container">
-          <div className="page-header">
+          <div className="page-header page-header-edit">
             <button onClick={handleCancel} className="btn-back">
               ← Volver a lista de grupos
             </button>

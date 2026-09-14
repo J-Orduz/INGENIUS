@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Header from './components/Header';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
@@ -12,6 +12,11 @@ import GruposInvestigacion from './pages/GruposInvestigacion';
 import ModificacionManual from './pages/ModificacionManual';
 import ModificacionProductos from './pages/ModificacionProductos';
 import ModificacionProyectos from './pages/ModificacionProyectos';
+import ModificacionSemilleros from './pages/ModificacionSemilleros';
+import ModificacionInvestigadores from './pages/ModificacionInvestigadores';
+import ModificacionProyectosInvestigacion from './pages/ModificacionProyectosInvestigacion';
+import ProyectosInvestigacion from './pages/ProyectosInvestigacion';
+import ProyectoInvestigacionDetalle from './pages/ProyectoInvestigacionDetalle';
 import Ayuda from './components/Ayuda';
 import './styles/variables.css';
 
@@ -20,17 +25,28 @@ function App() {
   const [selectedProyectoId, setSelectedProyectoId] = useState<number | undefined>();
   const [selectedAnioInicio, setSelectedAnioInicio] = useState<number | undefined>();
   const [selectedAnioFin, setSelectedAnioFin] = useState<number | undefined>();
+  const [selectedProyectoInvId, setSelectedProyectoInvId] = useState<string>('');
 
   // Estados para el componente de ayuda
   const [showAyuda, setShowAyuda] = useState(false);
   const [pendingTour, setPendingTour] = useState<string | null>(null);
 
-  const handleNavigate = (page: string, id?: number, anioInicio?: number, anioFin?: number) => {
+  // Al cambiar de página, volver arriba (el scroll se conserva entre vistas
+  // porque la navegación es por estado y no hay cambio de ruta)
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentPage]);
+
+  const handleNavigate = (page: string, id?: number | string, anioInicio?: number, anioFin?: number) => {
     setCurrentPage(page);
     
     // Actualizar ID del proyecto
     if (id !== undefined) {
-      setSelectedProyectoId(id);
+      if (typeof id === 'number') {
+        setSelectedProyectoId(id);
+      } else if (typeof id === 'string') {
+        setSelectedProyectoInvId(id);
+      }
     }
     
     // Actualizar años (permitir undefined explícitamente)
@@ -110,6 +126,16 @@ function App() {
         return <ModificacionProductos onNavigate={handleNavigate} />;
       case 'modificacion-proyectos':
         return <ModificacionProyectos onNavigate={handleNavigate} />;
+      case 'modificacion-semilleros':
+        return <ModificacionSemilleros onNavigate={handleNavigate} />;
+      case 'modificacion-investigadores':
+        return <ModificacionInvestigadores onNavigate={handleNavigate} />;
+      case 'modificacion-proyectos-inv':
+        return <ModificacionProyectosInvestigacion onNavigate={handleNavigate} />;
+      case 'proyectos-investigacion':
+        return <ProyectosInvestigacion onNavigate={handleNavigate} />;
+      case 'proyecto-investigacion-detalle':
+        return <ProyectoInvestigacionDetalle onNavigate={handleNavigate} idProyecto={selectedProyectoInvId} />;
       default:
         return <Home onNavigate={handleNavigate} />;
     }

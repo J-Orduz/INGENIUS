@@ -6,17 +6,35 @@
 
 .page-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: center;
+  position: relative;
   margin-bottom: var(--spacing-xl);
   flex-wrap: wrap;
   gap: var(--spacing-md);
+  min-height: 48px;
 }
 
 .page-header h1 {
   font-size: clamp(1.5rem, 3vw, 2rem);
   color: var(--primary-color);
   margin: 0;
+  width: 100%;
+  text-align: center;
+}
+
+.page-header .btn-back {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.page-header .stats-badge {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .stats-badge {
@@ -209,6 +227,12 @@
   .page-header {
     flex-direction: column;
     text-align: center;
+  }
+
+  .page-header .btn-back,
+  .page-header .stats-badge {
+    position: static;
+    transform: none;
   }
   
   .search-input-wrapper {

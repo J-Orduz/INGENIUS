@@ -113,6 +113,7 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
 
   const handleCardClick = async (grupo: GrupoCompleto) => {
     setSelectedGroup(grupo);
+    window.scrollTo(0, 0);
     setLoadingProductos(true);
     
     try {
@@ -134,6 +135,7 @@ const GruposInvestigacion: React.FC<GruposInvestigacionProps> = ({ onNavigate })
   const handleBackToList = () => {
     setSelectedGroup(null);
     setProductos(null);
+    window.scrollTo(0, 0);
   };
 
   const formatNumber = (num: number): string => {
