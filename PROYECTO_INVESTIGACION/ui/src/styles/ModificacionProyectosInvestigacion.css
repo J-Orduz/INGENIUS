@@ -325,6 +325,21 @@
   display: block;
 }
 
+/* Meses/días a suspender: cuadros pequeños lado a lado */
+.modificacion-proyinv-container .susp-tiempo-row {
+  display: flex;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+}
+
+.modificacion-proyinv-container .susp-campo {
+  flex: 0 1 190px;
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 /* Filas de productos (tipo + cantidad / nombre) */
 .modificacion-proyinv-container .productos-edit-lista {
   display: flex;
@@ -472,6 +487,16 @@
 .modificacion-proyinv-container .btn-check-informe.marcado {
   background: #28a745;
   color: #fff;
+}
+
+.modificacion-proyinv-container .novedad-aprobaciones {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--text-dark);
 }
 
 @media (max-width: 768px) {

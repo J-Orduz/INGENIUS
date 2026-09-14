@@ -261,7 +261,26 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
             )}
           </div>
 
-          {/* 8. Informes Parciales */}
+          {/* 8. Productos Entregados (solo si FINALIZADO) */}
+          {esFinalizado && (
+            <div className="detalle-seccion">
+              <h3>Productos Entregados ({proyecto.productos_entregados?.length || 0})</h3>
+              {proyecto.productos_entregados && proyecto.productos_entregados.length > 0 ? (
+                <div className="lista-asociados">
+                  {proyecto.productos_entregados.map((prod: any, idx: number) => (
+                    <div key={idx} className="asociado-item">
+                      <span className="asociado-nombre">{prod.nombre_tipo_producto}</span>
+                      <span className="asociado-subinfo">{prod.nombre_producto}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="sin-datos">No hay productos entregados registrados</p>
+              )}
+            </div>
+          )}
+
+          {/* 9. Informes Parciales */}
           <div className="detalle-seccion">
             <h3>Informes Parciales ({proyecto.informes_parciales?.length || 0})</h3>
             {proyecto.informes_parciales && proyecto.informes_parciales.length > 0 ? (
@@ -285,25 +304,6 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
             )}
           </div>
 
-          {/* 9. Productos Entregados (solo si FINALIZADO) */}
-          {esFinalizado && (
-            <div className="detalle-seccion">
-              <h3>Productos Entregados ({proyecto.productos_entregados?.length || 0})</h3>
-              {proyecto.productos_entregados && proyecto.productos_entregados.length > 0 ? (
-                <div className="lista-asociados">
-                  {proyecto.productos_entregados.map((prod: any, idx: number) => (
-                    <div key={idx} className="asociado-item">
-                      <span className="asociado-nombre">{prod.nombre_tipo_producto}</span>
-                      <span className="asociado-subinfo">{prod.nombre_producto}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="sin-datos">No hay productos entregados registrados</p>
-              )}
-            </div>
-          )}
-
           {/* 10. Novedades */}
           <div className="detalle-seccion">
             <h3>Novedades ({proyecto.novedades?.length || 0})</h3>
@@ -317,6 +317,12 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
                     </div>
                     {nov.motivo && <p className="novedad-motivo"><strong>Motivo:</strong> {nov.motivo}</p>}
                     {nov.descripcion && <p className="novedad-descripcion">{nov.descripcion}</p>}
+                    {(nov.fecha_aprob_comite || nov.num_acta_comite || nov.fecha_aprob_consejo || nov.num_acta_consejo) && (
+                      <div className="novedad-aprobaciones">
+                        <span className="novedad-aprobacion"><strong>Comité:</strong> {[formatearFechaHora(nov.fecha_aprob_comite), nov.num_acta_comite].filter(Boolean).join('  ')}</span>
+                        <span className="novedad-aprobacion"><strong>Consejo:</strong> {[formatearFechaHora(nov.fecha_aprob_consejo), nov.num_acta_consejo].filter(Boolean).join('  ')}</span>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

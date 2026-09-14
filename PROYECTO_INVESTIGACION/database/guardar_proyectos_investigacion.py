@@ -542,8 +542,9 @@ class GuardarProyectoInvestigacion:
                     VALUES (%s, %s)
                 """
                 self.cursor.executemany(query, valores)
-                self.connection.commit()
                 self._clear_results()
+
+            self.connection.commit()
 
             return {
                 'success': True,

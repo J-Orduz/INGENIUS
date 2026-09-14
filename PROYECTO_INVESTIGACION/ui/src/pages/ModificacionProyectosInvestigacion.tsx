@@ -132,11 +132,14 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
   const [numActaComite, setNumActaComite] = useState('');
   const [motivo, setMotivo] = useState('');
   const [nuevaFechaFin, setNuevaFechaFin] = useState('');
+  const [mesesSusp, setMesesSusp] = useState('');
+  const [diasSusp, setDiasSusp] = useState('');
   const [productosEdit, setProductosEdit] = useState<ProductoSel[]>([]);
   const [vinculadosNuevos, setVinculadosNuevos] = useState<Estudiante[]>([]);
   const [desvincularIds, setDesvincularIds] = useState<string[]>([]);
   const [fechaCierre, setFechaCierre] = useState('');
   const [numActaCierre, setNumActaCierre] = useState('');
+  const [fechaFinCierre, setFechaFinCierre] = useState('');
   const [entregados, setEntregados] = useState<EntregadoSel[]>([]);
   const [informesMarcados, setInformesMarcados] = useState<string[]>([]);
   const [nuevoEstado, setNuevoEstado] = useState('');
@@ -251,6 +254,27 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
   const fallar = (texto: string) => {
     setValidationMessage(texto);
     setShowValidationModal(true);
+  };
+
+  // Calcula la nueva fecha de finalización sumando meses y días a suspender
+  // a la fecha de finalización actual (calendario real).
+  const calcularFinSuspension = (meses: number, dias: number): string => {
+    const base = ((proyecto?.fecha_finalizacion || '') as string).split(' ')[0].replace(/\//g, '-');
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(base);
+    if (!m) return '';
+    const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    dt.setMonth(dt.getMonth() + meses);
+    dt.setDate(dt.getDate() + dias);
+    const p = (x: number) => String(x).padStart(2, '0');
+    return `${p(dt.getDate())}/${p(dt.getMonth() + 1)}/${dt.getFullYear()}`;
+  };
+
+  const actualizarSuspension = (mesesTxt: string, diasTxt: string) => {
+    const m = Math.min(12, Math.max(0, parseInt(mesesTxt || '0', 10) || 0));
+    const d = Math.min(31, Math.max(0, parseInt(diasTxt || '0', 10) || 0));
+    setMesesSusp(mesesTxt === '' ? '' : String(m));
+    setDiasSusp(diasTxt === '' ? '' : String(d));
+    setNuevaFechaFin(calcularFinSuspension(m, d));
   };
 
   // Lleva a la sección de Crear Novedad (abajo). Solo para este apartado;
@@ -474,6 +498,8 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     setNumActaComite('');
     setMotivo('');
     setNuevaFechaFin('');
+    setMesesSusp('');
+    setDiasSusp('');
     setProductosEdit(
       (proyecto?.productos_esperados || []).map((p: any) => ({
         tipoId: String(p.tipo_producto_id),
@@ -485,11 +511,35 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     setDesvincularIds([]);
     setFechaCierre('');
     setNumActaCierre('');
+    setFechaFinCierre(ymdToDMA(proyecto?.fecha_finalizacion || ''));
     setEntregados([]);
     setInformesMarcados([]);
     setNuevoEstado('');
     setSaveMessage(null);
     irASeccionNovedad();
+  };
+
+  // Regenera los informes parciales según las fechas del proyecto usando el
+  // PATCH existente (el back los sincroniza). No pierde lo digitado en la novedad.
+  const regenerarInformes = async () => {
+    if (!proyecto) return;
+    if (!proyecto.fecha_inicio || !proyecto.fecha_finalizacion) {
+      fallar('El proyecto no tiene fechas registradas para generar informes');
+      return;
+    }
+    setSaving(true);
+    try {
+      await actualizarProyectoInvestigacion(selectedId, {
+        fecha_inicio: proyecto.fecha_inicio,
+        fecha_finalizacion: proyecto.fecha_finalizacion
+      });
+      await cargarDetalle(selectedId);
+      setSaveMessage({ type: 'success', text: 'Informes parciales generados según las fechas del proyecto' });
+    } catch (err: any) {
+      fallar(err?.message || 'Error al generar los informes parciales');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const validarComunes = (esCierre: boolean): boolean => {
@@ -500,6 +550,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     if (esCierre) {
       if (!esFechaValidaDMA(fechaCierre)) { fallar('La fecha de aprobación del cierre por comité es obligatoria (dd/mm/aaaa)'); return false; }
       if (!numActaCierre.trim()) { fallar('El número de acta de cierre es obligatorio'); return false; }
+      if (!esFechaValidaDMA(fechaFinCierre)) { fallar('La fecha de finalización del proyecto es obligatoria (dd/mm/aaaa)'); return false; }
     } else {
       if (!esFechaValidaDMA(fechaComite)) { fallar('La fecha de aprobación del comité es obligatoria (dd/mm/aaaa)'); return false; }
       if (!numActaComite.trim()) { fallar('El número de acta del comité es obligatorio'); return false; }
@@ -528,16 +579,25 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     if (key === 'prorroga' || key === 'suspension') {
       if (!esFechaValidaDMA(nuevaFechaFin)) { fallar('La nueva fecha de finalización es obligatoria (dd/mm/aaaa)'); return; }
     }
+    if (key === 'suspension') {
+      const m = parseInt(mesesSusp || '0', 10) || 0;
+      const d = parseInt(diasSusp || '0', 10) || 0;
+      if (m === 0 && d === 0) { fallar('Indique los meses (0-12) o días (0-31) a suspender'); return; }
+    }
     if (key === 'cambio_productos') {
       if (productosEdit.length === 0) { fallar('Debe haber al menos un tipo de producto esperado'); return; }
       for (const p of productosEdit) {
-        if (!Number.isInteger(p.cantidad) || p.cantidad < 0) { fallar(`Cantidad inválida para «${p.nombre}»`); return; }
+        if (!Number.isInteger(p.cantidad) || p.cantidad < 1) { fallar(`La cantidad de «${p.nombre}» debe ser igual o mayor a 1`); return; }
       }
+      const antesMap = new Map(((proyecto?.productos_esperados || []) as any[]).map((p: any) => [String(p.tipo_producto_id), Number(p.cantidad) || 0]));
+      const sinCambios = productosEdit.length === antesMap.size &&
+        productosEdit.every((p) => antesMap.has(p.tipoId) && antesMap.get(p.tipoId) === p.cantidad);
+      if (sinCambios) { fallar('Aún no ha realizado cambios en los productos esperados, actualícelos e intente guardar la novedad nuevamente.'); return; }
     }
     if (key === 'vinculacion_est' && vinculadosNuevos.length === 0) { fallar('Debe vincular al menos un estudiante'); return; }
     if (key === 'desvinculacion_est' && desvincularIds.length === 0) { fallar('Debe seleccionar al menos un estudiante para desvincular'); return; }
-    if (key === 'cambio_estado' && (nuevoEstado !== 'CRITICO' && nuevoEstado !== 'PROCESO DE FINALIZACION')) {
-      fallar('Debe seleccionar el nuevo estado (Critico o Proceso de Finalizacion)');
+    if (key === 'cambio_estado' && (nuevoEstado !== 'CRITICO' && nuevoEstado !== 'PROCESO DE FINALIZACION' && nuevoEstado !== 'VIGENTE')) {
+      fallar('Debe seleccionar el nuevo estado (Vigente, Critico o Proceso de Finalizacion)');
       return;
     }
     if (key === 'informes' && informesMarcados.length === 0) { fallar('Debe marcar al menos un informe como PRESENTADO'); return; }
@@ -564,7 +624,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
         ));
       } else if (key === 'cancelacion') {
         await actualizarProyectoInvestigacion(selectedId, { estado: 'CANCELADO' });
-        await crearNovedad(baseNovedad(tipoId, 'Se Cancelo el proyecto', false));
+        await crearNovedad(baseNovedad(tipoId, 'Se Canceló el proyecto', false));
       } else if (key === 'suspension') {
         await actualizarProyectoInvestigacion(selectedId, {
           fecha_finalizacion: dmaToYMD(nuevaFechaFin),
@@ -573,8 +633,36 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
         await crearNovedad(baseNovedad(tipoId, 'Se suspendió el proyecto', false));
       } else if (key === 'cambio_productos') {
         await guardarProductosEsperados(selectedId, productosEdit.map((p) => ({ tipo_producto_id: p.tipoId, cantidad: p.cantidad })));
-        const detalle = productosEdit.map((p) => `Se cambio el producto ${p.nombre} por ${p.nombre} (${p.cantidad})`).join(', ');
-        await crearNovedad(baseNovedad(tipoId, detalle, false));
+        const antes = (proyecto.productos_esperados || []).map((p: any) => ({
+          tipoId: String(p.tipo_producto_id),
+          nombre: p.nombre_tipo_producto as string,
+          cantidad: Number(p.cantidad) || 0
+        }));
+        const antesMap = new Map(antes.map((a) => [a.tipoId, a]));
+        const despuesMap = new Map(productosEdit.map((d) => [d.tipoId, d]));
+        const partes: string[] = [];
+        for (const d of productosEdit) {
+          const a = antesMap.get(d.tipoId);
+          if (!a) continue;
+          if (a.cantidad === d.cantidad) {
+            partes.push(`Se mantuvo el producto ${d.nombre} (${d.cantidad})`);
+          } else {
+            partes.push(`Se cambió la cantidad del producto ${d.nombre} pasando de ${a.cantidad} a ${d.cantidad}`);
+          }
+        }
+        const quitados = antes.filter((a) => !despuesMap.has(a.tipoId));
+        const agregados = productosEdit.filter((d) => !antesMap.has(d.tipoId));
+        const pares = Math.min(quitados.length, agregados.length);
+        for (let i = 0; i < pares; i++) {
+          partes.push(`Se cambio el producto ${quitados[i].nombre} por ${agregados[i].nombre} (${agregados[i].cantidad})`);
+        }
+        for (let i = pares; i < agregados.length; i++) {
+          partes.push(`Se agregó el producto ${agregados[i].nombre} (${agregados[i].cantidad})`);
+        }
+        for (let i = pares; i < quitados.length; i++) {
+          partes.push(`Se eliminó el producto ${quitados[i].nombre}`);
+        }
+        await crearNovedad(baseNovedad(tipoId, partes.join(', '), false));
       } else if (key === 'vinculacion_est') {
         const actuales = (proyecto.estudiantes || []).map((e: any) => String(e.id_estudiante));
         const nuevos = vinculadosNuevos.map((e) => String(e.id_estudiante)).filter((id) => !actuales.includes(id));
@@ -595,6 +683,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
         await crearNovedad(baseNovedad(tipoId, nombres, false));
       } else if (esCierre) {
         await actualizarProyectoInvestigacion(selectedId, {
+          fecha_finalizacion: dmaToYMD(fechaFinCierre),
           fecha_aprob_cierre_comite: dmaToYMD(fechaCierre),
           num_acta_cierre: numActaCierre.trim(),
           estado: 'FINALIZADO'
@@ -605,7 +694,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
             nombre_producto: e.nombreProducto.trim()
           })));
         }
-        await crearNovedad(baseNovedad(tipoId, 'Se cerro el proyecto', true));
+        await crearNovedad(baseNovedad(tipoId, 'Se cerró el proyecto', true));
       } else if (key === 'informes') {
         for (const idInf of informesMarcados) {
           await actualizarInformeParcial(idInf, { estado: 'PRESENTADO' });
@@ -986,7 +1075,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                           <span className="producto-edit-nombre">{p.nombre}</span>
                           <input
                             type="number"
-                            min={0}
+                            min={1}
                             step={1}
                             value={p.cantidad}
                             onChange={(e) => {
@@ -1029,7 +1118,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
         <div className="page-header">
           <button onClick={volverALista} className="btn-back">← Volver a lista de proyectos</button>
           <h1>Modificar Proyecto de Investigación</h1>
-          {proyecto && !esFinalizado && !mostrandoNovedad && (
+          {proyecto && !esFinalizado && proyecto.estado !== 'CANCELADO' && !mostrandoNovedad && (
             <button onClick={() => { setMostrandoNovedad(true); irASeccionNovedad(); }} className="btn-novedad">
               + Crear Novedad
             </button>
@@ -1118,19 +1207,6 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                   {proyecto.estudiantes.map((est: any) => (
                     <div key={est.id_estudiante} className="asociado-item">
                       <span className="asociado-nombre">{est.nombre_estudiante}</span>
-                      {mostrandoNovedad && tipoKey === 'desvinculacion_est' && (
-                        <label className="desvincular-check">
-                          <input
-                            type="checkbox"
-                            checked={desvincularIds.includes(String(est.id_estudiante))}
-                            onChange={(e) => {
-                              const id = String(est.id_estudiante);
-                              setDesvincularIds((prev) => (e.target.checked ? [...prev, id] : prev.filter((x) => x !== id)));
-                            }}
-                          />
-                          Desvincular
-                        </label>
-                      )}
                     </div>
                   ))}
                 </div>
@@ -1179,41 +1255,6 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
               ) : (<p className="sin-datos">No hay productos esperados registrados</p>)}
             </div>
 
-            <div className="detalle-seccion">
-              <h3>Informes Parciales ({proyecto.informes_parciales?.length || 0})</h3>
-              {proyecto.informes_parciales && proyecto.informes_parciales.length > 0 ? (
-                <div className="lista-asociados">
-                  {proyecto.informes_parciales.map((inf: any) => (
-                    <div key={inf.id_informe} className="asociado-item informe-item">
-                      <div className="informe-izquierda">
-                        <span className="asociado-nombre">{inf.nombre_informe}</span>
-                        {inf.fecha_solicitud && (
-                          <span className="asociado-subinfo">Solicitado: {ymdToDMA(inf.fecha_solicitud)}</span>
-                        )}
-                      </div>
-                      {mostrandoNovedad && tipoKey === 'informes' && inf.estado !== 'PRESENTADO' ? (
-                        <button
-                          type="button"
-                          className={`btn-check-informe ${informesMarcados.includes(String(inf.id_informe)) ? 'marcado' : ''}`}
-                          onClick={() => {
-                            const id = String(inf.id_informe);
-                            setInformesMarcados((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-                          }}
-                          title="Marcar como PRESENTADO"
-                        >
-                          {informesMarcados.includes(String(inf.id_informe)) ? '✔' : '○'}
-                        </button>
-                      ) : (
-                        <span className={`informe-estado ${inf.estado === 'PRESENTADO' ? 'estado-presentado' : 'estado-no-presentado'}`}>
-                          {inf.estado}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (<p className="sin-datos">No hay informes parciales registrados</p>)}
-            </div>
-
             {esFinalizado && (
               <div className="detalle-seccion">
                 <h3>Productos Entregados ({proyecto.productos_entregados?.length || 0})</h3>
@@ -1231,6 +1272,27 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
             )}
 
             <div className="detalle-seccion">
+              <h3>Informes Parciales ({proyecto.informes_parciales?.length || 0})</h3>
+              {proyecto.informes_parciales && proyecto.informes_parciales.length > 0 ? (
+                <div className="lista-asociados">
+                  {proyecto.informes_parciales.map((inf: any) => (
+                    <div key={inf.id_informe} className="asociado-item informe-item">
+                      <div className="informe-izquierda">
+                        <span className="asociado-nombre">{inf.nombre_informe}</span>
+                        {inf.fecha_solicitud && (
+                          <span className="asociado-subinfo">Solicitado: {ymdToDMA(inf.fecha_solicitud)}</span>
+                        )}
+                      </div>
+                      <span className={`informe-estado ${inf.estado === 'PRESENTADO' ? 'estado-presentado' : 'estado-no-presentado'}`}>
+                        {inf.estado}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (<p className="sin-datos">No hay informes parciales registrados</p>)}
+            </div>
+
+            <div className="detalle-seccion">
               <h3>Novedades ({proyecto.novedades?.length || 0})</h3>
               {proyecto.novedades && proyecto.novedades.length > 0 ? (
                 <div className="novedades-lista">
@@ -1242,6 +1304,12 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                       </div>
                       {nov.motivo && <p className="novedad-motivo"><strong>Motivo:</strong> {nov.motivo}</p>}
                       {nov.descripcion && <p className="novedad-descripcion">{nov.descripcion}</p>}
+                      {(nov.fecha_aprob_comite || nov.num_acta_comite || nov.fecha_aprob_consejo || nov.num_acta_consejo) && (
+                        <div className="novedad-aprobaciones">
+                          <span className="novedad-aprobacion"><strong>Comité:</strong> {[ymdToDMAHora(nov.fecha_aprob_comite), nov.num_acta_comite].filter(Boolean).join('  ')}</span>
+                          <span className="novedad-aprobacion"><strong>Consejo:</strong> {[ymdToDMAHora(nov.fecha_aprob_consejo), nov.num_acta_consejo].filter(Boolean).join('  ')}</span>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1273,7 +1341,41 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                         <div className="form-group full-width">
                           <p className="novedad-ayuda">Fecha de finalización actual: <strong>{ymdToDMA(proyecto.fecha_finalizacion)}</strong></p>
                         </div>
-                        <FechaInput label="Nueva fecha de finalización" value={nuevaFechaFin} onChange={setNuevaFechaFin} required />
+                        {tipoKey === 'prorroga' ? (
+                          <FechaInput label="Nueva fecha de finalización" value={nuevaFechaFin} onChange={setNuevaFechaFin} required />
+                        ) : (
+                          <>
+                            <div className="form-group full-width">
+                              <div className="susp-tiempo-row">
+                                <div className="susp-campo">
+                                  <label>Meses a suspender (0-12)</label>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={12}
+                                    step={1}
+                                    value={mesesSusp}
+                                    onChange={(e) => actualizarSuspension(e.target.value, diasSusp)}
+                                    placeholder="0"
+                                  />
+                                </div>
+                                <div className="susp-campo">
+                                  <label>Días a suspender (0-31)</label>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={31}
+                                    step={1}
+                                    value={diasSusp}
+                                    onChange={(e) => actualizarSuspension(mesesSusp, e.target.value)}
+                                    placeholder="0"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                            <FechaInput label="Nueva fecha de finalización" value={nuevaFechaFin} onChange={() => {}} required disabled />
+                          </>
+                        )}
                       </div>
                     )}
 
@@ -1298,7 +1400,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                               <span className="producto-edit-nombre">{p.nombre}</span>
                               <input
                                 type="number"
-                                min={0}
+                                min={1}
                                 step={1}
                                 value={p.cantidad}
                                 onChange={(e) => {
@@ -1348,16 +1450,36 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                     )}
 
                     {tipoKey === 'desvinculacion_est' && (
-                      <p className="novedad-ayuda">Marque los estudiantes a desvincular en la sección de Estudiantes (casilla “Desvincular”).</p>
+                      <>
+                        <p className="novedad-ayuda">Marque los estudiantes a desvincular (casilla “Desvincular”).</p>
+                        {(proyecto.estudiantes || []).length > 0 ? (
+                          <div className="lista-asociados">
+                            {(proyecto.estudiantes || []).map((est: any) => (
+                              <div key={est.id_estudiante} className="asociado-item">
+                                <span className="asociado-nombre">{est.nombre_estudiante}</span>
+                                <label className="desvincular-check">
+                                  <input
+                                    type="checkbox"
+                                    checked={desvincularIds.includes(String(est.id_estudiante))}
+                                    onChange={(e) => {
+                                      const id = String(est.id_estudiante);
+                                      setDesvincularIds((prev) => (e.target.checked ? [...prev, id] : prev.filter((x) => x !== id)));
+                                    }}
+                                  />
+                                  Desvincular
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="sin-datos">No hay estudiantes asociados</p>
+                        )}
+                      </>
                     )}
 
                     {tipoKey === 'cierre' && (
                       <div className="form-grid">
-                        <FechaInput label="Fecha aprobación del cierre por comité" value={fechaCierre} onChange={setFechaCierre} required />
-                        <div className="form-group">
-                          <label>Número de acta de cierre *</label>
-                          <input type="text" value={numActaCierre} maxLength={50} onChange={(e) => setNumActaCierre(e.target.value)} placeholder="N.º acta de cierre" />
-                        </div>
+                        <FechaInput label="Fecha de finalización del proyecto" value={fechaFinCierre} onChange={setFechaFinCierre} required />
                         <div className="form-group full-width">
                           <AutocompleteInv
                             label="Productos entregados (tipo + nombre/título)"
@@ -1407,12 +1529,65 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                             </div>
                           )}
                         </div>
+                        <FechaInput label="Fecha aprobación del cierre por comité" value={fechaCierre} onChange={setFechaCierre} required />
+                        <div className="form-group">
+                          <label>Número de acta de cierre *</label>
+                          <input type="text" value={numActaCierre} maxLength={50} onChange={(e) => setNumActaCierre(e.target.value)} placeholder="N.º acta de cierre" />
+                        </div>
                       </div>
                     )}
 
-                    {tipoKey === 'informes' && (
-                      <p className="novedad-ayuda">Marque con el chulito verde (✔) los informes que pasan a PRESENTADO en la sección de Informes Parciales.</p>
-                    )}
+                    {tipoKey === 'informes' && (() => {
+                      const listaInf: any[] = proyecto.informes_parciales || [];
+                      const pendientes = listaInf.filter((i: any) => i.estado !== 'PRESENTADO');
+                      return (
+                        <>
+                          {pendientes.length > 0 ? (
+                            <p className="novedad-ayuda">Marque con el chulito verde (✔) los informes que pasan a PRESENTADO.</p>
+                          ) : listaInf.length === 0 ? (
+                            <div className="novedad-ayuda">
+                              <p style={{ margin: '0 0 8px 0' }}>Este proyecto aún no tiene informes parciales generados (se crean 1 por cada 6 meses entre inicio y fin).</p>
+                              <button type="button" className="btn-guardar" onClick={regenerarInformes} disabled={saving}>
+                                {saving ? 'Generando...' : 'Generar informes según las fechas'}
+                              </button>
+                            </div>
+                          ) : (
+                            <p className="novedad-ayuda">Todos los informes parciales ya están en PRESENTADO, no hay nada por actualizar.</p>
+                          )}
+                          {pendientes.length > 0 && (
+                            <div className="lista-asociados">
+                              {listaInf.map((inf: any) => (
+                                <div key={inf.id_informe} className="asociado-item informe-item">
+                                  <div className="informe-izquierda">
+                                    <span className="asociado-nombre">{inf.nombre_informe}</span>
+                                    {inf.fecha_solicitud && (
+                                      <span className="asociado-subinfo">Solicitado: {ymdToDMA(inf.fecha_solicitud)}</span>
+                                    )}
+                                  </div>
+                                  {inf.estado !== 'PRESENTADO' ? (
+                                    <button
+                                      type="button"
+                                      className={`btn-check-informe ${informesMarcados.includes(String(inf.id_informe)) ? 'marcado' : ''}`}
+                                      onClick={() => {
+                                        const id = String(inf.id_informe);
+                                        setInformesMarcados((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+                                      }}
+                                      title="Marcar como PRESENTADO"
+                                    >
+                                      {informesMarcados.includes(String(inf.id_informe)) ? '✔' : '○'}
+                                    </button>
+                                  ) : (
+                                    <span className="informe-estado estado-presentado">
+                                      {inf.estado}
+                                    </span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
 
                     {tipoKey === 'cambio_estado' && (
                       <div className="form-grid">
@@ -1420,6 +1595,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                           <label>Nuevo estado *</label>
                           <select value={nuevoEstado} onChange={(e) => setNuevoEstado(e.target.value)}>
                             <option value="">Seleccione...</option>
+                            <option value="VIGENTE">Vigente</option>
                             <option value="CRITICO">Critico</option>
                             <option value="PROCESO DE FINALIZACION">Proceso de Finalizacion</option>
                           </select>

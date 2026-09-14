@@ -374,6 +374,16 @@
   margin: 0;
 }
 
+.novedad-aprobaciones {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--text-dark);
+}
+
 @media (max-width: 768px) {
   .proyectos-grid {
     grid-template-columns: 1fr;
