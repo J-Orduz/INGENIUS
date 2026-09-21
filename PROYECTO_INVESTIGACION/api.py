@@ -1350,6 +1350,46 @@ async def actualizar_proyecto_investigacion(
         raise HTTPException(status_code=500, detail=f"Error al actualizar el proyecto de investigacion: {str(e)}")
 
 
+@app.post("/api/proyectos-investigacion/extraer-pdf")
+async def extraer_proyecto_desde_pdf(archivo: UploadFile = File(...)):
+    """
+    Pre-carga de datos del proyecto desde un PDF (no guarda en BD).
+    Retorna nombre_proyecto, codigo, fechas y listas de nombres de
+    investigadores/grupos para pre-llenar el formulario.
+    """
+    try:
+        if not archivo.filename or not archivo.filename.lower().endswith(".pdf"):
+            raise HTTPException(status_code=400, detail="Debe subir un archivo PDF (.pdf)")
+        pdf_bytes = await archivo.read()
+        if not pdf_bytes or len(pdf_bytes) < 100:
+            raise HTTPException(status_code=400, detail="El archivo PDF está vacío o no se pudo leer")
+
+        from modules.extractor_pdf_proyecto import extraer_proyecto_desde_pdf as extraer_pdf
+        datos = extraer_pdf(pdf_bytes)
+
+        # Normalizar fechas vacías a None para el front
+        return {
+            "status": "success",
+            "data": {
+                "nombre_proyecto": datos.get("nombre_proyecto") or None,
+                "codigo": datos.get("codigo") or None,
+                "fecha_inicio": datos.get("fecha_inicio") or None,
+                "fecha_finalizacion": datos.get("fecha_finalizacion") or None,
+                "convocatoria": datos.get("convocatoria") or None,
+                "investigador_principal_nombre": datos.get("investigador_principal_nombre") or None,
+                "coinvestigadores_nombres": datos.get("coinvestigadores_nombres") or [],
+                "estudiantes_nombres": datos.get("estudiantes_nombres") or [],
+                "grupos_nombres": datos.get("grupos_nombres") or [],
+                "semilleros_nombres": datos.get("semilleros_nombres") or [],
+                "productos_esperados": datos.get("productos_esperados") or [],
+            }
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al procesar el PDF: {str(e)}")
+
+
 @app.delete("/api/proyectos-investigacion/{id_proyecto}")
 async def eliminar_proyecto_investigacion(id_proyecto: str):
     try:

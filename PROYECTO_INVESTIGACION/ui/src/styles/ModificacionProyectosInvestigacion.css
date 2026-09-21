@@ -33,14 +33,16 @@
 }
 
 .modificacion-proyinv-container .page-header .stats-badge,
-.modificacion-proyinv-container .page-header .btn-novedad {
+.modificacion-proyinv-container .page-header .btn-novedad,
+.modificacion-proyinv-container .page-header .btn-precargar {
   position: absolute;
   right: 0;
   top: 50%;
   transform: translateY(-50%);
 }
 
-.modificacion-proyinv-container .btn-novedad {
+.modificacion-proyinv-container .btn-novedad,
+.modificacion-proyinv-container .btn-precargar {
   padding: var(--spacing-xs) var(--spacing-md);
   background-color: var(--secondary-color);
   color: var(--text-white);
@@ -51,10 +53,20 @@
   font-size: 0.95rem;
   font-weight: 600;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
 }
 
-.modificacion-proyinv-container .btn-novedad:hover {
+.modificacion-proyinv-container .btn-novedad:hover,
+.modificacion-proyinv-container .btn-precargar:hover {
   background-color: #e65500;
+}
+
+.modificacion-proyinv-container .page-header .btn-novedad:hover {
+  transform: translateY(-50%) translateY(-2px);
+}
+
+.modificacion-proyinv-container .page-header .btn-precargar:hover {
   transform: translateY(-50%) translateY(-2px);
 }
 
@@ -523,5 +535,138 @@
   .modificacion-proyinv-container .create-button-container {
     grid-column: 1;
     justify-self: center;
+  }
+}
+
+/* Aviso de precarga del PDF: lupa barriendo un documento */
+.modificacion-proyinv-container .precarga-overlay {
+  cursor: wait;
+}
+
+.modificacion-proyinv-container .precarga-card {
+  background: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-xl) 36px;
+  max-width: 340px;
+  width: 90%;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.modificacion-proyinv-container .precarga-anim {
+  position: relative;
+  width: 130px;
+  height: 100px;
+}
+
+/* Documento */
+.modificacion-proyinv-container .precarga-doc {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 82px;
+  background: var(--bg-white);
+  border: 2px solid #cfd8e3;
+  border-radius: 6px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14);
+}
+
+.modificacion-proyinv-container .precarga-doc::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 16px;
+  height: 50px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #dbe3ec 0 4px,
+    transparent 4px 9px
+  );
+}
+
+/* Lupa (lente con brillo + mango diagonal) barriendo sobre el documento */
+.modificacion-proyinv-container .precarga-lupa {
+  position: absolute;
+  top: 34px;
+  left: 12px;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 5px solid var(--secondary-color);
+  background: rgba(255, 220, 190, 0.5);
+  animation: precarga-barrido 1.6s ease-in-out infinite;
+}
+
+/* Brillo de la lente */
+.modificacion-proyinv-container .precarga-lupa::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 4px;
+  width: 9px;
+  height: 6px;
+  border-radius: 50% 50% 50% 0;
+  background: #fff;
+  opacity: 0.9;
+  transform: rotate(-30deg);
+}
+
+/* Mango: barra soldada en la parte inferior derecha, inclinada 45° */
+.modificacion-proyinv-container .precarga-lupa::after {
+  content: '';
+  position: absolute;
+  left: 22px;
+  top: 21px;
+  width: 26px;
+  height: 7px;
+  border-radius: 5px;
+  background: var(--secondary-color);
+  transform: rotate(45deg);
+  transform-origin: left center;
+}
+
+@keyframes precarga-barrido {
+  0% {
+    transform: translateX(0) rotate(-5deg);
+  }
+  50% {
+    transform: translateX(58px) rotate(5deg);
+  }
+  100% {
+    transform: translateX(0) rotate(-5deg);
+  }
+}
+
+.modificacion-proyinv-container .precarga-texto {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-dark);
+  letter-spacing: 0.2px;
+}
+
+.modificacion-proyinv-container .precarga-puntos {
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: bottom;
+  animation: precarga-puntos 1.2s steps(4, end) infinite;
+  width: 0;
+}
+
+@keyframes precarga-puntos {
+  0% {
+    width: 0;
+  }
+  100% {
+    width: 30px;
   }
 }

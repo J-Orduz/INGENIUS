@@ -1226,6 +1226,37 @@ export async function obtenerProyectosInvestigacion(): Promise<ApiResponse<Proye
   }
 }
 
+export interface ProductoEsperadoExtraccion {
+  categoria: string;
+  cantidad: number;
+}
+
+export interface ExtraccionPdfProyecto {
+  nombre_proyecto: string | null;
+  codigo: string | null;
+  fecha_inicio: string | null;
+  fecha_finalizacion: string | null;
+  convocatoria: string | null;
+  investigador_principal_nombre: string | null;
+  coinvestigadores_nombres: string[];
+  estudiantes_nombres: string[];
+  grupos_nombres: string[];
+  semilleros_nombres: string[];
+  productos_esperados: ProductoEsperadoExtraccion[];
+}
+
+export async function extraerProyectoDesdePdf(archivo: File): Promise<ApiResponse<ExtraccionPdfProyecto>> {
+  const fd = new FormData();
+  fd.append('archivo', archivo);
+  const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/extraer-pdf`, {
+    method: 'POST',
+    body: fd,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || `Error HTTP: ${response.status}`);
+  return data;
+}
+
 export async function obtenerProyectoInvestigacionPorId(id: string): Promise<ApiResponse<ProyectoInvestigacion>> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${id}`);

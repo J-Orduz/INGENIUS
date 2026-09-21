@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import {
   obtenerProyectosInvestigacion, obtenerProyectoInvestigacionPorId, crearProyectoInvestigacion, actualizarProyectoInvestigacion,
   asociarCoinvestigadores, asociarEstudiantes, asociarSemilleros, asociarGrupos, obtenerInvestigadores, crearInvestigador,
-  obtenerEstudiantes, crearEstudiante, obtenerTodosLosGrupos, obtenerSemilleros, obtenerTiposProductosInv, crearTipoProductoInv,
-  guardarProductosEsperados, guardarProductosEntregados, obtenerTiposNovedad, crearNovedad, actualizarInformeParcial
+  obtenerEstudiantes, crearEstudiante, obtenerTodosLosGrupos, obtenerSemilleros, crearSemillero, obtenerTiposProductosInv, crearTipoProductoInv,
+  guardarProductosEsperados, guardarProductosEntregados, obtenerTiposNovedad, crearNovedad, actualizarInformeParcial,
+  extraerProyectoDesdePdf
 } from '../services/api';
 import type { ProyectoInvestigacion, Investigador, Estudiante, GrupoCompleto, Semillero, TipoProductoInv, TipoNovedad} from '../services/api';
 import AutocompleteInv from '../components/AutocompleteInv';
@@ -45,6 +46,127 @@ function quitarTildes(texto: string): string {
   } catch {
     return texto;
   }
+}
+
+// Normalización de nombres de tipos de producto: minúsculas, sin tildes, espacios simples
+function normProducto(s: string): string {
+  return quitarTildes((s || '').trim().toLowerCase()).replace(/\s+/g, ' ');
+}
+
+// Quita sufijos entre paréntesis: "Trabajo de Maestría Aprobada(TM_B)" -> "trabajo de maestria aprobada"
+function quitarParentesis(s: string): string {
+  // "InformesTécnicos(INF)" llega pegado sin espacio: separar por cambio de mayúscula
+  const conEspacios = (s || '').replace(/([a-záéíóúñü])([A-ZÁÉÍÓÚÑÜ])/g, '$1 $2');
+  return normProducto(conEspacios).replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// Alias de nombres que salen en los PDFs (Minciencias) -> nombre canónico del catálogo
+const PRODUCTO_ALIASES: Record<string, string> = {
+  'trabajo de maestria': 'direccion de trabajo de maestria o especializacion',
+  'trabajo de maestria aprobada': 'direccion de trabajo de maestria o especializacion',
+  'trabajo de grado de maestria': 'direccion de trabajo de maestria o especializacion',
+  'trabajo de grado': 'direccion de trabajo de grado de pregrado',
+  'trabajo de grado de pregrado': 'direccion de trabajo de grado de pregrado',
+  'tesis de maestria': 'direccion de trabajo de maestria o especializacion',
+  'tesis de doctorado': 'direccion de tesis de doctorado',
+  'tesis doctoral': 'direccion de tesis de doctorado',
+  'softwares': 'software',
+  'software': 'software',
+  'articulos de investigacion': 'articulo de investigacion',
+  'libros de investigacion': 'libro de investigacion',
+  'notas cientificas': 'notas cientificas',
+  'eventos cientificos': 'evento cientifico',
+  'documentos de trabajo': 'documento de trabajo',
+  'informes tecnicos parciales': 'informe tecnico parcial',
+  'informes tecnicos': 'informe tecnico parcial',
+  'informes tecnicos finales': 'informe tecnico final',
+  'informes finales de investigacion': 'informe final de investigacion',
+  'informesfinalesdeinvestigacion': 'informe final de investigacion',
+  'informes finales de investigacion (ifi)': 'informe final de investigacion',
+  'informes finales de investigacion(ifi)': 'informe final de investigacion',
+  'informesfinalesdeinvestigacion(ifi)': 'informe final de investigacion',
+  'productos tecnologicos': 'producto tecnologico patentado',
+  'prototipos industriales': 'prototipo industrial',
+  'plantas piloto': 'planta piloto',
+  'disenos industriales': 'diseno industrial',
+  'capitulos de libro de investigacion': 'capitulo de libro de investigacion'
+};
+
+function _stemi(t: string): string {
+  return t.length > 4 && t.endsWith('s') ? t.slice(0, -1) : t;
+}
+
+const _STOPWORDS = new Set([
+  'de', 'la', 'el', 'en', 'con', 'por', 'y', 'o', 'a', 'al', 'del', 'los', 'las',
+  'un', 'una', 'unos', 'unas', 'e', 'u', 'su', 'sus', 'para', 'se', 'que', 'no'
+]);
+
+function _tokensProducto(s: string): Set<string> {
+  const set = new Set<string>();
+  for (const t of (s || '').split(/\s+/)) {
+    const c = _stemi(t.replace(/[^a-z0-9]/g, ''));
+    if (c.length > 2 && !_STOPWORDS.has(c)) set.add(c);
+  }
+  return set;
+}
+
+// Busca el tipo de producto del catálogo que corresponde al nombre extraído del PDF
+// (con sufijos "(TM_B)", "(SF)", "(ART_C)"...) sin crear tipos nuevos con basura entre paréntesis.
+function encontrarTipoProducto(nombre: string, lista: TipoProductoInv[]): TipoProductoInv | undefined {
+  const limpio = quitarParentesis(nombre);
+  const exacto = lista.find((t) => normProducto(t.nombre_tipo_producto) === limpio);
+  if (exacto) return exacto;
+  const alias = PRODUCTO_ALIASES[limpio];
+  if (alias) {
+    const t = lista.find((x) => normProducto(x.nombre_tipo_producto) === alias);
+    if (t) return t;
+  }
+  // coincidencia por tokens (singulares/plurales): "Softwares" -> "Software"
+  const tok = _tokensProducto(limpio);
+  let mejor: TipoProductoInv | undefined;
+  let mejorScore = 0;
+  for (const x of lista) {
+    const xt = _tokensProducto(normProducto(x.nombre_tipo_producto));
+    let inter = 0;
+    tok.forEach((t) => { if (xt.has(t)) inter++; });
+    const score = inter / Math.max(tok.size, xt.size);
+    if (score >= 0.5 && score > mejorScore) { mejorScore = score; mejor = x; }
+  }
+  return mejor;
+}
+
+// Núcleo del nombre de un grupo: quita prefijos (siglas "SES - ", "Grupo de",
+// "Grupo de Investigación", etc.) para poder comparar nombres equivalentes.
+function nucleoGrupo(s: string): string {
+  let t = normProducto(s);
+  t = t.replace(/^[a-zà-öø-ÿ]{1,6}\s*[-–—]\s*/, ' ');
+  t = t.replace(
+    /^(grupo de investigacion|grupo de investigaciones|grupo interdisciplinario|grupo interfacultades|grupo de ciencias|grupo de|grupo|semillero de investigacion|semillero de|semillero|centro de investigacion|centro de|centro|instituto|unidad de)\s+/g,
+    ' '
+  );
+  return t.replace(/\s+/g, ' ').trim();
+}
+
+function encontrarGrupo(nombre: string, lista: GrupoCompleto[]): GrupoCompleto | undefined {
+  const limpio = normProducto(nombre);
+  const core = nucleoGrupo(nombre);
+  const exacto = lista.find((g) => normProducto(g.nombre_grupo) === limpio);
+  if (exacto) return exacto;
+  const porNucleo = lista.find((g) => nucleoGrupo(g.nombre_grupo) === core);
+  if (porNucleo) return porNucleo;
+  // coincidencia por tokens: "SES - Sistemas Empresariales y Sociales"
+  // -> "Grupo de Sistemas Empresariales y Sociales"
+  const tok = _tokensProducto(core);
+  let mejor: GrupoCompleto | undefined;
+  let mejorScore = 0;
+  for (const g of lista) {
+    const gt = _tokensProducto(nucleoGrupo(g.nombre_grupo));
+    let inter = 0;
+    tok.forEach((t) => { if (gt.has(t)) inter++; });
+    const score = inter / Math.max(tok.size, gt.size);
+    if (score >= 0.5 && score > mejorScore) { mejorScore = score; mejor = g; }
+  }
+  return mejor;
 }
 
 function clasificarTipoNovedad(nombre: string): TipoNovedadKey {
@@ -146,6 +268,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
   const [filtroNovTipo, setFiltroNovTipo] = useState('');
   const [filtroNovDesde, setFiltroNovDesde] = useState('');
   const [filtroNovHasta, setFiltroNovHasta] = useState('');
+  const [precargandoPdf, setPrecargandoPdf] = useState(false);
 
   // CARGA
 
@@ -871,9 +994,237 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
           <div className="page-header">
             <button onClick={volverALista} className="btn-back">← Volver a lista de proyectos</button>
             <h1>Crear Proyecto de Investigación</h1>
+            <label className="btn-precargar">
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                style={{ display: 'none' }}
+                disabled={precargandoPdf}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setPrecargandoPdf(true);
+                  setSaveMessage(null);
+                  try {
+                    // Para resolver nombres a IDs se necesitan los catálogos
+                    if (investigadores.length === 0 || grupos.length === 0 || tiposProd.length === 0) {
+                      await cargarCatalogos();
+                    }
+                    // Releer catálogos por si se cargaron ahora (evita cierre sobre valores viejos)
+                    let invLista = investigadores.length > 0 ? investigadores : (await obtenerInvestigadores().catch(() => ({ data: [] as Investigador[] }))).data || [];
+                    const gruLista = grupos.length > 0 ? grupos : (await obtenerTodosLosGrupos().catch(() => ({ data: [] as GrupoCompleto[] }))).data || [];
+                    const tipLista = tiposProd.length > 0 ? tiposProd : ((await obtenerTiposProductosInv().catch(() => ({ data: [] as TipoProductoInv[] })))).data || [];
+                    let estLista = estudiantes.length > 0 ? estudiantes : (await obtenerEstudiantes().catch(() => ({ data: [] as Estudiante[] }))).data || [];
+                    let semLista = semilleros.length > 0 ? semilleros : (await obtenerSemilleros().catch(() => ({ data: [] as Semillero[] }))).data || [];
+                    // Si se cargaron recién, sincronizar estado para próximos usos
+                    if (investigadores.length === 0 && invLista.length > 0) setInvestigadores(invLista);
+                    if (grupos.length === 0 && gruLista.length > 0) setGrupos(gruLista);
+                    if (tiposProd.length === 0 && tipLista.length > 0) setTiposProd(tipLista);
+                    if (estudiantes.length === 0 && estLista.length > 0) setEstudiantes(estLista);
+                    if (semilleros.length === 0 && semLista.length > 0) setSemilleros(semLista);
+
+                    const resp = await extraerProyectoDesdePdf(file);
+                    const d = resp.data;
+                    if (d.nombre_proyecto) setNombre(d.nombre_proyecto);
+                    if (d.codigo) setCodigo(d.codigo);
+                    if (d.fecha_inicio) setFechaInicio(d.fecha_inicio);
+                    if (d.fecha_finalizacion) setFechaFin(d.fecha_finalizacion);
+                    if (d.convocatoria) setConvocatoria(d.convocatoria.toUpperCase());
+
+                    // Investigador principal por nombre (coincidencia insensible a mayúsculas/tildes base)
+                    // Normalizar nombre/grupo: minúsculas, sin tildes, sin espacios repetidos.
+                    // La BD puede guardar "INTEROPERABILIDAD TECNOLOGICA Y SEMANTICA" y el PDF traer "Interoperabilidad Tecnologica y Semantíca".
+                    const norm = (s: string) => (s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+                    if (d.investigador_principal_nombre) {
+                      let cand: Investigador | undefined = invLista.find((inv) => norm(inv.nombre) === norm(d.investigador_principal_nombre!));
+                      if (!cand) {
+                        try {
+                          await crearInvestigador(d.investigador_principal_nombre, null);
+                          const rec = await obtenerInvestigadores().catch(() => null);
+                          if (rec && rec.data) {
+                            setInvestigadores(rec.data);
+                            invLista = rec.data;
+                          }
+                          cand = invLista.find((inv) => norm(inv.nombre) === norm(d.investigador_principal_nombre!));
+                        } catch (err: any) {
+                          console.error('Error creando investigador principal desde PDF:', err);
+                        }
+                      }
+                      if (cand) {
+                        setPrincipal(cand);
+                        setCoinvest((prev) => prev.filter((c) => String(c.id_investigador) !== String(cand.id_investigador)));
+                      }
+                    }
+                    // Coinvestigadores por nombre
+                    let coinvestNoEncontrados: string[] = [];
+                    if (d.coinvestigadores_nombres && d.coinvestigadores_nombres.length > 0) {
+                      const nuevos: Investigador[] = [];
+                      for (const nom of d.coinvestigadores_nombres) {
+                        let cand = invLista.find((inv) => norm(inv.nombre) === norm(nom));
+                        if (!cand) {
+                          try {
+                            await crearInvestigador(nom, null);
+                            const rec = await obtenerInvestigadores().catch(() => null);
+                            if (rec && rec.data) {
+                              setInvestigadores(rec.data);
+                              invLista = rec.data;
+                            }
+                            cand = invLista.find((inv) => norm(inv.nombre) === norm(nom));
+                          } catch (err: any) {
+                            console.error('Error creando coinvestigador desde PDF:', err);
+                          }
+                        }
+                        if (cand && (!principal || norm(cand.nombre) !== norm(d.investigador_principal_nombre || '')) && !coinvest.some((c) => norm(c.nombre) === norm(nom)) && !nuevos.some((c) => norm(c.nombre) === norm(nom))) {
+                          nuevos.push(cand);
+                        }
+                      }
+                      if (nuevos.length > 0) setCoinvest((prev) => [...prev, ...nuevos]);
+                      coinvestNoEncontrados = d.coinvestigadores_nombres.filter((nom) => !invLista.some((inv) => norm(inv.nombre) === norm(nom)));
+                    }
+                    // Estudiantes: los roles "Estudiante de pregrado/estudiante de..." se crean en BD si no existen
+                    let estNoEncontrados: string[] = [];
+                    if (d.estudiantes_nombres && d.estudiantes_nombres.length > 0) {
+                      const nuevosE: Estudiante[] = [];
+                      for (const nom of d.estudiantes_nombres) {
+                        let cand = estLista.find((e) => norm(e.nombre_estudiante) === norm(nom));
+                        if (!cand) {
+                          try {
+                            await crearEstudiante(nom);
+                            const rec = await obtenerEstudiantes().catch(() => null);
+                            if (rec && rec.data) {
+                              setEstudiantes(rec.data);
+                              estLista = rec.data;
+                            }
+                            cand = estLista.find((e) => norm(e.nombre_estudiante) === norm(nom));
+                          } catch (err: any) {
+                            console.error('Error creando estudiante desde PDF:', err);
+                          }
+                        }
+                        if (cand && !estudiantesSel.some((s) => String(s.id_estudiante) === String(cand.id_estudiante)) && !nuevosE.some((s) => String(s.id_estudiante) === String(cand.id_estudiante))) {
+                          nuevosE.push(cand);
+                        }
+                      }
+                      if (nuevosE.length > 0) setEstudiantesSel((prev) => [...prev, ...nuevosE]);
+                      estNoEncontrados = d.estudiantes_nombres.filter((nom) => !estLista.some((e) => norm(e.nombre_estudiante) === norm(nom)));
+                    }
+                    // Grupos por nombre
+                    let gruposNoEncontrados: string[] = [];
+                    if (d.grupos_nombres && d.grupos_nombres.length > 0) {
+                      const nuevosG: GrupoCompleto[] = [];
+                      for (const nom of d.grupos_nombres) {
+                        const cand = encontrarGrupo(nom, gruLista);
+                        if (cand && !gruposSel.some((x) => String(x.id_grupo) === String(cand.id_grupo)) && !nuevosG.some((x) => String(x.id_grupo) === String(cand.id_grupo))) {
+                          nuevosG.push(cand);
+                        }
+                      }
+                      if (nuevosG.length > 0) setGruposSel((prev) => [...prev, ...nuevosG]);
+                      gruposNoEncontrados = d.grupos_nombres.filter((nom) => !encontrarGrupo(nom, gruLista));
+                    }
+                    // Semilleros: se crean en BD si no existen
+                    let semNoEncontrados: string[] = [];
+                    if (d.semilleros_nombres && d.semilleros_nombres.length > 0) {
+                      const nuevosS: Semillero[] = [];
+                      for (const nom of d.semilleros_nombres) {
+                        let cand = semLista.find((s) => norm(s.nombre_semillero) === norm(nom));
+                        if (!cand) {
+                          try {
+                            await crearSemillero(nom, null);
+                            const rec = await obtenerSemilleros().catch(() => null);
+                            if (rec && rec.data) {
+                              setSemilleros(rec.data);
+                              semLista = rec.data;
+                            }
+                            cand = semLista.find((s) => norm(s.nombre_semillero) === norm(nom));
+                          } catch (err: any) {
+                            console.error('Error creando semillero desde PDF:', err);
+                          }
+                        }
+                        if (cand && !semillerosSel.some((s) => String(s.id_semillero) === String(cand.id_semillero)) && !nuevosS.some((s) => String(s.id_semillero) === String(cand.id_semillero))) {
+                          nuevosS.push(cand);
+                        }
+                      }
+                      if (nuevosS.length > 0) setSemillerosSel((prev) => [...prev, ...nuevosS]);
+                      semNoEncontrados = d.semilleros_nombres.filter((nom) => !semLista.some((s) => norm(s.nombre_semillero) === norm(nom)));
+                    }
+                    // Productos esperados por categoría + cantidad (según catálogo de tipos de producto).
+                    // Solo se asignan tipos que YA existen en la BD; si no hay coincidencia,
+                    // NO se crea un tipo nuevo: se reporta en el mensaje de faltantes.
+                    let productosNoEncontrados: string[] = [];
+                    if (d.productos_esperados && d.productos_esperados.length > 0) {
+                      try {
+                        const acum = new Map<string, number>();
+                        const nombrePorId = new Map<string, string>();
+                        for (const prod of d.productos_esperados) {
+                          const nom = (prod.categoria || '').trim();
+                          if (!nom) continue;
+                          const cant = Number.isInteger(prod.cantidad) && prod.cantidad > 0 ? prod.cantidad : 1;
+                          const cat = encontrarTipoProducto(nom, tipLista);
+                          if (!cat) {
+                            productosNoEncontrados.push(nom);
+                            continue;
+                          }
+                          const tipoId = String(cat.id_tipo_producto);
+                          nombrePorId.set(tipoId, cat.nombre_tipo_producto);
+                          acum.set(tipoId, (acum.get(tipoId) || 0) + cant);
+                        }
+                        if (acum.size > 0) {
+                          setProductosSel((prev) => {
+                            const m = new Map(prev.map((p) => [p.tipoId, p]));
+                            for (const [id, cantidad] of acum) {
+                              const base = m.get(id);
+                              m.set(id, base
+                                ? { ...base, cantidad: base.cantidad + cantidad }
+                                : { tipoId: id, nombre: nombrePorId.get(id) || id, cantidad });
+                            }
+                            return Array.from(m.values());
+                          });
+                        }
+                      } catch (err: any) {
+                        console.error('Error precargando productos esperados:', err);
+                      }
+                    }
+                    const principalNoEncontrado = !!(d.investigador_principal_nombre && !invLista.some((inv) => norm(inv.nombre) === norm(d.investigador_principal_nombre!)));
+                    // Mensaje único de errores como lista punteada
+                    const faltantes: string[] = [];
+                    if (coinvestNoEncontrados.length > 0) faltantes.push(`● Coinvestigadores no encontrados en BD: ${coinvestNoEncontrados.join(', ')}.`);
+                    if (gruposNoEncontrados.length > 0) faltantes.push(`● Grupos no encontrados en BD: ${gruposNoEncontrados.join(', ')}.`);
+                    if (estNoEncontrados.length > 0) faltantes.push(`● Estudiantes no encontrados en BD: ${estNoEncontrados.join(', ')}.`);
+                    if (semNoEncontrados.length > 0) faltantes.push(`● Semilleros no encontrados en BD: ${semNoEncontrados.join(', ')}.`);
+                    if (productosNoEncontrados.length > 0) faltantes.push(`● Tipos de producto no encontrados en BD: ${productosNoEncontrados.join(', ')}.`);
+                    if (principalNoEncontrado) faltantes.push(`● Investigador principal no encontrado en BD: ${d.investigador_principal_nombre}.`);
+                    if (faltantes.length > 0) {
+                      setSaveMessage({ type: 'error', text: `No se encontraron los siguientes datos en la BD, por favor verifique su existencia y registrelos manualmente en caso de que no existan: \n${faltantes.join('\n')}` });
+                    }
+                    if (!d.investigador_principal_nombre && (!d.coinvestigadores_nombres || d.coinvestigadores_nombres.length === 0) && (!d.grupos_nombres || d.grupos_nombres.length === 0) && !d.nombre_proyecto && !d.codigo) {
+                      setSaveMessage({ type: 'error', text: 'No se encontraron datos reconocibles en el PDF' });
+                    } else if (coinvestNoEncontrados.length === 0 && gruposNoEncontrados.length === 0 && estNoEncontrados.length === 0 && semNoEncontrados.length === 0 && productosNoEncontrados.length === 0 && !principalNoEncontrado) {
+                      setSaveMessage({ type: 'success', text: 'Datos pre-cargados desde el PDF. Revise y complete el resto antes de guardar.' });
+                    }
+                  } catch (err: any) {
+                    setSaveMessage({ type: 'error', text: err?.message || 'Error al procesar el PDF' });
+                  } finally {
+                    setPrecargandoPdf(false);
+                    e.target.value = '';
+                  }
+                }}
+              />
+              {precargandoPdf ? 'Cargando PDF...' : 'Pre cargar Proyecto de Investigación'}
+            </label>
           </div>
 
           <div className="formulario-card">
+            {precargandoPdf && (
+              <div className="modal-overlay precarga-overlay">
+                <div className="precarga-card">
+                  <div className="precarga-anim">
+                    <div className="precarga-doc" />
+                    <div className="precarga-lupa" />
+                  </div>
+                  <p className="precarga-texto">Pre cargando Proyecto de Investigación<span className="precarga-puntos">...</span></p>
+                </div>
+              </div>
+            )}
+
             {saveMessage && (
               <div className={`save-message ${saveMessage.type}`}>
                 {saveMessage.type === 'success' ? '✅' : '❌'} {saveMessage.text}
