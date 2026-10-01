@@ -1,0 +1,1 @@
+"""Soporte HTTP común."""

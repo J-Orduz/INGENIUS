@@ -1113,6 +1113,8 @@ export interface Investigador {
   id_investigador: string;
   nombre: string;
   link_cvlac: string | null;
+  link_google_scholar: string | null;
+  link_orcid: string | null;
 }
 
 export async function obtenerInvestigadores(): Promise<ApiResponse<Investigador[]>> {
@@ -1139,10 +1141,12 @@ export async function obtenerInvestigadorPorId(id: string): Promise<ApiResponse<
   }
 }
 
-export async function crearInvestigador(nombre: string, link_cvlac: string | null = null): Promise<ApiResponse<any>> {
+export async function crearInvestigador(nombre: string, link_cvlac: string | null = null, link_google_scholar: string | null = null, link_orcid: string | null = null): Promise<ApiResponse<any>> {
   try {
     const body: any = { nombre };
     if (link_cvlac !== null) body.link_cvlac = link_cvlac;
+    if (link_google_scholar !== null) body.link_google_scholar = link_google_scholar;
+    if (link_orcid !== null) body.link_orcid = link_orcid;
     const response = await fetch(`${API_BASE_URL}/api/investigadores`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1157,11 +1161,13 @@ export async function crearInvestigador(nombre: string, link_cvlac: string | nul
   }
 }
 
-export async function actualizarInvestigador(id: string, nombre?: string, link_cvlac?: string | null): Promise<ApiResponse<any>> {
+export async function actualizarInvestigador(id: string, nombre?: string, link_cvlac?: string | null, link_google_scholar?: string | null, link_orcid?: string | null): Promise<ApiResponse<any>> {
   try {
     const body: any = {};
     if (nombre !== undefined) body.nombre = nombre;
     if (link_cvlac !== undefined) body.link_cvlac = link_cvlac;
+    if (link_google_scholar !== undefined) body.link_google_scholar = link_google_scholar;
+    if (link_orcid !== undefined) body.link_orcid = link_orcid;
     const response = await fetch(`${API_BASE_URL}/api/investigadores/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },

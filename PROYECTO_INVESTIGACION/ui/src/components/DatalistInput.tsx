@@ -18,12 +18,21 @@ const DatalistInput: React.FC<DatalistInputProps> = ({
   const [showDropdown, setShowDropdown] = useState(false);
   const [filteredOptions, setFilteredOptions] = useState(options);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // El recuadro muestra el label bonito de la opción elegida (ej: "Capítulo de libro")
+  // y solo mientras se edita muestra el valor crudo. Si no hay coincidencia, muestra el texto tal cual.
+  const selectedOption = options.find(opt => opt.value === value);
+  const displayValue = !isFocused && selectedOption ? selectedOption.label : value;
+
   useEffect(() => {
+    // Filtra por lo que el usuario ve: si hay una opción elegida, por su label; si no, por el texto escrito.
+    const selected = options.find(opt => opt.value === value);
+    const textoFiltro = selected ? selected.label : value;
     const filtered = options.filter(opt =>
-      opt.label.toLowerCase().includes(value.toLowerCase())
+      opt.label.toLowerCase().includes(textoFiltro.toLowerCase())
     );
     setFilteredOptions(filtered);
   }, [value, options]);
@@ -43,7 +52,7 @@ const DatalistInput: React.FC<DatalistInputProps> = ({
     onChange(selectedValue);
     setShowDropdown(false);
     setHighlightedIndex(-1);
-    inputRef.current?.focus();
+    inputRef.current?.blur();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -87,9 +96,10 @@ const DatalistInput: React.FC<DatalistInputProps> = ({
           type="text"
           className="filtro-input"
           placeholder={placeholder}
-          value={value}
+          value={displayValue}
           onChange={(e) => onChange(e.target.value)}
-          onFocus={() => setShowDropdown(true)}
+          onFocus={() => { setIsFocused(true); setShowDropdown(true); }}
+          onBlur={() => setIsFocused(false)}
           onKeyDown={handleKeyDown}
           autoComplete="off"
         />

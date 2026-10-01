@@ -160,6 +160,11 @@ const ModificacionProductos: React.FC<ModificacionProductosProps> = ({ onNavigat
                   <div className="resultado-error">
                     <p>❌ Error: {res.error}</p>
                   </div>
+                ) : res.error_bd ? (
+                  <div className="resultado-error">
+                    <p>❌ No se pudo guardar el grupo en la BD: {res.error_bd}</p>
+                    <p>📌 No se creó ni actualizó ningún grupo; revise el mensaje e intente de nuevo.</p>
+                  </div>
                 ) : (
                   <>
                     {res.existia ? (

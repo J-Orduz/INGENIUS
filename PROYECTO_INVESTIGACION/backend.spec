@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['api.py'],
+    ['backend/main.py'],
     pathex=[],
     binaries=[],
     datas=[],
