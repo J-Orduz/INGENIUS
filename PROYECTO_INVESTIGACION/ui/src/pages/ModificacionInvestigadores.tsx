@@ -20,6 +20,8 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
   const [isCreating, setIsCreating] = useState(false);
   const [nombre, setNombre] = useState('');
   const [linkCvlac, setLinkCvlac] = useState('');
+  const [linkGoogleScholar, setLinkGoogleScholar] = useState('');
+  const [linkOrcid, setLinkOrcid] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [showValidationModal, setShowValidationModal] = useState(false);
@@ -64,6 +66,8 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
     setIsCreating(false);
     setNombre(investigador.nombre);
     setLinkCvlac(investigador.link_cvlac || '');
+    setLinkGoogleScholar(investigador.link_google_scholar || '');
+    setLinkOrcid(investigador.link_orcid || '');
     setSaveMessage(null);
     setShowDeleteConfirm(false);
   };
@@ -74,6 +78,8 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
     setIsCreating(true);
     setNombre('');
     setLinkCvlac('');
+    setLinkGoogleScholar('');
+    setLinkOrcid('');
     setSaveMessage(null);
     setShowDeleteConfirm(false);
   };
@@ -84,6 +90,8 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
     setIsCreating(false);
     setNombre('');
     setLinkCvlac('');
+    setLinkGoogleScholar('');
+    setLinkOrcid('');
     setSaveMessage(null);
     setShowDeleteConfirm(false);
   };
@@ -100,18 +108,24 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
 
     try {
       const linkValue = linkCvlac.trim() || null;
+      const scholarValue = linkGoogleScholar.trim() || null;
+      const orcidValue = linkOrcid.trim() || null;
       if (isCreating) {
-        await crearInvestigador(nombre.trim(), linkValue);
+        await crearInvestigador(nombre.trim(), linkValue, scholarValue, orcidValue);
         setSaveMessage({ type: 'success', text: 'Investigador creado exitosamente' });
         setIsCreating(false);
         setNombre('');
         setLinkCvlac('');
+        setLinkGoogleScholar('');
+        setLinkOrcid('');
       } else if (selectedInvestigador) {
-        await actualizarInvestigador(selectedInvestigador.id_investigador, nombre.trim(), linkValue);
+        await actualizarInvestigador(selectedInvestigador.id_investigador, nombre.trim(), linkValue, scholarValue, orcidValue);
         setSaveMessage({ type: 'success', text: 'Investigador actualizado exitosamente' });
         setSelectedInvestigador(null);
         setNombre('');
         setLinkCvlac('');
+        setLinkGoogleScholar('');
+        setLinkOrcid('');
       }
       await cargarDatos();
     } catch (err: any) {
@@ -246,12 +260,30 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
                   />
                 </div>
                 <div className="form-group full-width">
-                  <label>Link del GrupLAC (CVLAC)</label>
+                  <label>Link del CvLAC</label>
                   <input
                     type="url"
                     value={linkCvlac}
                     onChange={(e) => setLinkCvlac(e.target.value)}
                     placeholder="Ej: https://scienti.minciencias.gov.co/cvlac/..."
+                  />
+                </div>
+                <div className="form-group full-width">
+                  <label>Link de Google Scholar</label>
+                  <input
+                    type="url"
+                    value={linkGoogleScholar}
+                    onChange={(e) => setLinkGoogleScholar(e.target.value)}
+                    placeholder="Ej: https://scholar.google.com/citations?user=..."
+                  />
+                </div>
+                <div className="form-group full-width">
+                  <label>Link de ORCID</label>
+                  <input
+                    type="url"
+                    value={linkOrcid}
+                    onChange={(e) => setLinkOrcid(e.target.value)}
+                    placeholder="Ej: https://orcid.org/0000-0000-0000-0000"
                   />
                 </div>
               </div>
@@ -288,7 +320,7 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
 
         <div className="descripcion-card">
           <p>
-            Seleccione un investigador para modificar su nombre o link del GrupLAC, o elimínelo.
+            Seleccione un investigador para modificar su nombre o link del CvLAC, o elimínelo.
             También puede crear un nuevo investigador usando el botón de "Crear Nuevo Investigador".
           </p>
         </div>
@@ -341,9 +373,19 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
                 <div className="card-content-simple">
                   <p><strong>Nombre:</strong> {investigador.nombre}</p>
                   {investigador.link_cvlac ? (
-                    <p><strong>GrupLAC:</strong> <a href={investigador.link_cvlac} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{investigador.link_cvlac}</a></p>
+                    <p><strong>CvLAC:</strong> <a href={investigador.link_cvlac} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{investigador.link_cvlac}</a></p>
                   ) : (
-                    <p className="sin-link"><strong>GrupLAC:</strong> Sin link asignado</p>
+                    <p className="sin-link"><strong>CvLAC:</strong> Sin link asignado</p>
+                  )}
+                  {investigador.link_google_scholar ? (
+                    <p><strong>Google Scholar:</strong> <a href={investigador.link_google_scholar} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{investigador.link_google_scholar}</a></p>
+                  ) : (
+                    <p className="sin-link"><strong>Google Scholar:</strong> Sin link asignado</p>
+                  )}
+                  {investigador.link_orcid ? (
+                    <p><strong>ORCID:</strong> <a href={investigador.link_orcid} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{investigador.link_orcid}</a></p>
+                  ) : (
+                    <p className="sin-link"><strong>ORCID:</strong> Sin link asignado</p>
                   )}
                 </div>
                 <div className="card-footer-simple">

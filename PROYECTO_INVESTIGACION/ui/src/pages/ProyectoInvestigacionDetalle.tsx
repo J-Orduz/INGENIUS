@@ -372,8 +372,12 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
                     {nov.descripcion && <p className="novedad-descripcion">{nov.descripcion}</p>}
                     {(nov.fecha_aprob_comite || nov.num_acta_comite || nov.fecha_aprob_consejo || nov.num_acta_consejo) && (
                       <div className="novedad-aprobaciones">
-                        <span className="novedad-aprobacion"><strong>Comité:</strong> {[formatearFechaHora(nov.fecha_aprob_comite), nov.num_acta_comite].filter(Boolean).join('  ')}</span>
-                        <span className="novedad-aprobacion"><strong>Consejo:</strong> {[formatearFechaHora(nov.fecha_aprob_consejo), nov.num_acta_consejo].filter(Boolean).join('  ')}</span>
+                        {(nov.fecha_aprob_comite || nov.num_acta_comite) && (
+                          <span className="novedad-aprobacion"><strong>Comité:</strong> {[formatearFechaHora(nov.fecha_aprob_comite), nov.num_acta_comite].filter(Boolean).join('  ')}</span>
+                        )}
+                        {(nov.fecha_aprob_consejo || nov.num_acta_consejo) && (
+                          <span className="novedad-aprobacion"><strong>Consejo:</strong> {[formatearFechaHora(nov.fecha_aprob_consejo), nov.num_acta_consejo].filter(Boolean).join('  ')}</span>
+                        )}
                       </div>
                     )}
                   </div>

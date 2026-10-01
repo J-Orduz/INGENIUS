@@ -72,7 +72,7 @@ function killAllProcesses() {
 console.log('\x1b[33m→\x1b[0m Iniciando FastAPI (Backend)...');
 console.log('\x1b[90m   Puerto: 8000 | Documentación: http://localhost:8000/docs\x1b[0m');
 
-fastapi = spawn('python', ['-m', 'uvicorn', 'api:app', '--reload', '--host', '127.0.0.1', '--port', '8000'], {
+fastapi = spawn('python', ['-m', 'uvicorn', 'backend.main:app', '--reload', '--host', '127.0.0.1', '--port', '8000'], {
   cwd: __dirname,
   shell: true,
   stdio: 'pipe'

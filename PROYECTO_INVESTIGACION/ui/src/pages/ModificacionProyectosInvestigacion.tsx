@@ -183,6 +183,25 @@ function clasificarTipoNovedad(nombre: string): TipoNovedadKey {
   return 'generica';
 }
 
+// Qué grupos de fechas/actas exige y muestra cada tipo de novedad:
+// - Informes Parciales: ninguno (van en blanco, la BD los permite nulos).
+// - Cambio de estado: solo Vigente exige el par del consejo; el resto, ninguno.
+// - Cierre: solo el par del comité (usa sus propios campos fechaCierre/numActaCierre).
+// - Demás tipos: consejo y comité.
+function requiereGrupoConsejo(key: TipoNovedadKey, estadoSel: string): boolean {
+  if (key === 'informes') return false;
+  if (key === 'cierre') return false;
+  if (key === 'cambio_estado') return estadoSel === 'VIGENTE';
+  return true;
+}
+
+function requiereGrupoComite(key: TipoNovedadKey): boolean {
+  if (key === 'informes') return false;
+  if (key === 'cierre') return false;
+  if (key === 'cambio_estado') return false;
+  return true;
+}
+
 function getEstadoClass(estado: string): string {
   switch (estado) {
     case 'VIGENTE': return 'estado-vigente';
@@ -520,7 +539,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
         nuevo = rec.data.find((i) => i.nombre.toLowerCase() === invNombre.trim().toLowerCase()) || null;
       }
       if (!nuevo && res.data?.id_investigador) {
-        nuevo = { id_investigador: String(res.data.id_investigador), nombre: invNombre.trim(), link_cvlac: invLink.trim() || null };
+        nuevo = { id_investigador: String(res.data.id_investigador), nombre: invNombre.trim(), link_cvlac: invLink.trim() || null, link_google_scholar: null, link_orcid: null };
       }
       if (nuevo) {
         if (invDestino === 'principal') {
@@ -668,48 +687,54 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     }
   };
 
-  const validarComunes = (esCierre: boolean): boolean => {
+  const validarComunes = (esCierre: boolean, key: TipoNovedadKey, estadoSel: string): boolean => {
     if (!motivo.trim()) { fallar('El motivo de la novedad es obligatorio'); return false; }
     if (motivo.trim().length > 500) { fallar('El motivo no puede superar 500 caracteres'); return false; }
-    if (!esFechaValidaDMA(fechaConsejo)) { fallar('La fecha de aprobación del consejo es obligatoria (dd/mm/aaaa)'); return false; }
-    if (!numActaConsejo.trim()) { fallar('El número de acta del consejo es obligatorio'); return false; }
+    if (requiereGrupoConsejo(key, estadoSel)) {
+      if (!esFechaValidaDMA(fechaConsejo)) { fallar('La fecha de aprobación Consejo de Facultad de Ingeniería es obligatoria (dd/mm/aaaa)'); return false; }
+      if (!numActaConsejo.trim()) { fallar('El número de acta Consejo de Facultad de Ingeniería es obligatorio'); return false; }
+    }
     if (esCierre) {
       if (!esFechaValidaDMA(fechaCierre)) { fallar('La fecha de aprobación del cierre por comité es obligatoria (dd/mm/aaaa)'); return false; }
       if (!numActaCierre.trim()) { fallar('El número de acta de cierre es obligatorio'); return false; }
       if (!esFechaValidaDMA(fechaFinCierre)) { fallar('La fecha de finalización del proyecto es obligatoria (dd/mm/aaaa)'); return false; }
-    } else {
-      if (!esFechaValidaDMA(fechaComite)) { fallar('La fecha de aprobación del comité es obligatoria (dd/mm/aaaa)'); return false; }
-      if (!numActaComite.trim()) { fallar('El número de acta del comité es obligatorio'); return false; }
+    } else if (requiereGrupoComite(key)) {
+      if (!esFechaValidaDMA(fechaComite)) { fallar('La fecha de aprobación Comité de Investigación de la Facultad de Ingeniería es obligatoria (dd/mm/aaaa)'); return false; }
+      if (!numActaComite.trim()) { fallar('El número de acta Comité de Investigación de la Facultad de Ingeniería es obligatorio'); return false; }
     }
     return true;
   };
 
-  const baseNovedad = (tipoId: string, descripcion: string, esCierre: boolean) => ({
-    proyecto_investigacion_id: selectedId,
-    tipo_novedad_id: tipoId,
-    motivo: motivo.trim(),
-    descripcion,
-    fecha_aprob_consejo: dmaToYMD(fechaConsejo),
-    num_acta_consejo: numActaConsejo.trim(),
-    fecha_aprob_comite: dmaToYMD(esCierre ? fechaCierre : fechaComite),
-    num_acta_comite: esCierre ? numActaCierre.trim() : numActaComite.trim()
-  });
+  const baseNovedad = (tipoId: string, descripcion: string, esCierre: boolean, key: TipoNovedadKey, estadoSel: string) => {
+    const reqConsejo = requiereGrupoConsejo(key, estadoSel);
+    const reqComite = requiereGrupoComite(key);
+    return {
+      proyecto_investigacion_id: selectedId,
+      tipo_novedad_id: tipoId,
+      motivo: motivo.trim(),
+      descripcion,
+      fecha_aprob_consejo: reqConsejo ? dmaToYMD(fechaConsejo) : null,
+      num_acta_consejo: reqConsejo ? numActaConsejo.trim() : null,
+      fecha_aprob_comite: esCierre ? dmaToYMD(fechaCierre) : (reqComite ? dmaToYMD(fechaComite) : null),
+      num_acta_comite: esCierre ? numActaCierre.trim() : (reqComite ? numActaComite.trim() : null)
+    };
+  };
 
   const guardarNovedad = async () => {
     if (!proyecto || !tipoNovedadSel) return;
     const key = clasificarTipoNovedad(tipoNovedadSel.nombre_tipo_novedad);
     const esCierre = key === 'cierre';
-    if (!validarComunes(esCierre)) return;
+    if (!validarComunes(esCierre, key, nuevoEstado)) return;
 
     // Validaciones por tipo
     if (key === 'prorroga' || key === 'suspension') {
       if (!esFechaValidaDMA(nuevaFechaFin)) { fallar('La nueva fecha de finalización es obligatoria (dd/mm/aaaa)'); return; }
     }
-    if (key === 'suspension') {
-      const m = parseInt(mesesSusp || '0', 10) || 0;
-      const d = parseInt(diasSusp || '0', 10) || 0;
-      if (m === 0 && d === 0) { fallar('Indique los meses (0-12) o días (0-31) a suspender'); return; }
-    }
+      if (key === 'suspension') {
+        const m = parseInt(mesesSusp || '0', 10) || 0;
+        const d = parseInt(diasSusp || '0', 10) || 0;
+        if (m === 0 && d === 0) { fallar('Indique los meses (0-12) o días (0-31) a suspender'); return; }
+      }
     if (key === 'cambio_productos') {
       if (productosEdit.length === 0) { fallar('Debe haber al menos un tipo de producto esperado'); return; }
       for (const p of productosEdit) {
@@ -746,17 +771,19 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
         await crearNovedad(baseNovedad(
           tipoId,
           `Se cambió la fecha de finalización de ${fechaViejaDMA} a ${nuevaFechaFin}`,
-          false
+          false, key, nuevoEstado
         ));
       } else if (key === 'cancelacion') {
         await actualizarProyectoInvestigacion(selectedId, { estado: 'CANCELADO' });
-        await crearNovedad(baseNovedad(tipoId, 'Se Canceló el proyecto', false));
+        await crearNovedad(baseNovedad(tipoId, 'Se Canceló el proyecto', false, key, nuevoEstado));
       } else if (key === 'suspension') {
         await actualizarProyectoInvestigacion(selectedId, {
           fecha_finalizacion: dmaToYMD(nuevaFechaFin),
           estado: 'SUSPENDIDO'
         });
-        await crearNovedad(baseNovedad(tipoId, 'Se suspendió el proyecto', false));
+        await crearNovedad(baseNovedad(
+          tipoId, `Se suspendió el proyecto. Suspendido desde ${fechaViejaDMA} hasta ${nuevaFechaFin}`, false, key, nuevoEstado
+        ));
       } else if (key === 'cambio_productos') {
         await guardarProductosEsperados(selectedId, productosEdit.map((p) => ({ tipo_producto_id: p.tipoId, cantidad: p.cantidad })));
         const antes = (proyecto.productos_esperados || []).map((p: any) => ({
@@ -788,14 +815,14 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
         for (let i = pares; i < quitados.length; i++) {
           partes.push(`Se eliminó el producto ${quitados[i].nombre}`);
         }
-        await crearNovedad(baseNovedad(tipoId, partes.join(', '), false));
+        await crearNovedad(baseNovedad(tipoId, partes.join(', '), false, key, nuevoEstado));
       } else if (key === 'vinculacion_est') {
         const actuales = (proyecto.estudiantes || []).map((e: any) => String(e.id_estudiante));
         const nuevos = vinculadosNuevos.map((e) => String(e.id_estudiante)).filter((id) => !actuales.includes(id));
         await asociarEstudiantes(selectedId, [...actuales, ...nuevos]);
         const fh = ahoraDMAHora();
         const detalle = vinculadosNuevos.map((e) => `Se vinculo el estudiante ${e.nombre_estudiante} el ${fh}`).join(', ');
-        await crearNovedad(baseNovedad(tipoId, detalle, false));
+        await crearNovedad(baseNovedad(tipoId, detalle, false, key, nuevoEstado));
       } else if (key === 'desvinculacion_est') {
         const restantes = (proyecto.estudiantes || [])
           .map((e: any) => String(e.id_estudiante))
@@ -806,7 +833,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
           .filter((e: any) => desvincularIds.includes(String(e.id_estudiante)))
           .map((e: any) => `Se desvinculo el estudiante ${e.nombre_estudiante} el ${fh}`)
           .join(', ');
-        await crearNovedad(baseNovedad(tipoId, nombres, false));
+        await crearNovedad(baseNovedad(tipoId, nombres, false, key, nuevoEstado));
       } else if (esCierre) {
         await actualizarProyectoInvestigacion(selectedId, {
           fecha_finalizacion: dmaToYMD(fechaFinCierre),
@@ -820,7 +847,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
             nombre_producto: e.nombreProducto.trim()
           })));
         }
-        await crearNovedad(baseNovedad(tipoId, 'Se cerró el proyecto', true));
+        await crearNovedad(baseNovedad(tipoId, 'Se cerró el proyecto', true, key, nuevoEstado));
       } else if (key === 'informes') {
         for (const idInf of informesMarcados) {
           await actualizarInformeParcial(idInf, { estado: 'PRESENTADO' });
@@ -829,12 +856,12 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
           .filter((i: any) => informesMarcados.includes(String(i.id_informe)))
           .map((i: any) => `El ${i.nombre_informe} paso a estado PRESENTADO`)
           .join(', ');
-        await crearNovedad(baseNovedad(tipoId, detalle, false));
+        await crearNovedad(baseNovedad(tipoId, detalle, false, key, nuevoEstado));
       } else if (key === 'cambio_estado') {
         await actualizarProyectoInvestigacion(selectedId, { estado: nuevoEstado });
-        await crearNovedad(baseNovedad(tipoId, `Se cambió el estado del proyecto a ${nuevoEstado}`, false));
+        await crearNovedad(baseNovedad(tipoId, `Se cambió el estado del proyecto de ${proyecto.estado} a ${nuevoEstado}`, false, key, nuevoEstado));
       } else {
-        await crearNovedad(baseNovedad(tipoId, motivo.trim(), false));
+        await crearNovedad(baseNovedad(tipoId, motivo.trim(), false, key, nuevoEstado));
       }
 
       setSaveMessage({ type: 'success', text: 'Novedad guardada correctamente' });
@@ -1695,8 +1722,12 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                       {nov.descripcion && <p className="novedad-descripcion">{nov.descripcion}</p>}
                       {(nov.fecha_aprob_comite || nov.num_acta_comite || nov.fecha_aprob_consejo || nov.num_acta_consejo) && (
                         <div className="novedad-aprobaciones">
-                          <span className="novedad-aprobacion"><strong>Comité:</strong> {[ymdToDMAHora(nov.fecha_aprob_comite), nov.num_acta_comite].filter(Boolean).join('  ')}</span>
-                          <span className="novedad-aprobacion"><strong>Consejo:</strong> {[ymdToDMAHora(nov.fecha_aprob_consejo), nov.num_acta_consejo].filter(Boolean).join('  ')}</span>
+                          {(nov.fecha_aprob_comite || nov.num_acta_comite) && (
+                            <span className="novedad-aprobacion"><strong>Comité:</strong> {[ymdToDMAHora(nov.fecha_aprob_comite), nov.num_acta_comite].filter(Boolean).join('  ')}</span>
+                          )}
+                          {(nov.fecha_aprob_consejo || nov.num_acta_consejo) && (
+                            <span className="novedad-aprobacion"><strong>Consejo:</strong> {[ymdToDMAHora(nov.fecha_aprob_consejo), nov.num_acta_consejo].filter(Boolean).join('  ')}</span>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1874,7 +1905,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                         <FechaInput label="Fecha de finalización del proyecto" value={fechaFinCierre} onChange={setFechaFinCierre} required />
                         <div className="form-group full-width">
                           <AutocompleteInv
-                            label="Productos entregados (tipo + nombre/título)"
+                            label="Productos entregados (tipo + nombre/título referenciado en Normas APA)"
                             placeholder="Escriba el tipo de producto..."
                             items={tiposProd.map((t) => ({ id: t.id_tipo_producto, nombre: t.nombre_tipo_producto }))}
                             onSelect={(item) => {
@@ -1913,7 +1944,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                                       const v = ev.target.value;
                                       setEntregados((prev) => prev.map((x, i) => (i === idx ? { ...x, nombreProducto: v } : x)));
                                     }}
-                                    placeholder="Nombre/título del producto"
+                                    placeholder="Nombre o título referenciado en Normas APA"
                                   />
                                   <button type="button" className="btn-quitar" onClick={() => setEntregados((prev) => prev.filter((_, i) => i !== idx))}>✕</button>
                                 </div>
@@ -2000,17 +2031,21 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                     )}
 
                     <div className="form-grid" style={{ marginTop: '8px' }}>
-                      <FechaInput label="Fecha aprobación consejo" value={fechaConsejo} onChange={setFechaConsejo} required />
-                      <div className="form-group">
-                        <label>Número de acta consejo *</label>
-                        <input type="text" value={numActaConsejo} maxLength={50} onChange={(e) => setNumActaConsejo(e.target.value)} placeholder="N.º acta consejo" />
-                      </div>
-                      {!esCierreNovedad(tipoKey) && (
+                      {requiereGrupoConsejo(tipoKey, nuevoEstado) && (
                         <>
-                          <FechaInput label="Fecha aprobación comité" value={fechaComite} onChange={setFechaComite} required />
+                          <FechaInput label="Fecha aprobación Consejo de Facultad de Ingeniería" value={fechaConsejo} onChange={setFechaConsejo} required />
                           <div className="form-group">
-                            <label>Número de acta comité *</label>
-                            <input type="text" value={numActaComite} maxLength={50} onChange={(e) => setNumActaComite(e.target.value)} placeholder="N.º acta comité" />
+                            <label>Número de acta Consejo de Facultad de Ingeniería *</label>
+                            <input type="text" value={numActaConsejo} maxLength={50} onChange={(e) => setNumActaConsejo(e.target.value)} placeholder="N.º acta Consejo de Facultad de Ingeniería" />
+                          </div>
+                        </>
+                      )}
+                      {!esCierreNovedad(tipoKey) && requiereGrupoComite(tipoKey) && (
+                        <>
+                          <FechaInput label="Fecha aprobación Comité de Investigación de la Facultad de Ingeniería" value={fechaComite} onChange={setFechaComite} required />
+                          <div className="form-group">
+                            <label>Número de acta Comité de Investigación de la Facultad de Ingeniería *</label>
+                            <input type="text" value={numActaComite} maxLength={50} onChange={(e) => setNumActaComite(e.target.value)} placeholder="N.º acta Comité de Investigación de la Facultad de Ingeniería" />
                           </div>
                         </>
                       )}
