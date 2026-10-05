@@ -1,0 +1,1 @@
+"""Dominio del catálogo de revistas. Sin dependencias de infraestructura."""

@@ -45,10 +45,11 @@ async def obtener_nombre_issn(issn: str, service: ClasificacionISSNService = Dep
 async def clasificar_articulo(
     issn: str = Body(...),
     nombre_revista: Optional[str] = Body(None),
+    anio: Optional[int] = Body(None, description="Año de publicación para resolver la vigencia histórica"),
     service: ClasificacionISSNService = Depends(get_clasificacion_issn_service),
 ):
     try:
-        resultado = service.clasificar_articulo(issn, nombre_revista)
+        resultado = service.clasificar_articulo(issn, nombre_revista, anio)
         return {"status": "success", "data": resultado.data}
     except Exception as error:
         raise HTTPException(500, f"Error al clasificar el artículo: {error}")

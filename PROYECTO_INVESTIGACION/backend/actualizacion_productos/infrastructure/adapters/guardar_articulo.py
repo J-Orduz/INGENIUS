@@ -7,13 +7,17 @@ from datetime import datetime
 
 # Importar la conexión
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from backend.shared.domain.value_objects import ISSN, NombreRevista
 from backend.shared.infrastructure.database.mysql_connection import get_connection
 
 class GuardarArticulo:
-    def __init__(self):
+    def __init__(self, catalogo=None):
         self.connection = None
         self.cursor = None
         self.id_grupo_actual = None
+        # Puerto CatalogoRevistas (lo implementa el slice `revistas`). Cuando
+        # no se inyecta se conserva la lógica histórica de este adaptador.
+        self.catalogo = catalogo
         
     def conectar_bd(self):
         """Establece la conexión con la base de datos"""
@@ -481,32 +485,56 @@ class GuardarArticulo:
         return ''
     
     def extraer_revista(self, texto):
-        """Extrae el nombre de la revista del texto"""
+        """Extrae el nombre de la revista del texto de GrupLAC."""
+
         texto = str(texto)
-        
-        # Limpiar el texto
-        texto = texto.replace('Colombia,', '').replace('Mexico,', '').replace('India,', '').replace('Indonesia,', '').strip()
-        
-        # Patrón 1: Buscar antes de "ISSN:" o "ISBN:"
-        match = re.search(r'^(.*?)(?:,?\s*(?:ISSN|ISBN))', texto, re.I)
-        if match:
-            return self.limpiar_texto(match.group(1))
-        
-        # Patrón 2: Buscar antes de la primera coma si parece nombre de revista
+        if not texto.strip():
+            return ''
+
+        # 1. Recortar a partir del ISSN/ISBN y limpiar país/comas.
+        nombre = NombreRevista.desde_texto_crudo(texto).value
+        if nombre:
+            return self.limpiar_texto(nombre)
+
+        # 2. Sin ISSN ni comas: se limpian los patrones antiguos.
         partes = texto.split(',')
         if len(partes) > 1:
-            posible_revista = partes[0].strip()
-            # Verificar que no sea un país o palabra muy corta
-            if len(posible_revista) > 3 and not any(x in posible_revista.lower() for x in ['colombia', 'mexico', 'india', 'http', 'www']):
+            posible_revista = NombreRevista.desde_texto_crudo(partes[0]).value
+            if len(posible_revista) > 3 and 'http' not in posible_revista.lower():
                 return self.limpiar_texto(posible_revista)
-        
-        # Patrón 3: Buscar después de "Revista" o "Journal"
+
+        # Patrón: buscar después de "Revista" o "Journal"
         match = re.search(r'(Revista|Journal|Proceedings|Lecture Notes)[^,]+', texto, re.I)
         if match:
             return self.limpiar_texto(match.group(0))
-        
-        # Si nada funciona, tomar el texto completo truncado
-        return self.limpiar_texto(texto)[:100]
+
+        # Si nada funciona, tomar el texto completo
+        return self.limpiar_texto(texto)[:300]
+
+    def resolver_en_catalogo(self, nombre_revista, texto_completo, anio):
+        """Resuelve la revista contra el puerto `CatalogoRevistas`.
+        Devuelve dict con `tipo_revista`, `clasificacion` y `nombre`, o None si
+        el slice de revistas no está disponible."""
+
+        if self.catalogo is None:
+            return None
+        try:
+            vo = ISSN.intentar(self.extraer_issn(texto_completo))
+            issn = vo.normalizado() if vo else None
+            resuelta = self.catalogo.resolver(
+                anio, issn=issn, nombre_revista=nombre_revista
+            )
+            if not resuelta:
+                return None
+            return {
+                'tipo_revista': resuelta.tipo_revista,
+                'clasificacion': resuelta.clasificacion,
+                'nombre': resuelta.nombre or nombre_revista,
+                'metodo': resuelta.origen,
+            }
+        except Exception as e:
+            print(f" Error consultando el catalogo de revistas: {e}")
+            return None
     
     def guardar(self, datos_articulo, nombre_grupo):
         """Guarda un artículo en la tabla ARTICULOS"""
@@ -555,19 +583,31 @@ class GuardarArticulo:
                 print(f"Articulo ya existe (ID: {existente['id_articulo']})")
                 return False
             
-            # Determinar tipo de revista (nacional/internacional)
-            tipo_revista = self.determinar_tipo_revista(
-                datos_articulo.get('nombre_revista', ''),
-                datos_articulo.get('texto_completo', '')
-            )
-            
-            # Obtener clasificación del artículo (ahora pasamos tipo_revista)
-            clasificacion = self.obtener_clasificacion_articulo(
-                datos_articulo.get('nombre_revista', ''),
+            # Resolver la revista contra el catálogo (puerto compartido).
+            # Prioridad: ISSN -> nombre canónico -> RINI/RNNI.
+            nombre_texto = datos_articulo.get('nombre_revista', '')
+            catalogo = self.resolver_en_catalogo(
+                nombre_texto,
                 datos_articulo.get('texto_completo', ''),
-                anio,
-                tipo_revista 
+                anio
             )
+            if catalogo and catalogo.get('clasificacion'):
+                tipo_revista = catalogo['tipo_revista']
+                clasificacion = catalogo['clasificacion']
+                # El catálogo es la fuente de verdad del nombre canónico.
+                nombre_texto = catalogo.get('nombre') or nombre_texto
+                print(f"Clasificacion del catalogo ({catalogo['metodo']}): {clasificacion}")
+            else:
+                tipo_revista = self.determinar_tipo_revista(
+                    nombre_texto,
+                    datos_articulo.get('texto_completo', '')
+                )
+                clasificacion = self.obtener_clasificacion_articulo(
+                    nombre_texto,
+                    datos_articulo.get('texto_completo', ''),
+                    anio,
+                    tipo_revista
+                )
             
             # Insertar nuevo artículo
             query = """
@@ -584,7 +624,7 @@ class GuardarArticulo:
                 anio,
                 self.limpiar_texto(datos_articulo.get('doi', ''))[:50],
                 self.limpiar_texto(datos_articulo.get('autores', ''))[:300],
-                self.limpiar_texto(datos_articulo.get('nombre_revista', ''))[:200],
+                self.limpiar_texto(nombre_texto)[:300],
                 tipo_revista,  # 1 = Nacional, 2 = Internacional
                 clasificacion,  # A1, A2, B, C, RNNI o RINI
                 datos_articulo.get('verificacion', 0),
@@ -906,7 +946,7 @@ class GuardarArticulo:
 
 def procesar_con_estadisticas(ruta_archivo_excel, url_index):
     """Procesa y retorna cuántos artículos NUEVOS se agregaron"""
-    guardar = GuardarArticulo()
+    guardar = crear_guardar_articulo()
     total_nuevos = 0
     
     try:
@@ -962,9 +1002,30 @@ def procesar_con_estadisticas(ruta_archivo_excel, url_index):
     
 
 # Función principal para ser llamada desde mainBD.py
+def _catalogo_por_defecto():
+    """Construye el adaptador del catálogo de revistas bajo demanda.
+
+    El import es local para que `actualizacion_productos` no dependa de
+    `revistas` en tiempo de importacion (solo al usarse)."""
+    try:
+        from backend.revistas.infrastructure.adapters.catalogo_mysql import (
+            MySQLCatalogoRevistas,
+        )
+        return MySQLCatalogoRevistas()
+    except Exception:
+        return None
+
+
+def crear_guardar_articulo(catalogo=None):
+    """Instancia el adaptador con el puerto del catálogo de revistas."""
+    return GuardarArticulo(
+        catalogo if catalogo is not None else _catalogo_por_defecto()
+    )
+
+
 def procesar(ruta_archivo_excel, url_index):
     """Función principal que será llamada desde mainBD.py"""
-    guardar = GuardarArticulo()
+    guardar = crear_guardar_articulo()
     
     try:
         if guardar.conectar_bd():
