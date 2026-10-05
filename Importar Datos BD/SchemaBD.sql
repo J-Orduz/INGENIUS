@@ -315,3 +315,9 @@ CREATE TABLE vigencia (
          REFERENCES revista_homologada (revista_homologada_id) ON DELETE CASCADE,
      CONSTRAINT chk_vig_dates CHECK (fecha_final >= fecha_inicial)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE VERIFICACIONES(
+     id_verificacion INT PRIMARY KEY AUTO_INCREMENT,
+     nombre_verificacion VARCHAR(200) NOT NULL UNIQUE,
+     fecha_verificacion DATE DEFAULT (CURRENT_DATE)
+);

@@ -45,6 +45,10 @@ from backend.revistas.infrastructure.adapters.indice_nacional_csv import (
 from backend.revistas.infrastructure.adapters.publindex_pdf import PublindexPDFParser
 from backend.semilleros.application.service import SemilleroService
 from backend.semilleros.infrastructure.adapters.mysql_repository import MySQLSemilleroRepository
+from backend.verificaciones.application.service import VerificacionService
+from backend.verificaciones.infrastructure.adapters.mysql_repository import (
+    MySQLVerificacionRepository,
+)
 
 class Container:
     """Fábrica de adaptadores + casos de uso. Un singleton por proceso está bien
@@ -107,7 +111,11 @@ class Container:
             self.catalogo_revistas(),
             IndiceNacionalCSVParser(),
             PublindexPDFParser(),
+            MySQLVerificacionRepository(),
         )
+
+    def verificaciones(self) -> VerificacionService:
+        return VerificacionService(MySQLVerificacionRepository())
 
 
 @lru_cache(maxsize=1)
@@ -170,6 +178,10 @@ def get_actualizacion_productos_service() -> ActualizacionProductosService:
 
 def get_revistas_service() -> RevistasService:
     return get_container().revistas()
+
+
+def get_verificacion_service() -> VerificacionService:
+    return get_container().verificaciones()
 
 
 container = get_container()

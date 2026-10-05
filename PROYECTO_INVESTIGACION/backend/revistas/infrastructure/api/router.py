@@ -14,9 +14,9 @@ router = APIRouter(tags=["Catálogo de revistas"])
 SUFIJOS = {".csv", ".pdf"}
 
 
-async def _guardar_temporal(upload: UploadFile) -> str:
-    nombre = os.path.basename(upload.filename or "archivo")
-    extension = os.path.splitext(nombre)[1].lower()
+async def _guardar_temporal(upload: UploadFile) -> tuple[str, str]:
+    nombre_original = os.path.basename(upload.filename or "archivo")
+    extension = os.path.splitext(nombre_original)[1].lower()
     if extension not in SUFIJOS:
         raise HTTPException(400, f"Extensión no soportada: {extension or '(sin extensión)'}")
     contenido = await upload.read()
@@ -25,7 +25,7 @@ async def _guardar_temporal(upload: UploadFile) -> str:
     descriptor, ruta = tempfile.mkstemp(suffix=extension, prefix="revistas_")
     with os.fdopen(descriptor, "wb") as archivo:
         archivo.write(contenido)
-    return ruta
+    return ruta, nombre_original
 
 
 @router.post("/api/revistas/sincronizar-indice-nacional")
@@ -34,9 +34,11 @@ async def sincronizar_indice_nacional(
     reemplazar: bool = Form(True),
     service: RevistasService = Depends(get_revistas_service),
 ):
-    ruta = await _guardar_temporal(archivo)
+    ruta, nombre_original = await _guardar_temporal(archivo)
     try:
-        resultado = service.sincronizar_nacionales(ruta, reemplazar)
+        resultado = service.sincronizar_nacionales(
+            ruta, reemplazar, nombre_archivo=nombre_original
+        )
     finally:
         os.remove(ruta)
     if not resultado.success:
@@ -53,9 +55,11 @@ async def sincronizar_homologadas(
     reemplazar: bool = Form(True),
     service: RevistasService = Depends(get_revistas_service),
 ):
-    ruta = await _guardar_temporal(archivo)
+    ruta, nombre_original = await _guardar_temporal(archivo)
     try:
-        resultado = service.sincronizar_homologadas(ruta, tipo_layout, reemplazar)
+        resultado = service.sincronizar_homologadas(
+            ruta, tipo_layout, reemplazar, nombre_archivo=nombre_original
+        )
     finally:
         os.remove(ruta)
     if not resultado.success:

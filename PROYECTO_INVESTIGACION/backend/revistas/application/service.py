@@ -7,6 +7,7 @@ from backend.revistas.domain.errors import (
     ArchivoNoSoportadoError,
     RegistroInvalidoError,
 )
+from backend.revistas.domain.ports import RegistradorVersionesRevistas
 from backend.shared.domain.errors import ValidationError
 from backend.shared.domain.ports import CatalogoRevistas
 from backend.shared.domain.result import Result
@@ -21,15 +22,23 @@ class RevistasService:
         catalogo: CatalogoRevistas,
         parser_nacional=None,
         parser_homologadas=None,
+        registrador_versiones: RegistradorVersionesRevistas | None = None,
     ):
         self.catalogo = catalogo
         self.parser_nacional = parser_nacional
         self.parser_homologadas = parser_homologadas
+        self.registrador_versiones = registrador_versiones
 
     # Sincronización
-    def sincronizar_nacionales(self, ruta: str, reemplazar: bool = True) -> Result[dict]:
+    def sincronizar_nacionales(
+        self,
+        ruta: str,
+        reemplazar: bool = True,
+        nombre_archivo: str | None = None,
+    ) -> Result[dict]:
         try:
             self._validar_extension(ruta, EXTENSIONES_NACIONALES)
+            self._validar_nombre_archivo(nombre_archivo)
             if self.parser_nacional is None:
                 raise RegistroInvalidoError("El slice no tiene parser de nacionales configurado")
             parseo = self.parser_nacional.parse(ruta)
@@ -40,6 +49,7 @@ class RevistasService:
                 )
             resumen = self.catalogo.sincronizar_nacionales(parseo.registros, reemplazar)
             resumen["parseo"] = parseo.reporte()
+            resumen["verificacion"] = self._registrar_version_nacional(nombre_archivo)
             return Result.ok(resumen)
         except (ArchivoNoSoportadoError, RegistroInvalidoError, ValidationError) as error:
             return Result.fail(str(error))
@@ -47,10 +57,15 @@ class RevistasService:
             return Result.fail(f"Error al sincronizar el Índice Nacional: {error}")
 
     def sincronizar_homologadas(
-        self, ruta: str, tipo_layout: Optional[str] = None, reemplazar: bool = True
+        self,
+        ruta: str,
+        tipo_layout: Optional[str] = None,
+        reemplazar: bool = True,
+        nombre_archivo: str | None = None,
     ) -> Result[dict]:
         try:
             self._validar_extension(ruta, EXTENSIONES_HOMOLOGADAS)
+            self._validar_nombre_archivo(nombre_archivo)
             if self.parser_homologadas is None:
                 raise RegistroInvalidoError("El slice no tiene parser de homologadas configurado")
             parseo = self.parser_homologadas.parse(ruta, tipo=tipo_layout)
@@ -61,6 +76,7 @@ class RevistasService:
                 )
             resumen = self.catalogo.sincronizar_homologadas(parseo.registros, reemplazar)
             resumen["parseo"] = parseo.reporte()
+            resumen["verificacion"] = self._registrar_version_homologada(nombre_archivo)
             return Result.ok(resumen)
         except (ArchivoNoSoportadoError, RegistroInvalidoError, ValidationError) as error:
             return Result.fail(str(error))
@@ -107,3 +123,38 @@ class RevistasService:
                 f"Extensión no soportada: {extension or '(sin extensión)'}. "
                 f"Se esperaba: {', '.join(sorted(permitidas))}"
             )
+
+    @staticmethod
+    def _validar_nombre_archivo(nombre_archivo: str | None) -> None:
+        if nombre_archivo is None:
+            return
+        nombre = os.path.basename(str(nombre_archivo)).strip()
+        if not nombre:
+            raise ValidationError("El nombre del archivo es obligatorio")
+        if len(nombre) > 200:
+            raise ValidationError(
+                "El nombre del archivo supera los 200 caracteres "
+                "permitidos por la tabla VERIFICACIONES"
+            )
+
+    def _registrar_version_nacional(self, nombre_archivo: str | None) -> dict | None:
+        if self.registrador_versiones is None or nombre_archivo is None:
+            return None
+        try:
+            return self.registrador_versiones.registrar_version_nacional(
+                os.path.basename(str(nombre_archivo)).strip()
+            )
+        except Exception as error:
+            print(f"La sincronización terminó, pero no se registró la verificación: {error}")
+            return {"registrada": False, "error": str(error)}
+
+    def _registrar_version_homologada(self, nombre_archivo: str | None) -> dict | None:
+        if self.registrador_versiones is None or nombre_archivo is None:
+            return None
+        try:
+            return self.registrador_versiones.registrar_version_homologada(
+                os.path.basename(str(nombre_archivo)).strip()
+            )
+        except Exception as error:
+            print(f"La sincronización terminó, pero no se registró la verificación: {error}")
+            return {"registrada": False, "error": str(error)}

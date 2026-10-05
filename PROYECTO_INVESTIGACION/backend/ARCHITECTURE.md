@@ -24,7 +24,7 @@ Punto de entrada: `backend.main:app` (uvicorn `backend.main:app`).
 ## 1. Las capas (vista horizontal) y los slices (vista vertical)
 
 Cada slice atraviesa las 4 capas. Se muestran 3 slices completos; los otros
-(`clasificacion_issn`, `revistas`, `catalogos`, `actualizacion_productos`, `cuadro_maestro`,
+(`clasificacion_issn`, `revistas`, `verificaciones`, `catalogos`, `actualizacion_productos`, `cuadro_maestro`,
 `novedades`, `semilleros`, `proyectos_curriculares`, `grupos_investigacion`, `...`)
 repiten exactamente la misma estructura.
 
@@ -210,7 +210,7 @@ flowchart BT
 - Reutilización permitida solo a nivel `infrastructure/` (ej.
   `proyectos_investigacion` usa `catalogos/.../guardar_tipos.py`); jamás entre `application/`.
 
-## 5. Los 12 slices por capas
+## 5. Los 13 slices por capas
 
 | Slice | DOMAIN | APPLICATION | DRIVING | DRIVEN |
 |---|---|---|---|---|
@@ -222,38 +222,11 @@ flowchart BT
 | productividad | constants + 2 ports | ProductividadService | router 7 rutas | productividad_mysql.py, excel_exporter.py |
 | cuadro_maestro | ports (query+export) | CuadroMaestroService | router 8 rutas | cuadro_maestro_mysql.py, excel_exporter.py |
 | clasificacion_issn | ISSN + Revista + ports | Service (Result) | router 4 rutas | mysql_repository.py (SQL propio) |
-| revistas | entities (registros) | RevistasService (sincronizar / reclasificar / resolver) | router 4 rutas, PDF/CSV adapters | catalogo_mysql.py (5 tablas) |
+| revistas | entities (registros) + ports | RevistasService (sincronizar / reclasificar / resolver) | router 4 rutas, PDF/CSV adapters | catalogo_mysql.py (5 tablas) |
+| verificaciones | entities + ports | VerificacionService (últimas versiones) | router 3 rutas | mysql_repository.py (`VERIFICACIONES`) |
 | catalogos | entities + ports | 2 servicios | router 10 rutas | mysql_repository.py, guardar_tipos.py |
 | novedades | entities + ports | NovedadService | router 4 rutas | guardar_novedad.py |
 | actualizacion_productos | 2 ports | Service + ImportadorExcelService | router URLs | grup_lac/extractor.py, excel_importer.py, 8 guardar_*.py |
-
-### El slice `revistas`
-
-`revistas` es el dueño del catálogo de revistas (Índice Nacional en CSV +
-Publindex homologado en PDF) y el que implementa el puerto compartido
-`CatalogoRevistas` (`shared/domain/ports.py`). Ese puerto lo consumen:
-
-- `clasificacion_issn`, para resolver la vigencia de un ISSN en un año concreto.
-- `actualizacion_productos/guardar_articulo.py`, que al importar un artículo
-  resuelve ISSN → nombre canónico → `RINI/RNNI` y guarda el nombre que devuelve
-  el catálogo.
-
-El value object `ISSN` y el de `NombreRevista` viven en
-`shared/domain/value_objects.py` porque los usan tres slices.
-
-El DDL de las cinco tablas (`revista_nacional`, `revista_homologada`, `issn`,
-`publicacion`, `vigencia`) está en `Importar Datos BD/SchemaRevistas.sql`.
-`vigencia` tiene `UNIQUE (revista_homologada_id, fecha_inicial, fecha_final)`
-para que reprocesar un listado no duplique periodos.
-
-### Endpoints del slice
-
-| Método | Ruta | Qué hace |
-|---|---|---|
-| POST | `/api/revistas/sincronizar-indice-nacional` | Sube el CSV del Índice Nacional y sincroniza revistas, ISSN y `publicacion`. |
-| POST | `/api/revistas/sincronizar-homologadas` | Sube el PDF de homologadas y sincroniza revistas, ISSN y `vigencia`. |
-| POST | `/api/revistas/reclasificar-articulos` | Recalcula `tipo_revista` y `clasificacion` de `ARTICULOS`. |
-| POST | `/api/revistas/resolver` | Consulta la clasificación por ISSN o nombre para un año. |
 
 ## 6. Diagrama interactivo (generado con Archify)
 
