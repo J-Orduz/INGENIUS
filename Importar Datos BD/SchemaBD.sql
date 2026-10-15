@@ -44,8 +44,12 @@ CREATE TABLE ARTICULOS(
      clasificacion VARCHAR(4),
      verificacion INT, 
      issn VARCHAR(15),
-     estado INT, 
-     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE
+     estado INT,
+     revista_nacional_id INT,
+     revista_homologada_id INT,
+     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE,
+     FOREIGN KEY (revista_nacional_id) REFERENCES revista_nacional(revista_nacional_id) ON DELETE SET NULL ON UPDATE CASCADE,
+     FOREIGN KEY (revista_homologada_id) REFERENCES revista_homologada(revista_homologada_id) ON DELETE SET NULL ON UPDATE CASCADE
 ); 
 
 CREATE TABLE SOFTWARE( 

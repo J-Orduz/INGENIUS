@@ -147,6 +147,11 @@ class Productividad:
             clasificacion = filtros.get('clasificacion')
             issn = filtros.get('issn')
             tipo_producto = filtros.get('tipo_producto')
+            # Filtros de revista (solo aplican a ARTICULOS, por la relación
+            # directa con revista_nacional / revista_homologada).
+            tipo_revista = (filtros.get('tipo_revista') or '').strip().upper()
+            nombre_revista = (filtros.get('nombre_revista') or '').strip()
+            tiene_filtro_revista = bool(tipo_revista or nombre_revista)
 
             # Limpiar ISSN (eliminar guiones y espacios)
             issn_limpio = None
@@ -194,8 +199,8 @@ class Productividad:
 
             # Procesar cada tabla
             for tabla in tablas:
-                # Si hay filtro ISSN y NO es la tabla ARTICULOS, saltar esta tabla
-                if issn and tabla['nombre_tabla'] != 'ARTICULOS':
+                # Si hay filtro de revista o ISSN y NO es la tabla ARTICULOS, saltar esta tabla
+                if (issn or tiene_filtro_revista) and tabla['nombre_tabla'] != 'ARTICULOS':
                     continue
 
                 # Obtener el nombre del campo de autores según la tabla
@@ -235,6 +240,13 @@ class Productividad:
                     JOIN GRUPOINVESTIGACION g ON t.id_grupo = g.id_grupo
                     LEFT JOIN PROYECTOS_CURRICULARES p ON g.id_proyecto = p.id_proyecto
                 """
+
+                # Cruzar con el catálogo de revistas cuando hay filtro de revista
+                if tiene_filtro_revista and tabla['nombre_tabla'] == 'ARTICULOS':
+                    query += """
+                    LEFT JOIN revista_nacional rn ON t.revista_nacional_id = rn.revista_nacional_id
+                    LEFT JOIN revista_homologada rh ON t.revista_homologada_id = rh.revista_homologada_id
+                    """
                 
                 # Agregar WHERE según los filtros
                 where_conditions = []
@@ -258,6 +270,21 @@ class Productividad:
                 if issn_limpio and tabla['nombre_tabla'] == 'ARTICULOS':
                     where_conditions.append("t.issn = %s")
                     params.append(issn_limpio)
+
+                # Aplicar filtros de revista (tipo y nombre) para la tabla ARTICULOS
+                if tiene_filtro_revista and tabla['nombre_tabla'] == 'ARTICULOS':
+                    if tipo_revista == 'NACIONAL':
+                        where_conditions.append("t.revista_nacional_id IS NOT NULL")
+                    elif tipo_revista == 'HOMOLOGADA':
+                        where_conditions.append("t.revista_homologada_id IS NOT NULL")
+                    elif tipo_revista:
+                        # Tipo desconocido: no hay coincidencias posibles
+                        where_conditions.append("1 = 0")
+                    if nombre_revista:
+                        where_conditions.append(
+                            "LOWER(TRIM(COALESCE(rn.nombre, rh.nombre))) = LOWER(TRIM(%s))"
+                        )
+                        params.append(nombre_revista)
 
                 if where_conditions:
                     query += " WHERE " + " AND ".join(where_conditions)
@@ -344,6 +371,62 @@ class Productividad:
         finally:
             self.cerrar_conexion()
     
+    def listar_revistas(self, tipo=None, texto=None, limite=50):
+        """Lista las revistas del catálogo que tienen artículos registrados.
+
+        Solo devuelve revistas referenciadas por ARTICULOS (vía
+        revista_nacional_id / revista_homologada_id), para que el filtro del
+        frontend siempre tenga resultados. `texto` filtra por subcadena del
+        nombre y `limite` acota la respuesta para el autocompletado.
+        """
+        try:
+            if not self.conectar_bd():
+                return []
+
+            consultas = []
+            params = []
+            patron = f"%{texto.lower()}%" if texto else None
+
+            if tipo in (None, 'NACIONAL'):
+                consultas.append("""
+                    SELECT DISTINCT rn.nombre AS nombre, 'NACIONAL' AS tipo
+                    FROM revista_nacional rn
+                    INNER JOIN ARTICULOS a ON a.revista_nacional_id = rn.revista_nacional_id
+                """ + ("WHERE LOWER(rn.nombre) LIKE %s" if patron else ""))
+                if patron:
+                    params.append(patron)
+
+            if tipo in (None, 'HOMOLOGADA'):
+                consultas.append("""
+                    SELECT DISTINCT rh.nombre AS nombre, 'HOMOLOGADA' AS tipo
+                    FROM revista_homologada rh
+                    INNER JOIN ARTICULOS a ON a.revista_homologada_id = rh.revista_homologada_id
+                """ + ("WHERE LOWER(rh.nombre) LIKE %s" if patron else ""))
+                if patron:
+                    params.append(patron)
+
+            if not consultas:
+                return []
+
+            query = " UNION ".join(f"({consulta})" for consulta in consultas)
+            query += " ORDER BY nombre LIMIT %s"
+            params.append(int(limite))
+
+            self.cursor.execute(query, params)
+            filas = self.cursor.fetchall()
+            while self.cursor.nextset():
+                pass
+
+            return [
+                {"valor": fila["nombre"], "label": fila["nombre"], "tipo": fila["tipo"]}
+                for fila in (filas or [])
+            ]
+        except Exception as e:
+            print(f"Error listando revistas: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
     def obtener_revista_por_issn(self, issn):
         """
         Obtiene el nombre de la revista a partir de un ISSN

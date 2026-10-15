@@ -11,3 +11,13 @@ TIPOS_PRODUCTO_VALIDOS = [
     "TRABAJOS_DIRIGIDOS",
     "EVENTOS_CIENTIFICOS",
 ]
+
+# Tipos de revista para filtrar artículos. Se resuelven con la relación
+# directa ARTICULOS.revista_nacional_id / ARTICULOS.revista_homologada_id.
+TIPOS_REVISTA_VALIDOS = [
+    "NACIONAL",
+    "HOMOLOGADA",
+]
+
+LIMITE_REVISTAS_PREDETERMINADO = 50
+LIMITE_REVISTAS_MAXIMO = 200

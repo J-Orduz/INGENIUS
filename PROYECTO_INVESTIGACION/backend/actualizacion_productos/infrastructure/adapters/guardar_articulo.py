@@ -511,6 +511,69 @@ class GuardarArticulo:
         # Si nada funciona, tomar el texto completo
         return self.limpiar_texto(texto)[:300]
 
+    def obtener_ids_revista(self, nombre_revista, issn_extraido):
+        """
+        Obtiene los IDs de la revista en las tablas nacional y homologada.
+
+        Busca primero por ISSN y luego por nombre. Devuelve una tupla con
+        (revista_nacional_id, revista_homologada_id); ambos son None cuando la
+        revista no se encuentra en el catálogo.
+        """
+        revista_nacional_id = None
+        revista_homologada_id = None
+        try:
+            if issn_extraido:
+                query_issn = """
+                    SELECT
+                        revista_nacional_id,
+                        revista_homologada_id
+                    FROM issn
+                    WHERE issn_normalizado = %s
+                """
+                self.cursor.execute(query_issn, (issn_extraido,))
+                resultado_issn = self.cursor.fetchone()
+                while self.cursor.nextset():
+                    pass
+                if resultado_issn:
+                    return (
+                        resultado_issn['revista_nacional_id'],
+                        resultado_issn['revista_homologada_id']
+                    )
+
+            if nombre_revista and len(str(nombre_revista).strip()) > 3:
+                nombre_normalizado = self.normalizar_texto(nombre_revista)
+
+                query_nac = """
+                    SELECT revista_nacional_id
+                    FROM revista_nacional
+                    WHERE LOWER(nombre) LIKE %s
+                    LIMIT 1
+                """
+                self.cursor.execute(query_nac, (f'%{nombre_normalizado}%',))
+                resultado_nac = self.cursor.fetchone()
+                while self.cursor.nextset():
+                    pass
+                if resultado_nac:
+                    return (resultado_nac.get('revista_nacional_id'), None)
+
+                query_hom = """
+                    SELECT revista_homologada_id
+                    FROM revista_homologada
+                    WHERE LOWER(nombre) LIKE %s
+                    LIMIT 1
+                """
+                self.cursor.execute(query_hom, (f'%{nombre_normalizado}%',))
+                resultado_hom = self.cursor.fetchone()
+                while self.cursor.nextset():
+                    pass
+                if resultado_hom:
+                    return (None, resultado_hom.get('revista_homologada_id'))
+
+            return (revista_nacional_id, revista_homologada_id)
+        except Exception as e:
+            print(f" Error obteniendo IDs de revista: {e}")
+            return (None, None)
+
     def resolver_en_catalogo(self, nombre_revista, texto_completo, anio):
         """Resuelve la revista contra el puerto `CatalogoRevistas`.
         Devuelve dict con `tipo_revista`, `clasificacion` y `nombre`, o None si
@@ -609,12 +672,20 @@ class GuardarArticulo:
                     tipo_revista
                 )
             
+            # Obtener los IDs de la revista para la relación directa. Si la
+            # revista no está en el catálogo, ambos quedan vacíos.
+            revista_nacional_id, revista_homologada_id = self.obtener_ids_revista(
+                nombre_texto,
+                issn
+            )
+
             # Insertar nuevo artículo
             query = """
                 INSERT INTO ARTICULOS 
                 (id_grupo, tipo_produccion, titulo, anio, doi, autores, 
-                nombre_revista, tipo_revista, clasificacion, verificacion, issn, estado)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                nombre_revista, tipo_revista, clasificacion, verificacion, issn, estado,
+                revista_nacional_id, revista_homologada_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             
             valores = (
@@ -629,7 +700,9 @@ class GuardarArticulo:
                 clasificacion,  # A1, A2, B, C, RNNI o RINI
                 datos_articulo.get('verificacion', 0),
                 issn[:15] if issn else None,
-                1   # estado activo
+                1,   # estado activo
+                revista_nacional_id,
+                revista_homologada_id
             )
             
             self.cursor.execute(query, valores)
