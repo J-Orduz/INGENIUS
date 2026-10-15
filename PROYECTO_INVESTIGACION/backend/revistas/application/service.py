@@ -68,7 +68,15 @@ class RevistasService:
             self._validar_nombre_archivo(nombre_archivo)
             if self.parser_homologadas is None:
                 raise RegistroInvalidoError("El slice no tiene parser de homologadas configurado")
-            parseo = self.parser_homologadas.parse(ruta, tipo=tipo_layout)
+            parseo = self.parser_homologadas.parse(
+                ruta,
+                tipo=tipo_layout,
+                nombre_original=(
+                    os.path.basename(nombre_archivo).strip()
+                    if nombre_archivo is not None
+                    else None
+                ),
+            )
             if not parseo.registros:
                 raise RegistroInvalidoError(
                     f"El PDF no produjo ninguna revista válida: {parseo.filas_invalidas} "

@@ -1521,3 +1521,86 @@ export async function crearEstudiante(nombre_estudiante: string): Promise<any> {
     throw error;
   }
 }
+
+// VERIFICACIONES DE REVISTAS
+
+export interface VerificacionRevista {
+  id_verificacion: number | null;
+  fuente: string;
+  etiqueta: string;
+  nombre_archivo: string;
+  fecha_verificacion: string | null;
+}
+
+export interface ResumenVerificacionesRevistas {
+  revistas_nacionales: VerificacionRevista | null;
+  revistas_homologadas: VerificacionRevista | null;
+}
+
+export interface ParseoRevistas {
+  filas_leidas: number;
+  filas_validas: number;
+  filas_invalidas: number;
+  motivo_invalidas: Record<string, number>;
+  conflictos: Array<Record<string, unknown>>;
+}
+
+export interface ResultadoSincronizacionRevistas {
+  tipo: string;
+  revistas_insertadas: number;
+  revistas_actualizadas: number;
+  issn_insertados: number;
+  issn_actualizados: number;
+  publicacion_insertadas: number;
+  vigencia_insertadas: number;
+  vigencia_actualizadas: number;
+  omitidos: number;
+  conflictos_issn: Array<Record<string, unknown>>;
+  parseo?: ParseoRevistas;
+  verificacion?: VerificacionRevista | { registrada: boolean; error?: string } | null;
+}
+
+function obtenerMensajeError(datos: unknown, respaldo: string): string {
+  if (typeof datos === 'object' && datos !== null && 'detail' in datos) {
+    const detalle = (datos as { detail?: unknown }).detail;
+    if (typeof detalle === 'string' && detalle.trim() !== '') return detalle;
+  }
+  return respaldo;
+}
+
+export async function obtenerVerificacionesRevistas(): Promise<ApiResponse<ResumenVerificacionesRevistas>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/verificaciones/revistas`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(obtenerMensajeError(data, `Error HTTP: ${response.status}`));
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo verificaciones de revistas:', error);
+    throw error;
+  }
+}
+
+async function sincronizarRevistas(archivo: File, ruta: string, descripcion: string): Promise<ApiResponse<ResultadoSincronizacionRevistas>> {
+  try {
+    const formulario = new FormData();
+    formulario.append('archivo', archivo);
+    const response = await fetch(`${API_BASE_URL}${ruta}`, {
+      method: 'POST',
+      body: formulario,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(obtenerMensajeError(data, `Error HTTP: ${response.status}`));
+    return data;
+  } catch (error) {
+    console.error(descripcion, error);
+    throw error;
+  }
+}
+
+export async function sincronizarIndiceNacional(archivo: File): Promise<ApiResponse<ResultadoSincronizacionRevistas>> {
+  return sincronizarRevistas(archivo, '/api/revistas/sincronizar-indice-nacional', 'Error sincronizando el Índice Nacional:');
+}
+
+export async function sincronizarRevistasHomologadas(archivo: File): Promise<ApiResponse<ResultadoSincronizacionRevistas>> {
+  return sincronizarRevistas(archivo, '/api/revistas/sincronizar-homologadas', 'Error sincronizando las revistas homologadas:');
+}

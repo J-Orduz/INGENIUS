@@ -1,6 +1,7 @@
 """Adaptador de entrada: listados PDF de revistas homologadas (Publindex).
 https://scienti.minciencias.gov.co/publindex/#/revistasPublindex/historico"""
 
+import os
 import re
 from datetime import date
 from typing import Dict, List, Optional, Tuple
@@ -37,12 +38,19 @@ def _ultimo_dia(anio: int, mes: int) -> date:
 class PublindexPDFParser:
     """Traduce los PDF de homologadas a registros de dominio."""
 
-    def parse(self, ruta: str, tipo: Optional[str] = None) -> ResultadoParseo:
+    def parse(
+        self,
+        ruta: str,
+        tipo: Optional[str] = None,
+        nombre_original: Optional[str] = None,
+    ) -> ResultadoParseo:
         import pdfplumber
 
         if tipo is None:
-            nombre = str(ruta).replace("\\", "/").split("/")[-1]
-            tipo = TIPO_UNO_POR_DEFECTO if nombre == PDF_TIPO_UNO else "2"
+            # La API guarda la subida en un archivo temporal. El nombre original
+            # conserva la pista del layout y debe usarse para esa detección.
+            nombre_archivo = os.path.basename(nombre_original or str(ruta)).strip()
+            tipo = TIPO_UNO_POR_DEFECTO if nombre_archivo == PDF_TIPO_UNO else "2"
 
         resultado = ResultadoParseo()
         filas: List[List[Optional[str]]] = []
@@ -74,11 +82,29 @@ class PublindexPDFParser:
             return False
         return bool(PATRON_FILA.match(str(fila[0]).strip()))
 
+    @staticmethod
+    def _separar_categoria(nombre: str, categoria: str) -> Tuple[str, str]:
+        """Recupera el fragmento del nombre que pdfplumber deja en la celda CATEGORIA.
+
+        En el listado 2018 aparecen celdas como `"C Berlin"`: la letra inicial
+        es la clasificación y el resto pertenece al nombre de la revista. Sin
+        esta separación, la fila completa se descartaba como inválida.
+        """
+        texto = str(categoria).strip()
+        coincidencia = re.match(r"^(A[1-3]|B|C)\b\s*(.*)$", texto, re.DOTALL)
+        if not coincidencia:
+            return nombre, texto
+        resto = re.sub(r"\s+", " ", coincidencia.group(2)).strip()
+        if resto:
+            nombre = re.sub(r"\s+", " ", f"{nombre} {resto}").strip()
+        return nombre, coincidencia.group(1)
+
     def _fila_a_registro(self, fila, tipo: str, resultado: ResultadoParseo):
         if str(tipo) == "1":
             nombre, issns, categoria, vigencia = self._layout_tipo_uno(fila)
         else:
             nombre, issns, categoria, vigencia = self._layout_tipo_dos(fila)
+        nombre, categoria = self._separar_categoria(nombre, categoria)
 
         if not nombre:
             resultado.descartar("nombre vacio")
@@ -124,15 +150,15 @@ class PublindexPDFParser:
             if issn.endswith(";"):
                 issn += partes[1]
             else:
-                nombre += partes[1]
+                nombre = f"{nombre} {partes[1]}".strip()
         if "\n" in categoria:
             partes = categoria.split("\n")
             categoria = partes[0]
-            nombre += partes[1]
+            nombre = f"{nombre} {partes[1]}".strip()
         if "\n" in vigencia:
             partes = vigencia.split("\n")
             vigencia = partes[0]
-            nombre += partes[1]
+            nombre = f"{nombre} {partes[1]}".strip()
 
         return (
             nombre.replace("\n", " ").strip(),
