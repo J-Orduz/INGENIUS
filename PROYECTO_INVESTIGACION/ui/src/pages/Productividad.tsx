@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { obtenerGraficoPastelPorTipo, obtenerGraficoBarrasPorProyectos, obtenerGruposFiltro, obtenerProyectosFiltro, obtenerTiposProductoFiltro, obtenerClasificacionesFiltro, consultarProductividad,
-  obtenerGruposPorProyecto, exportarResultadosProductividad} from '../services/api';
-import type { DatoTipoProductoPastel, RespuestaGraficoBarras, GrupoSimple, ProyectoSimple, FiltrosProductividad, ProductoResultado} from '../services/api';
+  obtenerGruposPorProyecto, exportarResultadosProductividad, obtenerTiposRevistaFiltro, obtenerRevistasFiltro} from '../services/api';
+import type { DatoTipoProductoPastel, RespuestaGraficoBarras, GrupoSimple, ProyectoSimple, FiltrosProductividad, ProductoResultado, RevistaFiltro} from '../services/api';
 import ResumenFiltros from '../components/ResumenFiltros';
 import EstadisticasProductos from '../components/EstadisticasProductos';
 import TablaResultados from '../components/TablaResultados';
@@ -54,6 +54,8 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
   const [nombreProducto, setNombreProducto] = useState<string>('');
   const [clasificacion, setClasificacion] = useState<string>('');
   const [issn, setIssn] = useState<string>('');
+  const [tipoRevista, setTipoRevista] = useState<string>('');
+  const [nombreRevista, setNombreRevista] = useState<string>('');
   const [resultadosEstadisticas, setResultadosEstadisticas] = useState<any>(null);
   const [totalGrupos, setTotalGrupos] = useState(0);
   const [gruposFiltrados, setGruposFiltrados] = useState<GrupoSimple[]>([]);
@@ -63,6 +65,8 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
   const [proyectos, setProyectos] = useState<ProyectoSimple[]>([]);
   const [tiposProducto, setTiposProducto] = useState<{ valor: string; label: string }[]>([]);
   const [clasificaciones, setClasificaciones] = useState<string[]>([]);
+  const [tiposRevista, setTiposRevista] = useState<string[]>([]);
+  const [revistasDisponibles, setRevistasDisponibles] = useState<RevistaFiltro[]>([]);
   
   const [loading, setLoading] = useState(false);
   const [loadingFiltros, setLoadingFiltros] = useState(true);
@@ -92,6 +96,16 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
     value: t.valor,
     label: t.label
   }));
+
+  const revistasOptions = revistasDisponibles.map(r => ({
+    value: r.valor,
+    label: r.label
+  }));
+
+  const etiquetasTipoRevista: { [key: string]: string } = {
+    'NACIONAL': 'Nacional',
+    'HOMOLOGADA': 'Homologada'
+  };
   // Validación de fechas
   const validarFechas = (): boolean => {
     // Si hay año específico
@@ -161,6 +175,8 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
     if (nombreProducto) filtros.nombre_producto = nombreProducto;
     if (clasificacion) filtros.clasificacion = clasificacion;
     if (issn) filtros.issn = issn;
+    if (tipoRevista) filtros.tipo_revista = tipoRevista;
+    if (nombreRevista && nombreRevista.trim() !== '') filtros.nombre_revista = nombreRevista.trim();
     
     // Fechas: prioridad al año específico
     if (anio && anio.trim() !== '') {
@@ -182,11 +198,12 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
     const cargarFiltros = async () => {
       setLoadingFiltros(true);
       try {
-        const [gruposRes, proyectosRes, tiposRes, clasificacionesRes] = await Promise.all([
+        const [gruposRes, proyectosRes, tiposRes, clasificacionesRes, tiposRevistaRes] = await Promise.all([
           obtenerGruposFiltro(),
           obtenerProyectosFiltro(),
           obtenerTiposProductoFiltro(),
-          obtenerClasificacionesFiltro()
+          obtenerClasificacionesFiltro(),
+          obtenerTiposRevistaFiltro()
         ]);
         
         if (gruposRes.status === 'success' && gruposRes.data) {
@@ -200,6 +217,9 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
         }
         if (clasificacionesRes.status === 'success' && clasificacionesRes.data) {
           setClasificaciones(clasificacionesRes.data);
+        }
+        if (tiposRevistaRes.status === 'success' && tiposRevistaRes.data) {
+          setTiposRevista(tiposRevistaRes.data);
         }
       } catch (error) {
         console.error('Error cargando filtros:', error);
@@ -223,9 +243,10 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
     }
   }, [proyecto]);
 
-  // Cuando se selecciona una clasificación, automáticamente seleccionar ARTICULOS en tipo de producto
+  // Cuando se selecciona una clasificación, un tipo de revista o un nombre de revista,
+  // automáticamente seleccionar ARTICULOS en tipo de producto
   useEffect(() => {
-    if (clasificacion && clasificacion !== '') {
+    if (clasificacion || tipoRevista || (nombreRevista && nombreRevista.trim() !== '')) {
       // Buscar el valor correspondiente para 'ARTICULOS' en las opciones de tipos de producto
       const articulosOption = tiposProducto.find(t => t.label === 'Artículos');
       if (articulosOption) {
@@ -234,14 +255,35 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
         setTipoProducto('ARTICULOS');
       }
     }
-  }, [clasificacion, tiposProducto]);
+  }, [clasificacion, tipoRevista, nombreRevista, tiposProducto]);
 
-  // Cuando el tipo de producto no es ARTICULOS o está vacío, limpiar la clasificación
+  // Cuando el tipo de producto no es ARTICULOS o está vacío, limpiar clasificación y filtros de revista
   useEffect(() => {
     if (!tipoProducto || tipoProducto === '' || tipoProducto !== 'ARTICULOS') {
       setClasificacion('');
+      setTipoRevista('');
+      setNombreRevista('');
     }
   }, [tipoProducto]);
+
+  // Recargar la lista de revistas disponibles cuando cambia el tipo de revista seleccionado
+  useEffect(() => {
+    const cargarRevistas = async () => {
+      try {
+        const response = await obtenerRevistasFiltro(tipoRevista || undefined, undefined, 200);
+        if (response.status === 'success' && response.data) {
+          setRevistasDisponibles(response.data);
+        } else {
+          setRevistasDisponibles([]);
+        }
+      } catch (error) {
+        console.error('Error cargando revistas para filtro:', error);
+        setRevistasDisponibles([]);
+      }
+    };
+    
+    cargarRevistas();
+  }, [tipoRevista]);
 
 
   const cargarGraficos = async () => {
@@ -342,6 +384,8 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
     setNombreProducto('');
     setClasificacion('');
     setIssn('');
+    setTipoRevista('');
+    setNombreRevista('');
     
     if (modoActual === 'resultados') {
       handleVolverAGraficos();
@@ -645,6 +689,38 @@ const Productividad: React.FC<ProductividadProps> = ({ onNavigate }) => {
                       </option>
                     ))}
                   </select>
+                </div>
+                
+                <div className="filtro-grupo">
+                  <label>Tipo de revista</label>
+                  <select 
+                    className="filtro-select"
+                    value={tipoRevista}
+                    onChange={(e) => {
+                      setTipoRevista(e.target.value);
+                      // Al cambiar el tipo, limpiar el nombre de revista seleccionado
+                      setNombreRevista('');
+                    }}
+                  >
+                    <option value="">Todas las revistas</option>
+                    {tiposRevista.map(t => (
+                      <option key={t} value={t}>
+                        {etiquetasTipoRevista[t] || t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div className="filtro-grupo">
+                  <div style={{ width: '100%' }}>
+                    <DatalistInput
+                      label="Nombre de la revista"
+                      value={nombreRevista}
+                      onChange={setNombreRevista}
+                      options={revistasOptions}
+                      placeholder="Escriba para buscar una revista..."
+                    />
+                  </div>
                 </div>
                 
                 <div className="filtro-grupo">

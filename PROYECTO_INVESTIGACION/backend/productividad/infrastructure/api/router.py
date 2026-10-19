@@ -2,9 +2,14 @@
 
 import os
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from backend.bootstrap.controlador import get_productividad_service
 from backend.productividad.application.service import ProductividadService
+from backend.productividad.domain.constants import (
+    LIMITE_REVISTAS_MAXIMO,
+    LIMITE_REVISTAS_PREDETERMINADO,
+    TIPOS_REVISTA_VALIDOS,
+)
 
 router = APIRouter(tags=["Productividad"])
 Dep = Depends(get_productividad_service)
@@ -23,6 +28,8 @@ async def consultar_productividad(
     anio_fin: Optional[int] = Body(None, description="Año de fin del rango"),
     clasificacion: Optional[str] = Body(None, description="Clasificación de la revista (A1, A2, B, C, RINI, RNNI)"),
     issn: Optional[str] = Body(None, description="ISSN de la revista (para artículos)"),
+    tipo_revista: Optional[str] = Body(None, description="Tipo de revista del artículo (NACIONAL, HOMOLOGADA)"),
+    nombre_revista: Optional[str] = Body(None, description="Nombre exacto de la revista (para artículos)"),
     service: ProductividadService = Dep,
 ):
     """
@@ -48,6 +55,16 @@ async def consultar_productividad(
             filtros["clasificacion"] = clasificacion
         if issn:
             filtros["issn"] = issn
+        if tipo_revista:
+            tipo_normalizado = tipo_revista.strip().upper()
+            if tipo_normalizado not in TIPOS_REVISTA_VALIDOS:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Tipo de revista inválido: {tipo_revista}. Valores válidos: {', '.join(TIPOS_REVISTA_VALIDOS)}",
+                )
+            filtros["tipo_revista"] = tipo_normalizado
+        if nombre_revista and nombre_revista.strip():
+            filtros["nombre_revista"] = nombre_revista.strip()
         resultados = service.consultar(filtros)
         if not resultados:
             return {
@@ -56,6 +73,8 @@ async def consultar_productividad(
                 "message": "No se encontraron resultados con los filtros aplicados",
             }
         return {"status": "success", "data": resultados}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al consultar productividad: {str(e)}")
 
@@ -178,3 +197,37 @@ async def obtener_clasificaciones(service: ProductividadService = Dep):
     Obtiene la lista de clasificaciones posibles para artículos
     """
     return {"status": "success", "data": service.clasificaciones()}
+
+
+@router.get("/api/productividad/tipos-revista")
+async def obtener_tipos_revista(service: ProductividadService = Dep):
+    """
+    Obtiene los tipos de revista disponibles para filtrar artículos
+    (NACIONAL, HOMOLOGADA)
+    """
+    return {"status": "success", "data": service.tipos_revista()}
+
+
+@router.get("/api/productividad/revistas")
+async def obtener_revistas_filtro(
+    tipo: Optional[str] = Query(None, description="Filtrar por tipo de revista (NACIONAL, HOMOLOGADA)"),
+    q: Optional[str] = Query(None, description="Texto para buscar por nombre de revista"),
+    limite: int = Query(
+        LIMITE_REVISTAS_PREDETERMINADO,
+        ge=1,
+        le=LIMITE_REVISTAS_MAXIMO,
+        description="Máximo de resultados para el autocompletado",
+    ),
+    service: ProductividadService = Dep,
+):
+    """
+    Obtiene las revistas del catálogo que tienen artículos registrados.
+    Útil para poblar el autocompletado del filtro por nombre de revista.
+    """
+    try:
+        revistas = service.listar_revistas(tipo, q, limite)
+        return {"status": "success", "total": len(revistas), "data": revistas}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener las revistas: {str(e)}")

@@ -16,5 +16,8 @@ class MySQLProductividadQuery:
     def listar_grupos(self):
         return productividad_mysql.Productividad().consultar_grupos()
 
+    def listar_revistas(self, tipo=None, texto=None, limite=50):
+        return productividad_mysql.Productividad().listar_revistas(tipo, texto, limite)
+
     def tablas_productos(self):
         return productividad_mysql.Productividad().obtener_tablas_productos()

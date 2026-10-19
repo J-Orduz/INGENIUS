@@ -37,8 +37,18 @@ from backend.proyectos_investigacion.infrastructure.pdf.extractor_adapter import
 from backend.proyectos_investigacion.infrastructure.adapters.mysql_repository import (
     MySQLProyectoInvestigacionRepository,
 )
+from backend.revistas.application.service import RevistasService
+from backend.revistas.infrastructure.adapters.catalogo_mysql import MySQLCatalogoRevistas
+from backend.revistas.infrastructure.adapters.indice_nacional_csv import (
+    IndiceNacionalCSVParser,
+)
+from backend.revistas.infrastructure.adapters.publindex_pdf import PublindexPDFParser
 from backend.semilleros.application.service import SemilleroService
 from backend.semilleros.infrastructure.adapters.mysql_repository import MySQLSemilleroRepository
+from backend.verificaciones.application.service import VerificacionService
+from backend.verificaciones.infrastructure.adapters.mysql_repository import (
+    MySQLVerificacionRepository,
+)
 
 class Container:
     """Fábrica de adaptadores + casos de uso. Un singleton por proceso está bien
@@ -48,7 +58,7 @@ class Container:
         return ProyectoCurricularService(MySQLProyectoCurricularRepository())
 
     def clasificacion_issn(self) -> ClasificacionISSNService:
-        return ClasificacionISSNService(MySQLRevistaRepository())
+        return ClasificacionISSNService(MySQLRevistaRepository(), self.catalogo_revistas())
 
     def investigadores(self) -> InvestigadorService:
         return InvestigadorService(MySQLInvestigadorRepository())
@@ -92,6 +102,20 @@ class Container:
 
     def importador_excel(self) -> ImportadorExcelService:
         return ImportadorExcelService(ExcelGrupoImporter())
+
+    def catalogo_revistas(self) -> MySQLCatalogoRevistas:
+        return MySQLCatalogoRevistas()
+
+    def revistas(self) -> RevistasService:
+        return RevistasService(
+            self.catalogo_revistas(),
+            IndiceNacionalCSVParser(),
+            PublindexPDFParser(),
+            MySQLVerificacionRepository(),
+        )
+
+    def verificaciones(self) -> VerificacionService:
+        return VerificacionService(MySQLVerificacionRepository())
 
 
 @lru_cache(maxsize=1)
@@ -150,6 +174,14 @@ def get_catalogo_novedades_service() -> CatalogoNovedadesService:
 
 def get_actualizacion_productos_service() -> ActualizacionProductosService:
     return get_container().actualizacion_productos()
+
+
+def get_revistas_service() -> RevistasService:
+    return get_container().revistas()
+
+
+def get_verificacion_service() -> VerificacionService:
+    return get_container().verificaciones()
 
 
 container = get_container()

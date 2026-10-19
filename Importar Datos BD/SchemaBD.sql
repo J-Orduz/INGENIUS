@@ -39,13 +39,17 @@ CREATE TABLE ARTICULOS(
      anio YEAR, 
      doi VARCHAR(50), 
      autores VARCHAR(300), 
-     nombre_revista VARCHAR(200),
+     nombre_revista VARCHAR(300),
      tipo_revista INT, 
      clasificacion VARCHAR(4),
      verificacion INT, 
      issn VARCHAR(15),
-     estado INT, 
-     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE
+     estado INT,
+     revista_nacional_id INT,
+     revista_homologada_id INT,
+     FOREIGN KEY (id_grupo) REFERENCES GRUPOINVESTIGACION(id_grupo) ON DELETE CASCADE ON UPDATE CASCADE,
+     FOREIGN KEY (revista_nacional_id) REFERENCES revista_nacional(revista_nacional_id) ON DELETE SET NULL ON UPDATE CASCADE,
+     FOREIGN KEY (revista_homologada_id) REFERENCES revista_homologada(revista_homologada_id) ON DELETE SET NULL ON UPDATE CASCADE
 ); 
 
 CREATE TABLE SOFTWARE( 
@@ -253,4 +257,71 @@ CREATE TABLE NOVEDADES_PROYECTO_INVESTIGACION(
      num_acta_comite VARCHAR(15),
      FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion),
      FOREIGN KEY(tipo_novedad_id) REFERENCES TIPOS_NOVEDAD(id_tipo_novedad)
+);
+
+CREATE TABLE revista_nacional (
+     revista_nacional_id BIGINT NOT NULL AUTO_INCREMENT,
+     nombre VARCHAR(300) NOT NULL,
+     PRIMARY KEY (revista_nacional_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE revista_homologada (
+     revista_homologada_id BIGINT NOT NULL AUTO_INCREMENT,
+     nombre VARCHAR(300) NOT NULL,
+     PRIMARY KEY (revista_homologada_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE issn (
+     id_issn BIGINT NOT NULL AUTO_INCREMENT,
+     revista_nacional_id BIGINT DEFAULT NULL,
+     revista_homologada_id BIGINT DEFAULT NULL,
+     issn_normalizado CHAR(8) NOT NULL,
+     tipo_issn ENUM('P', 'E', 'L') DEFAULT NULL,
+     PRIMARY KEY (id_issn),
+     UNIQUE KEY uq_issn_norm (issn_normalizado),
+     KEY idx_issn_norm (issn_normalizado),
+     KEY fk_issn_rev_nac (revista_nacional_id),
+     KEY fk_issn_rev_hom (revista_homologada_id),
+     CONSTRAINT fk_issn_rev_nac FOREIGN KEY (revista_nacional_id)
+         REFERENCES revista_nacional (revista_nacional_id) ON DELETE CASCADE,
+     CONSTRAINT fk_issn_rev_hom FOREIGN KEY (revista_homologada_id)
+         REFERENCES revista_homologada (revista_homologada_id) ON DELETE CASCADE,
+     CONSTRAINT chk_one_rev CHECK (
+         (revista_nacional_id IS NOT NULL AND revista_homologada_id IS NULL)
+         OR (revista_nacional_id IS NULL AND revista_homologada_id IS NOT NULL)
+     )
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE publicacion (
+     id_publicacion BIGINT NOT NULL AUTO_INCREMENT,
+     revista_nacional_id BIGINT NOT NULL,
+     anio YEAR NOT NULL,
+     clasificacion ENUM('A1', 'A2', 'B', 'C') NOT NULL,
+     PRIMARY KEY (id_publicacion),
+     UNIQUE KEY uq_pub_rev_anio (revista_nacional_id, anio),
+     KEY idx_publicacion_rev (revista_nacional_id),
+     KEY idx_publicacion_anio (anio),
+     CONSTRAINT fk_pub_rev_nac FOREIGN KEY (revista_nacional_id)
+         REFERENCES revista_nacional (revista_nacional_id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE vigencia (
+     id_vigencia BIGINT NOT NULL AUTO_INCREMENT,
+     revista_homologada_id BIGINT NOT NULL,
+     fecha_inicial DATE NOT NULL,
+     fecha_final DATE NOT NULL,
+     clasificacion ENUM('A1', 'A2', 'B', 'C') NOT NULL,
+     PRIMARY KEY (id_vigencia),
+     UNIQUE KEY uq_vigencia_rev_periodo (revista_homologada_id, fecha_inicial, fecha_final),
+     KEY idx_vigencia_rev (revista_homologada_id),
+     KEY idx_vigencia_range (fecha_inicial, fecha_final),
+     CONSTRAINT fk_vig_rev_hom FOREIGN KEY (revista_homologada_id)
+         REFERENCES revista_homologada (revista_homologada_id) ON DELETE CASCADE,
+     CONSTRAINT chk_vig_dates CHECK (fecha_final >= fecha_inicial)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+CREATE TABLE VERIFICACIONES(
+     id_verificacion INT PRIMARY KEY AUTO_INCREMENT,
+     nombre_verificacion VARCHAR(200) NOT NULL UNIQUE,
+     fecha_verificacion DATE DEFAULT (CURRENT_DATE)
 );

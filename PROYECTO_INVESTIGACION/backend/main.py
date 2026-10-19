@@ -11,7 +11,9 @@ from backend.personas.infrastructure.api.router import router as personas_router
 from backend.productividad.infrastructure.api.router import router as productividad_router
 from backend.proyectos_curriculares.infrastructure.api.router import router as proyectos_curriculares_router
 from backend.proyectos_investigacion.infrastructure.api.router import router as proyectos_investigacion_router
+from backend.revistas.infrastructure.api.router import router as revistas_router
 from backend.semilleros.infrastructure.api.router import router as semilleros_router
+from backend.verificaciones.infrastructure.api.router import router as verificaciones_router
 from backend.shared.infrastructure.api.legacy_app import app # app: Servidor web principal (FastAPI) que contiene toda la configuración de la API
 
 # Toma esa aplicación que ya esta configurada y le "conecta" un nuevo módulo de funciones usando:
@@ -25,7 +27,9 @@ app.include_router(personas_router)
 app.include_router(productividad_router)
 app.include_router(proyectos_curriculares_router)
 app.include_router(proyectos_investigacion_router)
+app.include_router(revistas_router)
 app.include_router(semilleros_router)
+app.include_router(verificaciones_router)
 
 
 if __name__ == "__main__":

@@ -64,8 +64,8 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       title: 'Modificación de Vigencia de Revistas',
       description: 'Actualice la clasificación y vigencia de revistas nacionales e internacionales desde los datos oficiales de Publindex MinCiencias.',
       icon: './ModificacionR.png',
-      buttonText: 'Próximamente',
-      disabled: true
+      buttonText: 'Modificar Revista',
+      disabled: false
     }
   ];
 

@@ -722,6 +722,57 @@ export interface FiltrosProductividad {
   anio_fin?: number;
   clasificacion?: string;
   issn?: string;
+  tipo_revista?: string;
+  nombre_revista?: string;
+}
+
+export interface RevistaFiltro {
+  valor: string;
+  label: string;
+  tipo: string;
+}
+
+// Obtener lista de tipos de revista para el filtro
+export async function obtenerTiposRevistaFiltro(): Promise<ApiResponse<string[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/productividad/tipos-revista`);
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo tipos de revista para filtro:', error);
+    throw error;
+  }
+}
+
+// Obtener lista de revistas del catálogo (para autocompletado del filtro por nombre)
+export async function obtenerRevistasFiltro(
+  tipo?: string,
+  q?: string,
+  limite?: number
+): Promise<ApiResponse<RevistaFiltro[]>> {
+  try {
+    const params = new URLSearchParams();
+    if (tipo) params.append('tipo', tipo);
+    if (q) params.append('q', q);
+    if (limite) params.append('limite', String(limite));
+    
+    const response = await fetch(`${API_BASE_URL}/api/productividad/revistas?${params.toString()}`);
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo revistas para filtro:', error);
+    throw error;
+  }
 }
 
 export interface ProductoResultado {
@@ -1520,4 +1571,87 @@ export async function crearEstudiante(nombre_estudiante: string): Promise<any> {
     console.error('Error creando estudiante:', error);
     throw error;
   }
+}
+
+// VERIFICACIONES DE REVISTAS
+
+export interface VerificacionRevista {
+  id_verificacion: number | null;
+  fuente: string;
+  etiqueta: string;
+  nombre_archivo: string;
+  fecha_verificacion: string | null;
+}
+
+export interface ResumenVerificacionesRevistas {
+  revistas_nacionales: VerificacionRevista | null;
+  revistas_homologadas: VerificacionRevista | null;
+}
+
+export interface ParseoRevistas {
+  filas_leidas: number;
+  filas_validas: number;
+  filas_invalidas: number;
+  motivo_invalidas: Record<string, number>;
+  conflictos: Array<Record<string, unknown>>;
+}
+
+export interface ResultadoSincronizacionRevistas {
+  tipo: string;
+  revistas_insertadas: number;
+  revistas_actualizadas: number;
+  issn_insertados: number;
+  issn_actualizados: number;
+  publicacion_insertadas: number;
+  vigencia_insertadas: number;
+  vigencia_actualizadas: number;
+  omitidos: number;
+  conflictos_issn: Array<Record<string, unknown>>;
+  parseo?: ParseoRevistas;
+  verificacion?: VerificacionRevista | { registrada: boolean; error?: string } | null;
+}
+
+function obtenerMensajeError(datos: unknown, respaldo: string): string {
+  if (typeof datos === 'object' && datos !== null && 'detail' in datos) {
+    const detalle = (datos as { detail?: unknown }).detail;
+    if (typeof detalle === 'string' && detalle.trim() !== '') return detalle;
+  }
+  return respaldo;
+}
+
+export async function obtenerVerificacionesRevistas(): Promise<ApiResponse<ResumenVerificacionesRevistas>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/verificaciones/revistas`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(obtenerMensajeError(data, `Error HTTP: ${response.status}`));
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo verificaciones de revistas:', error);
+    throw error;
+  }
+}
+
+async function sincronizarRevistas(archivo: File, ruta: string, descripcion: string): Promise<ApiResponse<ResultadoSincronizacionRevistas>> {
+  try {
+    const formulario = new FormData();
+    formulario.append('archivo', archivo);
+    const response = await fetch(`${API_BASE_URL}${ruta}`, {
+      method: 'POST',
+      body: formulario,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(obtenerMensajeError(data, `Error HTTP: ${response.status}`));
+    return data;
+  } catch (error) {
+    console.error(descripcion, error);
+    throw error;
+  }
+}
+
+export async function sincronizarIndiceNacional(archivo: File): Promise<ApiResponse<ResultadoSincronizacionRevistas>> {
+  return sincronizarRevistas(archivo, '/api/revistas/sincronizar-indice-nacional', 'Error sincronizando el Índice Nacional:');
+}
+
+export async function sincronizarRevistasHomologadas(archivo: File): Promise<ApiResponse<ResultadoSincronizacionRevistas>> {
+  return sincronizarRevistas(archivo, '/api/revistas/sincronizar-homologadas', 'Error sincronizando las revistas homologadas:');
 }

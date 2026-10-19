@@ -24,7 +24,7 @@ Punto de entrada: `backend.main:app` (uvicorn `backend.main:app`).
 ## 1. Las capas (vista horizontal) y los slices (vista vertical)
 
 Cada slice atraviesa las 4 capas. Se muestran 3 slices completos; los otros
-(`clasificacion_issn`, `catalogos`, `actualizacion_productos`, `cuadro_maestro`,
+(`clasificacion_issn`, `revistas`, `verificaciones`, `catalogos`, `actualizacion_productos`, `cuadro_maestro`,
 `novedades`, `semilleros`, `proyectos_curriculares`, `grupos_investigacion`, `...`)
 repiten exactamente la misma estructura.
 
@@ -210,7 +210,7 @@ flowchart BT
 - Reutilización permitida solo a nivel `infrastructure/` (ej.
   `proyectos_investigacion` usa `catalogos/.../guardar_tipos.py`); jamás entre `application/`.
 
-## 5. Los 11 slices por capas
+## 5. Los 13 slices por capas
 
 | Slice | DOMAIN | APPLICATION | DRIVING | DRIVEN |
 |---|---|---|---|---|
@@ -222,6 +222,8 @@ flowchart BT
 | productividad | constants + 2 ports | ProductividadService | router 7 rutas | productividad_mysql.py, excel_exporter.py |
 | cuadro_maestro | ports (query+export) | CuadroMaestroService | router 8 rutas | cuadro_maestro_mysql.py, excel_exporter.py |
 | clasificacion_issn | ISSN + Revista + ports | Service (Result) | router 4 rutas | mysql_repository.py (SQL propio) |
+| revistas | entities (registros) + ports | RevistasService (sincronizar / reclasificar / resolver) | router 4 rutas, PDF/CSV adapters | catalogo_mysql.py (5 tablas) |
+| verificaciones | entities + ports | VerificacionService (últimas versiones) | router 3 rutas | mysql_repository.py (`VERIFICACIONES`) |
 | catalogos | entities + ports | 2 servicios | router 10 rutas | mysql_repository.py, guardar_tipos.py |
 | novedades | entities + ports | NovedadService | router 4 rutas | guardar_novedad.py |
 | actualizacion_productos | 2 ports | Service + ImportadorExcelService | router URLs | grup_lac/extractor.py, excel_importer.py, 8 guardar_*.py |
