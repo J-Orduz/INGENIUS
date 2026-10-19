@@ -110,6 +110,36 @@ const ResumenFiltros: React.FC<ResumenFiltrosProps> = ({ filtros, totalResultado
         </div>
       )}
       
+      {filtros.tipo_revista && (
+        <div className="resumen-item">
+          <img 
+            src="./Clasificacion.png" 
+            alt="Tipo de revista"
+            className="resumen-icono-img"
+            style={{ width: '3%', height: '3%', objectFit: 'contain' }}
+          />
+          <div className="resumen-texto">
+            <div className="resumen-subtitulo">Tipo de revista:</div>
+            <div className="resumen-valor">{filtros.tipo_revista === 'NACIONAL' ? 'Nacional' : 'Homologada'}</div>
+          </div>
+        </div>
+      )}
+      
+      {filtros.nombre_revista && (
+        <div className="resumen-item">
+          <img 
+            src="./ISSN.png" 
+            alt="Nombre de revista"
+            className="resumen-icono-img"
+            style={{ width: '3%', height: '3%', objectFit: 'contain' }}
+          />
+          <div className="resumen-texto">
+            <div className="resumen-subtitulo">Revista:</div>
+            <div className="resumen-valor">{filtros.nombre_revista}</div>
+          </div>
+        </div>
+      )}
+      
       <div className="resumen-total">
         Total de resultados: <strong>{totalResultados}</strong>
       </div>

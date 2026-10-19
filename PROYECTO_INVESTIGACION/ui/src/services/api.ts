@@ -722,6 +722,57 @@ export interface FiltrosProductividad {
   anio_fin?: number;
   clasificacion?: string;
   issn?: string;
+  tipo_revista?: string;
+  nombre_revista?: string;
+}
+
+export interface RevistaFiltro {
+  valor: string;
+  label: string;
+  tipo: string;
+}
+
+// Obtener lista de tipos de revista para el filtro
+export async function obtenerTiposRevistaFiltro(): Promise<ApiResponse<string[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/productividad/tipos-revista`);
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo tipos de revista para filtro:', error);
+    throw error;
+  }
+}
+
+// Obtener lista de revistas del catálogo (para autocompletado del filtro por nombre)
+export async function obtenerRevistasFiltro(
+  tipo?: string,
+  q?: string,
+  limite?: number
+): Promise<ApiResponse<RevistaFiltro[]>> {
+  try {
+    const params = new URLSearchParams();
+    if (tipo) params.append('tipo', tipo);
+    if (q) params.append('q', q);
+    if (limite) params.append('limite', String(limite));
+    
+    const response = await fetch(`${API_BASE_URL}/api/productividad/revistas?${params.toString()}`);
+    
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo revistas para filtro:', error);
+    throw error;
+  }
 }
 
 export interface ProductoResultado {
