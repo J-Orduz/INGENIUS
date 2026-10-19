@@ -1,7 +1,10 @@
 """Punto de entrada del backend: un router por slice (vertical slicing).
 El adaptador legacy (ubicado en shared) solo conserva la raíz (/) y /health; todo lo demás vive en su slice."""
 
+import threading
+
 from backend.actualizacion_productos.infrastructure.api.router import router as actualizacion_productos_router
+from backend.alertas.infrastructure.api.router import router as alertas_router
 from backend.catalogos.infrastructure.api.router import router as catalogos_router
 from backend.clasificacion_issn.infrastructure.api.router import router as clasificacion_issn_router
 from backend.cuadro_maestro.infrastructure.api.router import router as cuadro_maestro_router
@@ -18,6 +21,7 @@ from backend.shared.infrastructure.api.legacy_app import app # app: Servidor web
 
 # Toma esa aplicación que ya esta configurada y le "conecta" un nuevo módulo de funciones usando:
 app.include_router(actualizacion_productos_router)
+app.include_router(alertas_router)
 app.include_router(catalogos_router)
 app.include_router(clasificacion_issn_router)
 app.include_router(cuadro_maestro_router)
@@ -30,6 +34,24 @@ app.include_router(proyectos_investigacion_router)
 app.include_router(revistas_router)
 app.include_router(semilleros_router)
 app.include_router(verificaciones_router)
+
+
+def _verificar_alertas_inicio() -> None:
+    """Corre el verificador de alertas en segundo plano al arrancar el servidor."""
+    try:
+        from backend.bootstrap.controlador import get_alerta_service
+        resultado = get_alerta_service().verificar_y_enviar()
+        enviadas = resultado.get("enviadas", 0)
+        if enviadas:
+            print(f"Verificación de alertas al inicio: {enviadas} correo(s) enviado(s).")
+    except Exception as error:
+        print(f"Advertencia: verificación inicial de alertas falló: {error}")
+
+
+@app.on_event("startup")
+def arrancar_verificacion_alertas() -> None:
+    # Hilo aparte para no bloquear ni tumbar el arranque si falla BD/API de Brevo.
+    threading.Thread(target=_verificar_alertas_inicio, daemon=True).start()
 
 
 if __name__ == "__main__":

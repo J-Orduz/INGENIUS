@@ -259,6 +259,19 @@ CREATE TABLE NOVEDADES_PROYECTO_INVESTIGACION(
      FOREIGN KEY(tipo_novedad_id) REFERENCES TIPOS_NOVEDAD(id_tipo_novedad)
 );
 
+CREATE TABLE ALERTAS(
+     id_alerta VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     tipo_alerta VARCHAR(100) CHECK(tipo_alerta IN('FINALIZACION_PROYECTO', 'SOLICITUD_INFORME')) NOT NULL,
+     estado VARCHAR(100) CHECK(estado IN('PENDIENTE', 'ENVIADA')) DEFAULT('PENDIENTE'),
+     nombre_alerta VARCHAR(300) NOT NULL,
+     fecha_programada DATE NOT NULL,
+     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+     actualizado_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+     proyecto_investigacion_id VARCHAR(36),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion) ON DELETE CASCADE ON UPDATE CASCADE,
+     UNIQUE(proyecto_investigacion_id, tipo_alerta, nombre_alerta)
+);
+
 CREATE TABLE revista_nacional (
      revista_nacional_id BIGINT NOT NULL AUTO_INCREMENT,
      nombre VARCHAR(300) NOT NULL,

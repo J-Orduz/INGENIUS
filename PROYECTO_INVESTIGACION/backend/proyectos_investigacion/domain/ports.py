@@ -38,3 +38,18 @@ class ExtractorProyectoPDF(Protocol):
     """Puerto de entrada del PDF: bytes -> datos pre-cargados (sin guardar)."""
 
     def extraer(self, pdf_bytes: bytes) -> Dict[str, Any]: ...
+
+
+class AlertaSincronizador(Protocol):
+    """Puerto opcional para sincronizar las alertas del proyecto.
+
+    Lo implementa el slice `alertas` (AlertaService) y se inyecta desde el
+    container; el slice de proyectos no conoce su implementación concreta.
+    """
+
+    def sincronizar_proyecto(
+        self,
+        id_proyecto: str,
+        fecha_finalizacion: Any,
+        informes: Optional[List[Dict[str, Any]]],
+    ) -> Dict[str, Any]: ...

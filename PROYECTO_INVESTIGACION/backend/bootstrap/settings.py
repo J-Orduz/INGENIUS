@@ -22,6 +22,30 @@ def mysql_settings() -> MySQLSettings:
     )
 
 
+@dataclass(frozen=True)
+class BrevoSettings:
+    """Configuración para el envío de correos con la API de Brevo."""
+
+    api_key: str
+    sender: str
+    destinatario: str
+
+
+def brevo_settings() -> BrevoSettings:
+    """Configuración de Brevo para el envío de alertas.
+
+    En el .env se definen: BREVO_API_KEY (clave de la API de Brevo),
+    BREVO_SENDER (correo remitente) y
+    BREVO_DESTINATARIO (correo que recibe las alertas).
+    """
+    load_dotenv()
+    return BrevoSettings(
+        api_key=os.getenv("BREVO_API_KEY", ""),
+        sender=os.getenv("BREVO_SENDER", ""),
+        destinatario=os.getenv("BREVO_DESTINATARIO", ""),
+    )
+
+
 def chrome_executable_path() -> str:
     """Ruta de Chrome para pyppeteer."""
     load_dotenv()

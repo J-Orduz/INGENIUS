@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional
 from backend.novedades.domain.ports import NovedadRepository
 from backend.proyectos_investigacion.domain import entities
 from backend.proyectos_investigacion.domain.ports import (
+    AlertaSincronizador,
     ExtractorProyectoPDF,
     InformeParcialRepository,
     ProductoProyectoRepository,
@@ -19,12 +20,24 @@ class ProyectoInvestigacionService:
         productos: ProductoProyectoRepository,
         novedades: NovedadRepository,
         extractor_pdf: ExtractorProyectoPDF,
+        alertas: Optional[AlertaSincronizador] = None,
     ):
         self.repository = repository
         self.informes = informes
         self.productos = productos
         self.novedades = novedades
         self.extractor_pdf = extractor_pdf
+        self.alertas = alertas
+
+    def _sincronizar_alertas(self, id_proyecto: str, fecha_finalizacion: Any) -> None:
+        """Crea/ajusta las alertas del proyecto según su fecha de finalización e informes."""
+        if not self.alertas:
+            return
+        try:
+            informes = self.informes.informes_por_proyecto(id_proyecto) or []
+            self.alertas.sincronizar_proyecto(id_proyecto, fecha_finalizacion, informes)
+        except Exception as error:
+            print(f"Advertencia sincronizando alertas del proyecto {id_proyecto}: {error}")
 
     # CRUD
     def listar(self):
@@ -75,6 +88,8 @@ class ProyectoInvestigacionService:
                         print(f"Advertencia sincronizando informes del proyecto {id_proyecto}: {sync.get('error')}")
                 except Exception as error:
                     print(f"Advertencia sincronizando informes del proyecto {id_proyecto}: {error}")
+                # Genera las alertas de finalización e informes parciales.
+                self._sincronizar_alertas(id_proyecto, limpios["fecha_finalizacion"])
         return resultado
 
     def actualizar(self, id_proyecto: str, datos: Dict[str, Any]) -> Dict[str, Any]:
@@ -89,6 +104,8 @@ class ProyectoInvestigacionService:
                 self.informes.sincronizar_informes(
                     id_proyecto, str(proyecto["fecha_inicio"]), str(proyecto["fecha_finalizacion"])
                 )
+                # Re-sincroniza las alertas según la nueva fecha de finalización e informes.
+                self._sincronizar_alertas(id_proyecto, proyecto["fecha_finalizacion"])
         return resultado
 
     def eliminar(self, id_proyecto: str) -> Dict[str, Any]:

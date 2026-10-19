@@ -2,6 +2,9 @@
 ningún router instancia adaptadores concretos a nivel de módulo."""
 
 from functools import lru_cache
+from backend.alertas.application.service import AlertaService
+from backend.alertas.infrastructure.adapters.mysql_repository import MySQLAlertaRepository
+from backend.alertas.infrastructure.adapters.brevo_mailer import BrevoMailer
 from backend.actualizacion_productos.application.importador_excel import ImportadorExcelService
 from backend.actualizacion_productos.application.service import ActualizacionProductosService
 from backend.actualizacion_productos.infrastructure.grup_lac.actualizador import GrupLacActualizador
@@ -83,7 +86,11 @@ class Container:
             repository,
             MySQLNovedadRepository(),
             PdfProyectoExtractor(),
+            self.alertas(),
         )
+
+    def alertas(self) -> AlertaService:
+        return AlertaService(MySQLAlertaRepository(), BrevoMailer())
 
     def productividad(self) -> ProductividadService:
         return ProductividadService(MySQLProductividadQuery(), ExcelProductividadExporter())
@@ -154,6 +161,10 @@ def get_grupo_service() -> GrupoService:
 
 def get_proyecto_investigacion_service() -> ProyectoInvestigacionService:
     return get_container().proyectos_investigacion()
+
+
+def get_alerta_service() -> AlertaService:
+    return get_container().alertas()
 
 
 def get_productividad_service() -> ProductividadService:
