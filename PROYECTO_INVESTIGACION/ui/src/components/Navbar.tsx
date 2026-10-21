@@ -1,4 +1,5 @@
 import React from 'react';
+import CampanaAlertas from './CampanaAlertas';
 
 interface NavbarProps {
   activePage: string;
@@ -82,6 +83,8 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp })
         >
           Ayuda
         </button>
+
+        <CampanaAlertas onPageChange={onPageChange} />
       </div>
     </nav>
   );

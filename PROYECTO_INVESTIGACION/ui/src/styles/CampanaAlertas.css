@@ -1,0 +1,328 @@
+/* Campana de alertas en el navbar (dropdown + badge) */
+
+.campana-contenedor {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.campana-boton {
+  position: relative;
+  padding: 0.7rem 0.55rem;
+  background-color: transparent;
+  color: var(--text-white);
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.campana-boton:hover {
+  border-bottom-color: var(--secondary-color);
+}
+
+.campana-boton.abierta {
+  border-bottom-color: var(--secondary-color);
+}
+
+.campana-icono {
+  display: block;
+}
+
+/* Contador naranja (mismo estilo badge del proyecto) */
+.campana-badge {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  background-color: var(--secondary-color);
+  color: var(--text-white);
+  border: 2px solid var(--primary-color);
+  border-radius: 9px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+}
+
+/* Panel flotante (position: fixed vía JS para evitar el overflow del nav) */
+.campana-panel {
+  position: fixed;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  max-height: min(72vh, 560px);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-white);
+  border: 1px solid var(--bg-gray);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--shadow-lg);
+  z-index: 1500;
+  overflow: hidden;
+  animation: campanaDespliegue 0.18s ease;
+}
+
+@keyframes campanaDespliegue {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.campana-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background-color: var(--primary-color);
+  color: var(--text-white);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.campana-header-total {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.campana-cuerpo {
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* Secciones */
+.campana-seccion-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background-color: var(--bg-light);
+  border-bottom: 1px solid var(--bg-gray);
+  border-top: 1px solid var(--bg-gray);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-light);
+}
+
+.campana-seccion-titulo:first-child {
+  border-top: none;
+}
+
+/* Items de la lista */
+.campana-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--bg-light);
+  transition: var(--transition);
+}
+
+.campana-item:last-child {
+  border-bottom: none;
+}
+
+.campana-item:hover {
+  background-color: var(--accent-color);
+}
+
+.campana-item-icono {
+  font-size: 1.05rem;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.campana-item-cuerpo {
+  flex: 1;
+  min-width: 0;
+}
+
+.campana-item-nombre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.campana-item-proyecto {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--text-light);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.campana-item-fecha {
+  margin-top: 3px;
+  font-size: 0.74rem;
+  color: var(--text-light);
+}
+
+.campana-item-fecha .por-vencer {
+  color: var(--secondary-color);
+  font-weight: 600;
+}
+
+.campana-item-fecha .vencida {
+  color: #dc3545;
+  font-weight: 600;
+}
+
+/* Pill del tipo de alerta */
+.campana-pill {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.campana-pill.finalizacion {
+  background-color: var(--secondary-color);
+  color: var(--text-white);
+}
+
+.campana-pill.informe {
+  background-color: var(--primary-color);
+  color: var(--text-white);
+}
+
+/* Estados: vacío, error, cargando */
+.campana-vacio {
+  padding: 12px 16px;
+  font-size: 0.83rem;
+  color: var(--text-light);
+  font-style: italic;
+  text-align: center;
+}
+
+.campana-error {
+  padding: 14px 16px;
+  font-size: 0.83rem;
+  color: #b71c1c;
+  background-color: #fdecea;
+  text-align: center;
+}
+
+.campana-cargando {
+  padding: 28px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-light);
+  font-size: 0.85rem;
+}
+
+/* Spinner pequeño */
+.campana-spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--bg-gray);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: campanaGirar 0.8s linear infinite;
+}
+
+@keyframes campanaGirar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Footer: botón verificar + resultado */
+.campana-footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--bg-gray);
+  background-color: var(--bg-white);
+}
+
+.campana-verificar-btn {
+  width: 100%;
+  padding: 10px 12px;
+  background-color: var(--primary-color);
+  color: var(--text-white);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  font-size: 0.87rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: var(--transition);
+}
+
+.campana-verificar-btn:hover:not(:disabled) {
+  background-color: #0055a0;
+}
+
+.campana-verificar-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.campana-verificar-btn .campana-spinner {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+  border-color: rgba(255, 255, 255, 0.4);
+  border-top-color: var(--text-white);
+}
+
+.campana-resultado {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--border-radius-sm);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.campana-resultado.ok {
+  background-color: #e8f5e9;
+  color: #1b5e20;
+}
+
+.campana-resultado.con-fallas {
+  background-color: #fdecea;
+  color: #b71c1c;
+}
+
+.campana-resultado-detalle {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+  font-size: 0.74rem;
+  color: inherit;
+  opacity: 0.85;
+  word-break: break-word;
+}

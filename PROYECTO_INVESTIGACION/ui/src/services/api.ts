@@ -1655,3 +1655,80 @@ export async function sincronizarIndiceNacional(archivo: File): Promise<ApiRespo
 export async function sincronizarRevistasHomologadas(archivo: File): Promise<ApiResponse<ResultadoSincronizacionRevistas>> {
   return sincronizarRevistas(archivo, '/api/revistas/sincronizar-homologadas', 'Error sincronizando las revistas homologadas:');
 }
+// ============================================================================
+// Alertas (campana de notificaciones)
+// ============================================================================
+
+export interface Alerta {
+  id_alerta: string;
+  tipo_alerta: 'FINALIZACION_PROYECTO' | 'SOLICITUD_INFORME';
+  estado: 'PENDIENTE' | 'ENVIADA';
+  nombre_alerta: string;
+  fecha_programada: string;
+  created_at?: string | null;
+  actualizado_at?: string | null;
+  proyecto_investigacion_id: string | null;
+  nombre_proyecto?: string | null;
+  codigo?: string | null;
+}
+
+export interface DetalleVerificacion {
+  id_alerta: string;
+  nombre_alerta: string;
+  proyecto: string | null;
+  fecha_programada: string;
+  enviada: boolean;
+  error: string | null;
+}
+
+export interface ResultadoVerificacion {
+  success: boolean;
+  verificadas: number;
+  enviadas: number;
+  fallidas: number;
+  ventana_dias: number;
+  detalles: DetalleVerificacion[];
+}
+
+export interface FiltrosAlertas {
+  estado?: 'PENDIENTE' | 'ENVIADA';
+  dias?: number;
+  enviadas_dias?: number;
+  limite?: number;
+}
+
+// Obtener lista de alertas para la campana
+export async function obtenerAlertas(filtros: FiltrosAlertas = {}): Promise<ApiResponse<Alerta[]>> {
+  try {
+    const params = new URLSearchParams();
+    if (filtros.estado) params.append('estado', filtros.estado);
+    if (filtros.dias !== undefined) params.append('dias', String(filtros.dias));
+    if (filtros.enviadas_dias !== undefined) params.append('enviadas_dias', String(filtros.enviadas_dias));
+    if (filtros.limite !== undefined) params.append('limite', String(filtros.limite));
+
+    const response = await fetch(`${API_BASE_URL}/api/alertas?${params.toString()}`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(obtenerMensajeError(data, `Error HTTP: ${response.status}`));
+    return data;
+  } catch (error) {
+    console.error('Error obteniendo alertas:', error);
+    throw error;
+  }
+}
+
+// Correr el verificador de alertas pendientes (envío de correos)
+export async function verificarAlertas(dias = 30): Promise<ApiResponse<ResultadoVerificacion>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/alertas/verificar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dias }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(obtenerMensajeError(data, `Error HTTP: ${response.status}`));
+    return data;
+  } catch (error) {
+    console.error('Error verificando alertas:', error);
+    throw error;
+  }
+}
