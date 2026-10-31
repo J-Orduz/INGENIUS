@@ -54,6 +54,10 @@ class ProyectoInvestigacionService:
         proyecto["coinvestigadores"] = self.repository.coinvestigadores(id_proyecto)
         proyecto["estudiantes"] = self.repository.estudiantes(id_proyecto)
         proyecto["grupos"] = self.repository.grupos(id_proyecto)
+        proyecto["ods"] = self.repository.ods(id_proyecto)
+        proyecto["lineas_investigacion"] = self.repository.lineas(id_proyecto)
+        proyecto["financiadores"] = self.repository.financiadores(id_proyecto)
+        proyecto["proyectos_curriculares"] = self.repository.proyectos_curriculares(id_proyecto)
         proyecto["informes_parciales"] = self.informes.informes_por_proyecto(id_proyecto)
         proyecto["productos_esperados"] = self.productos.productos_esperados(id_proyecto)
         proyecto["productos_entregados"] = self.productos.productos_entregados(id_proyecto)
@@ -136,6 +140,52 @@ class ProyectoInvestigacionService:
     def asociar_grupos(self, id_proyecto: str, ids: List[int]) -> Dict[str, Any]:
         return self.repository.asociar_grupos(id_proyecto, ids)
 
+    # ODS
+    def ods(self, id_proyecto: str):
+        return self.repository.ods(id_proyecto)
+
+    def asociar_ods(self, id_proyecto: str, nombres: List[str]) -> Dict[str, Any]:
+        try:
+            limpios = entities.validar_nombres_asociados(nombres, "ODS")
+        except ValidationError as error:
+            return {"success": False, "error": str(error)}
+        return self.repository.asociar_ods(id_proyecto, limpios)
+
+    # líneas de investigación
+    def lineas(self, id_proyecto: str):
+        return self.repository.lineas(id_proyecto)
+
+    def asociar_lineas(self, id_proyecto: str, nombres: List[str]) -> Dict[str, Any]:
+        try:
+            limpios = entities.validar_nombres_asociados(nombres, "línea de investigación")
+        except ValidationError as error:
+            return {"success": False, "error": str(error)}
+        return self.repository.asociar_lineas(id_proyecto, limpios)
+
+    # financiadores
+    def financiadores(self, id_proyecto: str):
+        return self.repository.financiadores(id_proyecto)
+
+    def asociar_financiadores(
+        self, id_proyecto: str, financiadores: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        try:
+            limpios = entities.validar_financiadores(financiadores)
+        except ValidationError as error:
+            return {"success": False, "error": str(error)}
+        return self.repository.asociar_financiadores(id_proyecto, limpios)
+
+    # proyectos curriculares vinculados
+    def proyectos_curriculares(self, id_proyecto: str):
+        return self.repository.proyectos_curriculares(id_proyecto)
+
+    def asociar_proyectos_curriculares(self, id_proyecto: str, ids: List[int]) -> Dict[str, Any]:
+        try:
+            limpios = entities.validar_proyectos_curriculares(ids)
+        except ValidationError as error:
+            return {"success": False, "error": str(error)}
+        return self.repository.asociar_proyectos_curriculares(id_proyecto, limpios)
+
     # informes
     def informes_por_proyecto(self, id_proyecto: str):
         return self.informes.informes_por_proyecto(id_proyecto)
@@ -187,4 +237,14 @@ class ProyectoInvestigacionService:
             "grupos_nombres": datos.get("grupos_nombres") or [],
             "semilleros_nombres": datos.get("semilleros_nombres") or [],
             "productos_esperados": datos.get("productos_esperados") or [],
+            "valor_total": datos.get("valor_total"),
+            "resumen": datos.get("resumen") or None,
+            "problema_investigacion": datos.get("problema_investigacion") or None,
+            "pregunta_problema": datos.get("pregunta_problema") or None,
+            "objetivo_general": datos.get("objetivo_general") or None,
+            "tipo_proyecto": datos.get("tipo_proyecto") or None,
+            "subtipo_proyecto": datos.get("subtipo_proyecto") or None,
+            "ods_nombres": datos.get("ods_nombres") or [],
+            "lineas_investigacion_nombres": datos.get("lineas_investigacion_nombres") or [],
+            "financiadores": datos.get("financiadores") or [],
         }

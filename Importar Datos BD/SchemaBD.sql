@@ -159,8 +159,17 @@ CREATE TABLE PROYECTOS_INVESTIGACION(
      convocatoria VARCHAR(10),
      fecha_aprob_cierre_comite DATE,
      num_acta_cierre VARCHAR(15),
+     valor_total DECIMAL(12,2),
+     resumen TEXT,
+     problema_investigacion TEXT,
+     pregunta_problema TEXT,
+     objetivo_general TEXT,
      investigador_principal_id VARCHAR(36),
-     FOREIGN KEY(investigador_principal_id) REFERENCES INVESTIGADORES(id_investigador) ON DELETE RESTRICT ON UPDATE CASCADE
+     tipo_proyecto_id VARCHAR(36),
+     subtipo_proyecto_id VARCHAR(36),
+     FOREIGN KEY(investigador_principal_id) REFERENCES INVESTIGADORES(id_investigador) ON DELETE RESTRICT ON UPDATE CASCADE,
+     FOREIGN KEY(tipo_proyecto_id) REFERENCES TIPOS_PROYECTOS_INVESTIGACION(id_tipo_proyecto) ON DELETE RESTRICT ON UPDATE CASCADE,
+     FOREIGN KEY(subtipo_proyecto_id) REFERENCES SUBTIPOS_PROYECTOS_INVESTIGACION(id_subtipo_proyecto) ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 CREATE TABLE COINVESTIGADORES(
@@ -270,6 +279,66 @@ CREATE TABLE ALERTAS(
      proyecto_investigacion_id VARCHAR(36),
      FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion) ON DELETE CASCADE ON UPDATE CASCADE,
      UNIQUE(proyecto_investigacion_id, tipo_alerta, nombre_alerta)
+);
+
+CREATE TABLE TIPOS_PROYECTOS_INVESTIGACION(
+     id_tipo_proyecto VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_tipo VARCHAR(30)
+);
+
+CREATE TABLE SUBTIPOS_PROYECTOS_INVESTIGACION(
+     id_subtipo_proyecto VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_subtipo VARCHAR(36)
+);
+
+CREATE TABLE PRO_CURRICULARES_PRO_INVESTIGACION(
+     proyecto_investigacion_id VARCHAR(36),
+     proyecto_curricular_id INT,
+     PRIMARY KEY(proyecto_investigacion_id, proyecto_curricular_id),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion) ON DELETE RESTRICT ON UPDATE CASCADE,
+     FOREIGN KEY(proyecto_curricular_id) REFERENCES PROYECTOS_CURRICULARES(id_proyecto) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE OBJETIVOS_DESARROLLO_SOSTENIBLE(
+     id_ods VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_ods VARCHAR(300)
+);
+
+CREATE TABLE ODS_PROYECTO_INVESTIGACION(
+     proyecto_investigacion_id VARCHAR(36),
+     ods_id VARCHAR(36),
+     PRIMARY KEY(proyecto_investigacion_id, ods_id),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion) ON DELETE RESTRICT ON UPDATE CASCADE,
+     FOREIGN KEY(ods_id) REFERENCES OBJETIVOS_DESARROLLO_SOSTENIBLE(id_ods) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE LINEAS_INVESTIGACION(
+     id_linea_investigacion VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_linea_investigacion VARCHAR(300)
+);
+
+CREATE TABLE LINEAS_PROYECTO_INVESTIGACION(
+     proyecto_investigacion_id VARCHAR(36),
+     linea_investigacion_id VARCHAR(36),
+     PRIMARY KEY(proyecto_investigacion_id, linea_investigacion_id),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion) ON DELETE RESTRICT ON UPDATE CASCADE,
+     FOREIGN KEY(linea_investigacion_id) REFERENCES LINEAS_INVESTIGACION(id_linea_investigacion) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE TABLE FINANCIADORES(
+     id_financiador VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_financiador VARCHAR(400)
+);
+
+CREATE TABLE FINANCIADORES_PROYECTO_INVESTIGACION(
+     proyecto_investigacion_id VARCHAR(36),
+     financiador_id VARCHAR(36),
+     dinero DECIMAL(12,2),
+     especie DECIMAL(12,2),
+     monto_total DECIMAL(12,2),
+     PRIMARY KEY(proyecto_investigacion_id, financiador_id),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion) ON DELETE RESTRICT ON UPDATE CASCADE,
+     FOREIGN KEY(financiador_id) REFERENCES FINANCIADORES(id_financiador) ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 CREATE TABLE revista_nacional (

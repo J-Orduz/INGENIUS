@@ -47,6 +47,34 @@ class MySQLProyectoInvestigacionRepository:
     def asociar_grupos(self, id_proyecto: str, ids: List[int]):
         return guardar_proyectos.asociar_grupos(id_proyecto, ids)
 
+    # ODS
+    def ods(self, id_proyecto: str):
+        return guardar_proyectos.obtener_ods(id_proyecto)
+
+    def asociar_ods(self, id_proyecto: str, nombres: List[str]):
+        return guardar_proyectos.asociar_ods(id_proyecto, nombres)
+
+    # líneas de investigación
+    def lineas(self, id_proyecto: str):
+        return guardar_proyectos.obtener_lineas(id_proyecto)
+
+    def asociar_lineas(self, id_proyecto: str, nombres: List[str]):
+        return guardar_proyectos.asociar_lineas(id_proyecto, nombres)
+
+    # financiadores
+    def financiadores(self, id_proyecto: str):
+        return guardar_proyectos.obtener_financiadores(id_proyecto)
+
+    def asociar_financiadores(self, id_proyecto: str, financiadores: List[Dict[str, Any]]):
+        return guardar_proyectos.asociar_financiadores(id_proyecto, financiadores)
+
+    # proyectos curriculares vinculados
+    def proyectos_curriculares(self, id_proyecto: str):
+        return guardar_proyectos.obtener_proyectos_curriculares(id_proyecto)
+
+    def asociar_proyectos_curriculares(self, id_proyecto: str, ids: List[int]):
+        return guardar_proyectos.asociar_proyectos_curriculares(id_proyecto, ids)
+
     # informes parciales
     def informes_por_proyecto(self, id_proyecto: str):
         return guardar_informes.obtener_por_proyecto(id_proyecto)

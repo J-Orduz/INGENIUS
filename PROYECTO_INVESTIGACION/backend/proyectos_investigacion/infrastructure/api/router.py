@@ -42,6 +42,15 @@ async def crear_proyecto_investigacion(
     fecha_aprob_cierre_comite: Optional[str] = Body(None, embed=True),
     num_acta_cierre: Optional[str] = Body(None, embed=True),
     investigador_principal_id: Optional[str] = Body(None, embed=True),
+    valor_total: Optional[float] = Body(None, embed=True),
+    resumen: Optional[str] = Body(None, embed=True),
+    problema_investigacion: Optional[str] = Body(None, embed=True),
+    pregunta_problema: Optional[str] = Body(None, embed=True),
+    objetivo_general: Optional[str] = Body(None, embed=True),
+    tipo_proyecto_id: Optional[str] = Body(None, embed=True),
+    subtipo_proyecto_id: Optional[str] = Body(None, embed=True),
+    tipo_proyecto: Optional[str] = Body(None, embed=True, description="Nombre del tipo (Proyecto Interno/Externo) si no se envía el ID"),
+    subtipo_proyecto: Optional[str] = Body(None, embed=True, description="Nombre del subtipo (Recursos en Especie/Dinero) si no se envía el ID"),
     service: ProyectoInvestigacionService = Dep,
 ):
     try:
@@ -55,6 +64,15 @@ async def crear_proyecto_investigacion(
             "fecha_aprob_cierre_comite": fecha_aprob_cierre_comite,
             "num_acta_cierre": num_acta_cierre,
             "investigador_principal_id": investigador_principal_id,
+            "valor_total": valor_total,
+            "resumen": resumen,
+            "problema_investigacion": problema_investigacion,
+            "pregunta_problema": pregunta_problema,
+            "objetivo_general": objetivo_general,
+            "tipo_proyecto_id": tipo_proyecto_id,
+            "subtipo_proyecto_id": subtipo_proyecto_id,
+            "tipo_proyecto": tipo_proyecto,
+            "subtipo_proyecto": subtipo_proyecto,
         }
         resultado = service.crear(datos)
         if not resultado["success"]:
@@ -78,6 +96,15 @@ async def actualizar_proyecto_investigacion(
     fecha_aprob_cierre_comite: Optional[str] = Body(None, embed=True),
     num_acta_cierre: Optional[str] = Body(None, embed=True),
     investigador_principal_id: Optional[str] = Body(None, embed=True),
+    valor_total: Optional[float] = Body(None, embed=True),
+    resumen: Optional[str] = Body(None, embed=True),
+    problema_investigacion: Optional[str] = Body(None, embed=True),
+    pregunta_problema: Optional[str] = Body(None, embed=True),
+    objetivo_general: Optional[str] = Body(None, embed=True),
+    tipo_proyecto_id: Optional[str] = Body(None, embed=True),
+    subtipo_proyecto_id: Optional[str] = Body(None, embed=True),
+    tipo_proyecto: Optional[str] = Body(None, embed=True),
+    subtipo_proyecto: Optional[str] = Body(None, embed=True),
     service: ProyectoInvestigacionService = Dep,
 ):
     try:
@@ -100,6 +127,24 @@ async def actualizar_proyecto_investigacion(
             datos_actualizar["num_acta_cierre"] = num_acta_cierre
         if investigador_principal_id is not None:
             datos_actualizar["investigador_principal_id"] = investigador_principal_id
+        if valor_total is not None:
+            datos_actualizar["valor_total"] = valor_total
+        if resumen is not None:
+            datos_actualizar["resumen"] = resumen
+        if problema_investigacion is not None:
+            datos_actualizar["problema_investigacion"] = problema_investigacion
+        if pregunta_problema is not None:
+            datos_actualizar["pregunta_problema"] = pregunta_problema
+        if objetivo_general is not None:
+            datos_actualizar["objetivo_general"] = objetivo_general
+        if tipo_proyecto_id is not None:
+            datos_actualizar["tipo_proyecto_id"] = tipo_proyecto_id
+        if subtipo_proyecto_id is not None:
+            datos_actualizar["subtipo_proyecto_id"] = subtipo_proyecto_id
+        if tipo_proyecto is not None:
+            datos_actualizar["tipo_proyecto"] = tipo_proyecto
+        if subtipo_proyecto is not None:
+            datos_actualizar["subtipo_proyecto"] = subtipo_proyecto
         resultado = service.actualizar(id_proyecto, datos_actualizar)
         if not resultado["success"]:
             raise HTTPException(status_code=400, detail=resultado.get("error", "Error al actualizar el proyecto"))
@@ -260,6 +305,127 @@ async def asociar_grupos_proyecto(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al asociar grupos: {str(e)}")
+
+
+@router.get("/api/proyectos-investigacion/{id_proyecto}/ods")
+async def obtener_ods_proyecto(
+    id_proyecto: str, service: ProyectoInvestigacionService = Dep
+):
+    try:
+        return {"status": "success", "data": service.ods(id_proyecto)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener ODS: {str(e)}")
+
+
+@router.put("/api/proyectos-investigacion/{id_proyecto}/ods")
+async def asociar_ods_proyecto(
+    id_proyecto: str,
+    ods_nombres: List[str] = Body(..., embed=True, description="Lista de nombres de ODS (acepta '2 - Hambre Cero' o 'Hambre Cero')"),
+    service: ProyectoInvestigacionService = Dep,
+):
+    try:
+        resultado = service.asociar_ods(id_proyecto, ods_nombres)
+        if not resultado["success"]:
+            raise HTTPException(status_code=400, detail=resultado.get("error", "Error al asociar ODS"))
+        return {
+            "status": "success",
+            "message": resultado["message"],
+            "total": resultado["total"],
+            "no_encontrados": resultado.get("no_encontrados", []),
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al asociar ODS: {str(e)}")
+
+
+@router.get("/api/proyectos-investigacion/{id_proyecto}/lineas-investigacion")
+async def obtener_lineas_proyecto(
+    id_proyecto: str, service: ProyectoInvestigacionService = Dep
+):
+    try:
+        return {"status": "success", "data": service.lineas(id_proyecto)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener lineas de investigacion: {str(e)}")
+
+
+@router.put("/api/proyectos-investigacion/{id_proyecto}/lineas-investigacion")
+async def asociar_lineas_proyecto(
+    id_proyecto: str,
+    lineas_nombres: List[str] = Body(..., embed=True, description="Lista de nombres de lineas de investigacion"),
+    service: ProyectoInvestigacionService = Dep,
+):
+    try:
+        resultado = service.asociar_lineas(id_proyecto, lineas_nombres)
+        if not resultado["success"]:
+            raise HTTPException(status_code=400, detail=resultado.get("error", "Error al asociar lineas de investigacion"))
+        return {
+            "status": "success",
+            "message": resultado["message"],
+            "total": resultado["total"],
+            "no_encontradas": resultado.get("no_encontradas", []),
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al asociar lineas de investigacion: {str(e)}")
+
+
+@router.get("/api/proyectos-investigacion/{id_proyecto}/financiadores")
+async def obtener_financiadores_proyecto(
+    id_proyecto: str, service: ProyectoInvestigacionService = Dep
+):
+    try:
+        return {"status": "success", "data": service.financiadores(id_proyecto)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener financiadores: {str(e)}")
+
+
+@router.put("/api/proyectos-investigacion/{id_proyecto}/financiadores")
+async def asociar_financiadores_proyecto(
+    id_proyecto: str,
+    financiadores: List[Dict[str, Any]] = Body(
+        ..., embed=True,
+        description="Lista de {nombre, dinero, especie, monto_total}; si el financiador no existe se registra",
+    ),
+    service: ProyectoInvestigacionService = Dep,
+):
+    try:
+        resultado = service.asociar_financiadores(id_proyecto, financiadores)
+        if not resultado["success"]:
+            raise HTTPException(status_code=400, detail=resultado.get("error", "Error al asociar financiadores"))
+        return {"status": "success", "message": resultado["message"], "total": resultado["total"]}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al asociar financiadores: {str(e)}")
+
+
+@router.get("/api/proyectos-investigacion/{id_proyecto}/proyectos-curriculares")
+async def obtener_proyectos_curriculares_proyecto(
+    id_proyecto: str, service: ProyectoInvestigacionService = Dep
+):
+    try:
+        return {"status": "success", "data": service.proyectos_curriculares(id_proyecto)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener proyectos curriculares: {str(e)}")
+
+
+@router.put("/api/proyectos-investigacion/{id_proyecto}/proyectos-curriculares")
+async def asociar_proyectos_curriculares_proyecto(
+    id_proyecto: str,
+    proyecto_curricular_ids: List[int] = Body(..., embed=True, description="Lista de IDs de proyectos curriculares"),
+    service: ProyectoInvestigacionService = Dep,
+):
+    try:
+        resultado = service.asociar_proyectos_curriculares(id_proyecto, proyecto_curricular_ids)
+        if not resultado["success"]:
+            raise HTTPException(status_code=400, detail=resultado.get("error", "Error al asociar proyectos curriculares"))
+        return {"status": "success", "message": resultado["message"], "total": resultado["total"]}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al asociar proyectos curriculares: {str(e)}")
 
 
 @router.get("/api/proyectos-investigacion/{id_proyecto}/informes")
