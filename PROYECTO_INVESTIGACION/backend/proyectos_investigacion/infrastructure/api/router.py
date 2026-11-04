@@ -307,6 +307,24 @@ async def asociar_grupos_proyecto(
         raise HTTPException(status_code=500, detail=f"Error al asociar grupos: {str(e)}")
 
 
+@router.get("/api/ods")
+async def obtener_catalogo_ods(service: ProyectoInvestigacionService = Dep):
+    """Catálogo completo de Objetivos de Desarrollo Sostenible (para el selector del frontend)."""
+    try:
+        return {"status": "success", "data": service.catalogo_ods()}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener el catalogo de ODS: {str(e)}")
+
+
+@router.get("/api/lineas-investigacion")
+async def obtener_catalogo_lineas_investigacion(service: ProyectoInvestigacionService = Dep):
+    """Catálogo completo de líneas de investigación (para el selector del frontend)."""
+    try:
+        return {"status": "success", "data": service.catalogo_lineas()}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener el catalogo de lineas de investigacion: {str(e)}")
+
+
 @router.get("/api/proyectos-investigacion/{id_proyecto}/ods")
 async def obtener_ods_proyecto(
     id_proyecto: str, service: ProyectoInvestigacionService = Dep
@@ -399,6 +417,38 @@ async def asociar_financiadores_proyecto(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al asociar financiadores: {str(e)}")
+
+
+@router.get("/api/financiadores")
+async def obtener_catalogo_financiadores(service: ProyectoInvestigacionService = Dep):
+    """Catálogo maestro de financiadores (para autocompletado y evitar duplicados)."""
+    try:
+        return {"status": "success", "data": service.catalogo_financiadores()}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener financiadores: {str(e)}")
+
+
+@router.post("/api/financiadores")
+async def crear_financiador(
+    nombre_financiador: str = Body(..., embed=True),
+    service: ProyectoInvestigacionService = Dep,
+):
+    """Registra un financiador nuevo; si ya existe (aunque venga con otras
+    mayúsculas o sin espacios), devuelve el existente en vez de duplicarlo."""
+    try:
+        resultado = service.crear_financiador(nombre_financiador)
+        if not resultado["success"]:
+            raise HTTPException(status_code=400, detail=resultado.get("error", "Error al crear el financiador"))
+        return {
+            "status": "success",
+            "message": resultado["message"],
+            "creado": resultado["creado"],
+            "data": resultado["data"],
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al crear el financiador: {str(e)}")
 
 
 @router.get("/api/proyectos-investigacion/{id_proyecto}/proyectos-curriculares")

@@ -48,6 +48,9 @@ class MySQLProyectoInvestigacionRepository:
         return guardar_proyectos.asociar_grupos(id_proyecto, ids)
 
     # ODS
+    def catalogo_ods(self):
+        return guardar_proyectos.listar_catalogo_ods()
+
     def ods(self, id_proyecto: str):
         return guardar_proyectos.obtener_ods(id_proyecto)
 
@@ -55,6 +58,9 @@ class MySQLProyectoInvestigacionRepository:
         return guardar_proyectos.asociar_ods(id_proyecto, nombres)
 
     # líneas de investigación
+    def catalogo_lineas(self):
+        return guardar_proyectos.listar_catalogo_lineas()
+
     def lineas(self, id_proyecto: str):
         return guardar_proyectos.obtener_lineas(id_proyecto)
 
@@ -62,6 +68,12 @@ class MySQLProyectoInvestigacionRepository:
         return guardar_proyectos.asociar_lineas(id_proyecto, nombres)
 
     # financiadores
+    def catalogo_financiadores(self):
+        return guardar_proyectos.listar_catalogo_financiadores()
+
+    def crear_financiador(self, nombre: str):
+        return guardar_proyectos.crear_financiador(nombre)
+
     def financiadores(self, id_proyecto: str):
         return guardar_proyectos.obtener_financiadores(id_proyecto)
 

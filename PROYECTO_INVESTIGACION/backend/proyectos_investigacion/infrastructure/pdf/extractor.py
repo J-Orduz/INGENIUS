@@ -64,26 +64,33 @@ def _extraer_texto_por_pagina(pdf_bytes: bytes) -> Tuple[str, List[str]]:
 def _limpiar_texto(texto: str, preservar_vacias: bool = False) -> str:
     # Quitar cabeceras/pies que pdfplumber intercala entre páginas y que rompen las secciones
     lineas = []
+    en_pie = False
     for l in texto.split("\n"):
         lk = _norm_key(l)
+        lkc = lk.replace(" ", "")
         if not l.strip():
             if preservar_vacias:
                 lineas.append("")
             continue
-        if "ficha de proyecto" in lk:
+        if "fichadeproyecto" in lkc:
             continue
-        if lk.startswith("macroproceso") or lk.startswith("proceso gestion de investigacion"):
+        if lkc.startswith("macroproceso") or lkc.startswith("procesogestiondeinvestigacion"):
             continue
-        if lk.startswith("codigo") and "version" in lk:
+        if lkc.startswith("codigo") and "version" in lkc:
             # cabecera de tabla superior, no confundir con "Código del proyecto"
             if "codigo del proyecto" not in lk:
                 continue
-        if "formato descargado desde siciud" in lk:
+        if "formatodescargadodesde" in lkc or re.match(r"pagina\d+de\d*", lkc):
+            # pie de página ("Formato descargado desde SICIUD Página 8 de"); la
+            # cantidad de páginas queda en la línea siguiente como "20" y debe
+            # salir también (si no, arranca el resumen con "20 ...").
+            en_pie = True
             continue
-        if re.match(r"pagina \d+ de \d+", lk):
+        if en_pie and re.fullmatch(r"\d{1,4}", l.strip()):
             continue
         if lk in ("sigud",):
             continue
+        en_pie = False
         lineas.append(l)
     return "\n".join(lineas)
 
@@ -161,12 +168,14 @@ def _parse_dinero(texto: Any) -> Optional[float]:
 
 
 def _split_items(celda: Any) -> List[str]:
-    # Celda con varios elementos (uno por línea o punto y coma); pdfplumber renderiza el salto de línea interno de la celda como "(cid:10)"
+    # Celda con varios elementos (uno por línea o punto y coma); pdfplumber renderiza el salto de línea interno de la celda como "(cid:10)".
+    # Algunos formularios traen todo en una sola celda separado por coma y número
+    # ("2-HambreCero,3-Saludybienestar"): se parte también antes de "<dígito> -".
     if not celda:
         return []
     t = str(celda).replace("\xa0", " ")
     res: List[str] = []
-    for parte in re.split(r"[\n;]+|\s*\|\s*|\(cid:\d+\)", t):
+    for parte in re.split(r"[\n;]+|\s*\|\s*|\(cid:\d+\)|,(?=\s*\d+\s*[-–—.:)]\s*)", t):
         p = _norm(parte)
         if p:
             res.append(p)
@@ -180,7 +189,89 @@ def _limpiar_prefijo_numerico(texto: str) -> str:
     return re.sub(r"^\s*\d+\s*[-–—.:)]+\s*", "", texto).strip()
 
 
-def _extraer_listas_ficha(pdf_bytes: bytes) -> Tuple[List[str], List[str]]:
+def _recortar_prefijo(linea: str, n_compact: int) -> str:
+    """Devuelve `linea` sin los primeros `n_compact` caracteres de su versión
+    compacta (sin espacios), conservando el texto original."Teoría de Sistemas"."""
+    contados = 0
+    for i, ch in enumerate(linea):
+        if contados >= n_compact:
+            return linea[i:].strip()
+        contados += len(_norm_key(ch).replace(" ", ""))
+    return ""
+
+
+def _cortar_compacto(linea: str, ini: int, largo: int) -> str:
+    """Corta de `linea` el tramo que ocupa [ini, ini+largo) en su versión
+    compacta (sin espacios), sin cortar palabras a la mitad. Devuelve ""
+    si los límites caen en medio de una palabra."""
+    pos: List[int] = []
+    for i, ch in enumerate(linea):
+        if _norm_key(ch).replace(" ", ""):
+            pos.append(i)
+    if ini < 0 or largo <= 0 or ini + largo > len(pos):
+        return ""
+    i0 = pos[ini]
+    i1 = pos[ini + largo - 1] + 1
+    if i0 > 0 and _norm_key(linea[i0 - 1]).replace(" ", ""):
+        return ""
+    if i1 < len(linea) and _norm_key(linea[i1]).replace(" ", ""):
+        return ""
+    return linea[i0:i1].strip()
+
+
+def _recuperar_espacios(items: List[str], texto: str) -> List[str]:
+    """El PDF trae a veces las palabras pegadas en la celda
+    ("TeoríadeSistemasComplejos"); se busca la misma frase en el texto
+    (extraído con x_tolerance=2, que sí tiene espacios) para devolverla bien."""
+    if not texto:
+        return items
+    lineas: List[Tuple[str, str]] = []
+    for l in texto.split("\n"):
+        limpia = _limpiar_prefijo_numerico(_norm(l))
+        clave = _norm_key(limpia)
+        if clave:
+            lineas.append((clave, limpia))
+    out: List[str] = []
+    for it in items:
+        if " " in it:
+            out.append(it)
+            continue
+        clave = _norm_key(it).replace(" ", "")
+        if not clave:
+            out.append(it)
+            continue
+        cand = None
+        # 1) una línea que sea exactamente el ítem ("9 - Infraestructuras resilientes")
+        for kc, linea in lineas:
+            if kc.replace(" ", "") == clave:
+                cand = linea
+                break
+        # 2) una línea con la etiqueta delante ("Líneas de investigación Teoría de ...")
+        if cand is None:
+            PREFIJOS = ("lineasdeinvestigacion", "objetivosdedesarrollosostenibleods", "objetivosdedesarrollosostenible", "ods")
+            for kc, linea in lineas:
+                kc_c = kc.replace(" ", "")
+                if kc_c != clave and kc_c.endswith(clave):
+                    pref = kc_c[: len(kc_c) - len(clave)]
+                    if pref in PREFIJOS:
+                        cand = _recortar_prefijo(linea, len(pref))
+                        break
+        # 3) el ítem ocupa solo parte de una línea compacta
+        #    ("HambreCero" dentro de "Hambre Cero, 3 - Salud y bienestar")
+        if cand is None:
+            for kc, linea in lineas:
+                p = kc.replace(" ", "").find(clave)
+                if p < 0:
+                    continue
+                trozo = _cortar_compacto(linea, p, len(clave))
+                if trozo:
+                    cand = _limpiar_prefijo_numerico(trozo)
+                    break
+        out.append(cand if cand else it)
+    return out
+
+
+def _extraer_listas_ficha(pdf_bytes: bytes, texto_total: str = "") -> Tuple[List[str], List[str]]:
     """ODS y líneas de investigación desde la sección 1. FICHA GENERAL DEL PROYECTO."""
     ods: List[str] = []
     lineas: List[str] = []
@@ -214,19 +305,19 @@ def _extraer_listas_ficha(pdf_bytes: bytes) -> Tuple[List[str], List[str]]:
         vistos = set()
         out: List[str] = []
         for item in lista:
-            k = _norm_key(item)
+            k = _norm_key(item).replace(" ", "")
             if k and k not in vistos:
                 vistos.add(k)
                 out.append(item)
         return out
 
-    return dedupe(ods), dedupe(lineas)
+    return _recuperar_espacios(dedupe(ods), texto_total), _recuperar_espacios(dedupe(lineas), texto_total)
 
 
 def _extraer_financiadores(pdf_bytes: bytes) -> List[Dict[str, Any]]:
     """Sección 3. FINANCIADORES DEL PROYECTO: tabla Financiador | Dinero | Especie | Monto total."""
     financiadores: List[Dict[str, Any]] = []
-    NO_FINANCIADOR = {"financiador", "financiacion", "dinero", "especie", "monto total", "monto"}
+    NO_FINANCIADOR = {"financiador", "financiacion", "dinero", "especie", "monto total", "monto", "rubro"}
     try:
         with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
             for page in pdf.pages:
@@ -235,10 +326,19 @@ def _extraer_financiadores(pdf_bytes: bytes) -> List[Dict[str, Any]]:
                         continue
                     idx_header = None
                     for i, row in enumerate(table[:3]):
-                        hn = [_norm_key(c or "") for c in (row or [])]
-                        if any("financiador" in h for h in hn) and any(
-                            ("dinero" in h) or ("especie" in h) or ("monto" in h) for h in hn
-                        ):
+                        hn = [_norm_compact(c or "") for c in (row or [])]
+                        no_vacios = [h for h in hn if h]
+                        # la primera columna debe ser "Financiador"; la sección 4
+                        # (RUBROS GENERALES DEL PROYECTO) también trae "Financiador"
+                        # pero empieza por "Rubro": esa tabla NO es la de aquí.
+                        if not no_vacios or no_vacios[0] != "financiador":
+                            continue
+                        if any("rubro" in h for h in hn):
+                            continue
+                        # el encabezado a veces se parte en dos filas:
+                        # fila 0 = Financiador | Financiación ... ; fila 1 = Dinero | Especie | Monto total
+                        hn2 = [_norm_compact(c or "") for c in (table[i + 1] or [])] if i + 1 < len(table) else []
+                        if any(("dinero" in h) or ("especie" in h) or ("monto" in h) for h in hn + hn2):
                             idx_header = i
                             break
                     if idx_header is None:
@@ -254,7 +354,9 @@ def _extraer_financiadores(pdf_bytes: bytes) -> List[Dict[str, Any]]:
                         nk = _norm_key(nombre)
                         if not nombre or nk in NO_FINANCIADOR or nk.startswith("total"):
                             continue
-                        valores = [v for v in (_parse_dinero(c) for c in row[idx_nombre + 1:]) if v is not None]
+                        # se ignoran las celdas de porcentaje ("100.00%")
+                        celdas_valores = [c for c in row[idx_nombre + 1:] if "%" not in str(c or "")]
+                        valores = [v for v in (_parse_dinero(c) for c in celdas_valores) if v is not None]
                         if not valores:
                             continue
                         dinero = valores[0]
@@ -298,6 +400,20 @@ def _subtipo_desde_financiadores(financiadores: List[Dict[str, Any]]) -> str:
     return ""
 
 
+def _subtipo_desde_tipo(tipo: str) -> str:
+    """La ficha trae las dos cosas en una sola celda:
+    "Proyectos Internos - Recursos en Especie" -> subtipo = "Recursos en Especie"."""
+    if not tipo:
+        return ""
+    for parte in re.split(r"\s*[-–—]\s*|:", tipo):
+        np_ = _norm_key(parte)
+        if "especie" in np_ and "dinero" not in np_:
+            return _norm(parte)
+        if "dinero" in np_ and "especie" not in np_:
+            return _norm(parte)
+    return ""
+
+
 # Etiquetas de la sección 9. DESCRIPCIONES DEL PROYECTO
 ETIQUETAS_DESCRIPCIONES = (
     ("Resumen ejecutivo", "resumen"),
@@ -305,6 +421,19 @@ ETIQUETAS_DESCRIPCIONES = (
     ("Pregunta del problema", "pregunta_problema"),
     ("Objetivo General", "objetivo_general"),
 )
+
+# Etiquetas que CIERRAN el campo en curso sin abrir uno nuevo (la justificación
+# no es parte del problema y los objetivos específicos no son el objetivo general)
+ETIQUETAS_CIERRE = (
+    "Justificación",
+    "Objetivos Específicos",
+)
+
+
+def _clave_etiqueta(texto: str) -> str:
+    """Clave de comparación de una etiqueta/linea sin espacios, para que matchee
+    aunque el PDF traiga las palabras pegadas ("Resumenejecutivo")."""
+    return _norm_key(texto).replace(" ", "")
 
 
 def _patron_etiqueta(lbl: str) -> str:
@@ -358,7 +487,8 @@ def _extraer_descripciones(texto_total: str) -> Dict[str, str]:
     if m_fin:
         sec = sec[: m_fin.start()]
 
-    etiquetas_norm = {_norm_key(lbl): key for lbl, key in ETIQUETAS_DESCRIPCIONES}
+    etiquetas_norm = {_clave_etiqueta(lbl): key for lbl, key in ETIQUETAS_DESCRIPCIONES}
+    cierres_norm = {_clave_etiqueta(lbl) for lbl in ETIQUETAS_CIERRE}
     patrones = [(_patron_etiqueta(lbl), key) for lbl, key in ETIQUETAS_DESCRIPCIONES]
 
     actual: Optional[str] = None
@@ -373,9 +503,14 @@ def _extraer_descripciones(texto_total: str) -> Dict[str, str]:
 
     for linea in sec.split("\n"):
         lk = _norm_key(linea)
-        if lk in etiquetas_norm:
+        lk_c = lk.replace(" ", "")
+        if lk_c in cierres_norm:
+            # "Justificación" / "Objetivos Específicos": cierra lo que esté abierto
             cerrar()
-            actual = etiquetas_norm[lk]
+            continue
+        if lk_c in etiquetas_norm:
+            cerrar()
+            actual = etiquetas_norm[lk_c]
             buffer = []
             continue
         # etiqueta con contenido en la misma línea: "Resumen ejecutivo: texto..."
@@ -1011,15 +1146,21 @@ def extraer_proyecto_desde_pdf(pdf_bytes: bytes) -> Dict[str, Any]:
     except Exception:
         descripciones = {"resumen": "", "problema_investigacion": "", "pregunta_problema": "", "objetivo_general": ""}
     try:
-        ods_nombres, lineas_nombres = _extraer_listas_ficha(pdf_bytes)
+        ods_nombres, lineas_nombres = _extraer_listas_ficha(pdf_bytes, texto_total)
     except Exception:
         ods_nombres, lineas_nombres = [], []
     try:
         financiadores = _extraer_financiadores(pdf_bytes)
     except Exception:
         financiadores = []
-    if not campos.get("subtipo_proyecto") and financiadores:
-        campos["subtipo_proyecto"] = _subtipo_desde_financiadores(financiadores)
+    if not campos.get("subtipo_proyecto"):
+        # primero la celda "Tipo de proyecto" ("Proyectos Internos - Recursos en
+        # Especie"); solo si no viene, se deduce de los aportes del financiador
+        subtipo_tipo = _subtipo_desde_tipo(campos.get("tipo_proyecto", ""))
+        if subtipo_tipo:
+            campos["subtipo_proyecto"] = subtipo_tipo
+        elif financiadores:
+            campos["subtipo_proyecto"] = _subtipo_desde_financiadores(financiadores)
 
     return {
         "nombre_proyecto": campos.get("nombre_proyecto", ""),

@@ -1261,6 +1261,15 @@ export interface ProyectoInvestigacion {
   num_acta_cierre: string | null;
   investigador_principal_id: string | null;
   nombre_investigador: string | null;
+  valor_total?: number | string | null;
+  resumen?: string | null;
+  problema_investigacion?: string | null;
+  pregunta_problema?: string | null;
+  objetivo_general?: string | null;
+  tipo_proyecto_id?: string | null;
+  nombre_tipo_proyecto?: string | null;
+  subtipo_proyecto_id?: string | null;
+  nombre_subtipo_proyecto?: string | null;
   semilleros?: any[];
   coinvestigadores?: any[];
   estudiantes?: any[];
@@ -1269,6 +1278,10 @@ export interface ProyectoInvestigacion {
   productos_esperados?: any[];
   productos_entregados?: any[];
   novedades?: any[];
+  ods?: OdsItem[];
+  lineas_investigacion?: LineaInvestigacionItem[];
+  financiadores?: FinanciadorProyecto[];
+  proyectos_curriculares?: ProyectoCurricularAsociado[];
 }
 
 export async function obtenerProyectosInvestigacion(): Promise<ApiResponse<ProyectoInvestigacion[]>> {
@@ -1288,6 +1301,45 @@ export interface ProductoEsperadoExtraccion {
   cantidad: number;
 }
 
+// ODS / líneas de investigación / financiadores / proyectos curriculares
+// (catálogos y vínculos del proyecto de investigación)
+
+export interface OdsItem {
+  id_ods: string;
+  nombre_ods: string;
+}
+
+export interface LineaInvestigacionItem {
+  id_linea_investigacion: string;
+  nombre_linea_investigacion: string;
+}
+
+export interface FinanciadorProyecto {
+  id_financiador?: string;
+  nombre_financiador: string;
+  dinero: number | string | null;
+  especie: number | string | null;
+  monto_total: number | string | null;
+}
+
+// Entrada del catálogo maestro de FINANCIADORES (para autocompletado/evitar duplicados)
+export interface FinanciadorCatalogo {
+  id_financiador: string;
+  nombre_financiador: string;
+}
+
+export interface FinanciadorExtraccion {
+  nombre: string;
+  dinero: number;
+  especie: number;
+  monto_total: number;
+}
+
+export interface ProyectoCurricularAsociado {
+  id_proyecto: number;
+  nombre_proyecto: string;
+}
+
 export interface ExtraccionPdfProyecto {
   nombre_proyecto: string | null;
   codigo: string | null;
@@ -1300,6 +1352,16 @@ export interface ExtraccionPdfProyecto {
   grupos_nombres: string[];
   semilleros_nombres: string[];
   productos_esperados: ProductoEsperadoExtraccion[];
+  valor_total: number | null;
+  resumen: string | null;
+  problema_investigacion: string | null;
+  pregunta_problema: string | null;
+  objetivo_general: string | null;
+  tipo_proyecto: string | null;
+  subtipo_proyecto: string | null;
+  ods_nombres: string[];
+  lineas_investigacion_nombres: string[];
+  financiadores: FinanciadorExtraccion[];
 }
 
 export async function extraerProyectoDesdePdf(archivo: File): Promise<ApiResponse<ExtraccionPdfProyecto>> {
@@ -1334,6 +1396,13 @@ export interface CrearProyectoInvestigacionPayload {
   estado?: string;
   convocatoria?: string | null;
   investigador_principal_id?: string | null;
+  valor_total?: number | null;
+  resumen?: string | null;
+  problema_investigacion?: string | null;
+  pregunta_problema?: string | null;
+  objetivo_general?: string | null;
+  tipo_proyecto?: string | null;
+  subtipo_proyecto?: string | null;
 }
 
 export async function crearProyectoInvestigacion(payload: CrearProyectoInvestigacionPayload): Promise<any> {
@@ -1398,6 +1467,102 @@ export async function asociarSemilleros(idProyecto: string, semillero_ids: strin
 
 export async function asociarGrupos(idProyecto: string, grupo_ids: number[]): Promise<any> {
   return asociarLista(idProyecto, 'grupos', { grupo_ids });
+}
+
+// ODS / LÍNEAS DE INVESTIGACIÓN / FINANCIADORES / PROYECTOS CURRICULARES
+
+async function obtenerAsociacion<T>(idProyecto: string, recurso: string): Promise<ApiResponse<T[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/${recurso}`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.error(`Error obteniendo ${recurso} del proyecto:`, error);
+    throw error;
+  }
+}
+
+export async function obtenerCatalogoOds(): Promise<ApiResponse<OdsItem[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/ods`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.error('Error obteniendo el catálogo de ODS:', error);
+    throw error;
+  }
+}
+
+export async function obtenerCatalogoLineasInvestigacion(): Promise<ApiResponse<LineaInvestigacionItem[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/lineas-investigacion`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.error('Error obteniendo el catálogo de líneas de investigación:', error);
+    throw error;
+  }
+}
+
+export async function obtenerOdsProyecto(idProyecto: string): Promise<ApiResponse<OdsItem[]>> {
+  return obtenerAsociacion<OdsItem>(idProyecto, 'ods');
+}
+
+export async function asociarOds(idProyecto: string, ods_nombres: string[]): Promise<any> {
+  return asociarLista(idProyecto, 'ods', { ods_nombres });
+}
+
+export async function obtenerLineasProyecto(idProyecto: string): Promise<ApiResponse<LineaInvestigacionItem[]>> {
+  return obtenerAsociacion<LineaInvestigacionItem>(idProyecto, 'lineas-investigacion');
+}
+
+export async function asociarLineasInvestigacion(idProyecto: string, lineas_nombres: string[]): Promise<any> {
+  return asociarLista(idProyecto, 'lineas-investigacion', { lineas_nombres });
+}
+
+export async function obtenerFinanciadoresProyecto(idProyecto: string): Promise<ApiResponse<FinanciadorProyecto[]>> {
+  return obtenerAsociacion<FinanciadorProyecto>(idProyecto, 'financiadores');
+}
+
+export async function asociarFinanciadores(idProyecto: string, financiadores: Array<{ nombre_financiador: string; dinero: number | null; especie: number | null; monto_total: number | null }>): Promise<any> {
+  return asociarLista(idProyecto, 'financiadores', { financiadores });
+}
+
+export async function obtenerCatalogoFinanciadores(): Promise<ApiResponse<FinanciadorCatalogo[]>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/financiadores`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.error('Error obteniendo el catálogo de financiadores:', error);
+    throw error;
+  }
+}
+
+// Si el financiador ya existe (aunque venga con otras mayúsculas o sin espacios),
+// el backend devuelve el existente en vez de duplicarlo (creado: false).
+export async function crearFinanciador(nombre: string): Promise<{ status: string; message: string; creado: boolean; data: FinanciadorCatalogo }> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/financiadores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre_financiador: nombre })
+    });
+    const json = await response.json();
+    if (!response.ok) throw new Error(json?.detail || `Error HTTP: ${response.status}`);
+    return json;
+  } catch (error) {
+    console.error('Error creando el financiador:', error);
+    throw error;
+  }
+}
+
+export async function obtenerProyectosCurricularesProyecto(idProyecto: string): Promise<ApiResponse<ProyectoCurricularAsociado[]>> {
+  return obtenerAsociacion<ProyectoCurricularAsociado>(idProyecto, 'proyectos-curriculares');
+}
+
+export async function asociarProyectosCurriculares(idProyecto: string, proyecto_curricular_ids: number[]): Promise<any> {
+  return asociarLista(idProyecto, 'proyectos-curriculares', { proyecto_curricular_ids });
 }
 
 // TIPOS DE PRODUCTOS (proyectos de investigación)

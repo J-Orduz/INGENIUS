@@ -141,6 +141,9 @@ class ProyectoInvestigacionService:
         return self.repository.asociar_grupos(id_proyecto, ids)
 
     # ODS
+    def catalogo_ods(self):
+        return self.repository.catalogo_ods()
+
     def ods(self, id_proyecto: str):
         return self.repository.ods(id_proyecto)
 
@@ -152,6 +155,9 @@ class ProyectoInvestigacionService:
         return self.repository.asociar_ods(id_proyecto, limpios)
 
     # líneas de investigación
+    def catalogo_lineas(self):
+        return self.repository.catalogo_lineas()
+
     def lineas(self, id_proyecto: str):
         return self.repository.lineas(id_proyecto)
 
@@ -163,6 +169,16 @@ class ProyectoInvestigacionService:
         return self.repository.asociar_lineas(id_proyecto, limpios)
 
     # financiadores
+    def catalogo_financiadores(self):
+        return self.repository.catalogo_financiadores()
+
+    def crear_financiador(self, nombre: str) -> Dict[str, Any]:
+        try:
+            limpio = entities.validar_nombres_asociados([nombre], "financiador")[0]
+        except ValidationError as error:
+            return {"success": False, "error": str(error)}
+        return self.repository.crear_financiador(limpio)
+
     def financiadores(self, id_proyecto: str):
         return self.repository.financiadores(id_proyecto)
 

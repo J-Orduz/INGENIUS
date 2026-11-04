@@ -12,6 +12,13 @@ def _normalizar_nombre(texto: Any) -> str:
     return " ".join(t.split())
 
 
+def _clave_coincidencia(texto: Any) -> str:
+    """Como _normalizar_nombre pero sin espacios: el PDF a veces trae las palabras
+    pegadas ("Infraestructurasresilientes") y debe coincidir con
+    "Infraestructuras resilientes" de la base de datos."""
+    return _normalizar_nombre(texto).replace(" ", "")
+
+
 class GuardarProyectoInvestigacion:
     def __init__(self):
         self.connection = None
@@ -798,6 +805,41 @@ class GuardarProyectoInvestigacion:
         finally:
             self.cerrar_conexion()
 
+    # CATÁLOGOS PARA EL FRONTEND (selección de ODS y líneas)
+
+    def listar_catalogo_ods(self) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            self.cursor.execute(
+                "SELECT id_ods, nombre_ods FROM OBJETIVOS_DESARROLLO_SOSTENIBLE ORDER BY nombre_ods"
+            )
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo catalogo de ODS: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    def listar_catalogo_lineas(self) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            self.cursor.execute(
+                "SELECT id_linea_investigacion, nombre_linea_investigacion "
+                "FROM LINEAS_INVESTIGACION ORDER BY nombre_linea_investigacion"
+            )
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo catalogo de lineas de investigacion: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
     # ASOCIACIONES: ODS
 
     def obtener_ods(self, id_proyecto: str) -> List[Dict[str, Any]]:
@@ -835,7 +877,7 @@ class GuardarProyectoInvestigacion:
             self._clear_results()
             indice: Dict[str, str] = {}
             for ods in catalogo:
-                clave = _normalizar_nombre(ods['nombre_ods'])
+                clave = _clave_coincidencia(ods['nombre_ods'])
                 if clave:
                     indice.setdefault(clave, ods['id_ods'])
 
@@ -844,7 +886,7 @@ class GuardarProyectoInvestigacion:
             for nombre in nombres:
                 # el PDF trae "2 - Hambre Cero": se quita el prefijo numérico
                 limpio = re.sub(r"^\s*\d+\s*[-–—.:)]+\s*", "", str(nombre)).strip()
-                clave = _normalizar_nombre(limpio)
+                clave = _clave_coincidencia(limpio)
                 ods_id = indice.get(clave) if clave else None
                 if ods_id:
                     if ods_id not in ids:
@@ -919,14 +961,14 @@ class GuardarProyectoInvestigacion:
             # comparación normalizando las dos partes (pueden diferir por tildes/mayúsculas)
             indice: Dict[str, str] = {}
             for linea in catalogo:
-                clave = _normalizar_nombre(linea['nombre_linea_investigacion'])
+                clave = _clave_coincidencia(linea['nombre_linea_investigacion'])
                 if clave:
                     indice.setdefault(clave, linea['id_linea_investigacion'])
 
             ids: List[str] = []
             no_encontradas: List[str] = []
             for nombre in nombres:
-                clave = _normalizar_nombre(nombre)
+                clave = _clave_coincidencia(nombre)
                 linea_id = indice.get(clave) if clave else None
                 if linea_id:
                     if linea_id not in ids:
@@ -1002,7 +1044,7 @@ class GuardarProyectoInvestigacion:
             self._clear_results()
             indice: Dict[str, str] = {}
             for fin in catalogo:
-                clave = _normalizar_nombre(fin['nombre_financiador'])
+                clave = _clave_coincidencia(fin['nombre_financiador'])
                 if clave:
                     indice.setdefault(clave, fin['id_financiador'])
 
@@ -1017,7 +1059,7 @@ class GuardarProyectoInvestigacion:
                 nombre = str(fin.get('nombre_financiador') or fin.get('nombre') or '').strip()
                 if not nombre:
                     continue
-                clave = _normalizar_nombre(nombre)
+                clave = _clave_coincidencia(nombre)
                 financiador_id = indice.get(clave)
                 if not financiador_id:
                     # si no está registrado, se crea
@@ -1062,6 +1104,72 @@ class GuardarProyectoInvestigacion:
             if self.connection:
                 self.connection.rollback()
             print(f"Error asociando financiadores: {e}")
+            return {'success': False, 'error': str(e)}
+        finally:
+            self.cerrar_conexion()
+
+    # CATÁLOGO DE FINANCIADORES (evita duplicar: la comparación es sin tildes ni espacios)
+
+    def listar_catalogo_financiadores(self) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            self.cursor.execute(
+                "SELECT id_financiador, nombre_financiador FROM FINANCIADORES ORDER BY nombre_financiador"
+            )
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo catalogo de financiadores: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    def crear_financiador(self, nombre: str) -> Dict[str, Any]:
+        """Registra un financiador; si ya existe (aunque venga con otras mayúsculas
+        o sin espacios), devuelve el existente en vez de duplicarlo."""
+        try:
+            nombre = str(nombre or "").replace("\xa0", " ").strip()
+            if not nombre:
+                return {'success': False, 'error': 'El nombre del financiador es obligatorio'}
+            if not self.conectar_bd():
+                return {'success': False, 'error': 'No se pudo conectar a la base de datos'}
+
+            self.cursor.execute("SELECT id_financiador, nombre_financiador FROM FINANCIADORES")
+            catalogo = self.cursor.fetchall()
+            self._clear_results()
+            clave = _clave_coincidencia(nombre)
+            if clave:
+                for f in catalogo:
+                    if _clave_coincidencia(f['nombre_financiador']) == clave:
+                        return {
+                            'success': True,
+                            'creado': False,
+                            'message': 'El financiador ya existe en la base de datos',
+                            'data': f,
+                        }
+
+            self.cursor.execute("INSERT INTO FINANCIADORES (nombre_financiador) VALUES (%s)", (nombre,))
+            self.connection.commit()
+            self.cursor.execute(
+                "SELECT id_financiador, nombre_financiador FROM FINANCIADORES WHERE nombre_financiador = %s LIMIT 1",
+                (nombre,)
+            )
+            fila = self.cursor.fetchone()
+            self._clear_results()
+            if not fila:
+                return {'success': False, 'error': 'No se pudo registrar el financiador'}
+            return {
+                'success': True,
+                'creado': True,
+                'message': 'Financiador registrado correctamente',
+                'data': fila,
+            }
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            print(f"Error creando financiador: {e}")
             return {'success': False, 'error': str(e)}
         finally:
             self.cerrar_conexion()
@@ -1204,6 +1312,16 @@ def obtener_grupos(id_proyecto: str):
     return pi.obtener_grupos(id_proyecto)
 
 
+def listar_catalogo_ods():
+    pi = GuardarProyectoInvestigacion()
+    return pi.listar_catalogo_ods()
+
+
+def listar_catalogo_lineas():
+    pi = GuardarProyectoInvestigacion()
+    return pi.listar_catalogo_lineas()
+
+
 def obtener_ods(id_proyecto: str):
     pi = GuardarProyectoInvestigacion()
     return pi.obtener_ods(id_proyecto)
@@ -1222,6 +1340,16 @@ def obtener_lineas(id_proyecto: str):
 def asociar_lineas(id_proyecto: str, nombres: List[str]):
     pi = GuardarProyectoInvestigacion()
     return pi.asociar_lineas(id_proyecto, nombres)
+
+
+def listar_catalogo_financiadores():
+    pi = GuardarProyectoInvestigacion()
+    return pi.listar_catalogo_financiadores()
+
+
+def crear_financiador(nombre: str):
+    pi = GuardarProyectoInvestigacion()
+    return pi.crear_financiador(nombre)
 
 
 def obtener_financiadores(id_proyecto: str):

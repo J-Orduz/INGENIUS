@@ -422,6 +422,87 @@
   color: var(--text-dark);
 }
 
+/* Nuevos campos: descripciones, financiadores y vínculos */
+
+.detalle-descripciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.desc-bloque {
+  background-color: var(--bg-light);
+  border-radius: var(--border-radius-sm);
+  padding: var(--spacing-md);
+}
+
+.desc-bloque label {
+  display: block;
+  font-weight: 600;
+  color: var(--primary-color);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  margin-bottom: var(--spacing-xs);
+}
+
+.desc-bloque p {
+  margin: 0;
+  color: var(--text-dark);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.financiadores-tabla {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-xs);
+}
+
+.financiador-cabecera,
+.financiador-fila {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  gap: var(--spacing-sm);
+  align-items: center;
+}
+
+.financiador-cabecera {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--primary-color);
+  padding: 0 4px;
+}
+
+.financiador-fila {
+  background-color: var(--bg-light);
+  border-radius: var(--border-radius-sm);
+  padding: var(--spacing-sm);
+}
+
+.financiador-fila input {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid #cfd6dd;
+  border-radius: var(--border-radius-sm);
+  font-size: 0.95rem;
+}
+
+.financiador-fila input:focus {
+  outline: none;
+  border-color: var(--secondary-color);
+}
+
+.financiador-fila.solo-lectura span {
+  color: var(--text-dark);
+  font-size: 0.95rem;
+  word-break: break-word;
+}
+
 @media (max-width: 768px) {
   .proyectos-grid {
     grid-template-columns: 1fr;

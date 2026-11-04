@@ -70,6 +70,8 @@ def validar_creacion(datos: Dict[str, Any]) -> Dict[str, Any]:
         "tipo_proyecto": datos.get("tipo_proyecto"),
         "subtipo_proyecto": datos.get("subtipo_proyecto"),
     }
+    if isinstance(limpio["valor_total"], str) and not limpio["valor_total"].strip():
+        limpio["valor_total"] = None
     if limpio["valor_total"] is not None:
         try:
             limpio["valor_total"] = _parse_valor_total(limpio["valor_total"])
@@ -113,6 +115,8 @@ def validar_actualizacion(datos: Dict[str, Any]) -> Dict[str, Any]:
     limpios = {k: v for k, v in limpios.items() if k in CAMPOS_ACTUALIZABLES}
     if not limpios:
         raise ValidationError("No se proporcionaron campos validos para actualizar")
+    if isinstance(limpios.get("valor_total"), str) and not str(limpios["valor_total"]).strip():
+        limpios["valor_total"] = None
     if limpios.get("valor_total") is not None:
         try:
             limpios["valor_total"] = _parse_valor_total(limpios["valor_total"])
