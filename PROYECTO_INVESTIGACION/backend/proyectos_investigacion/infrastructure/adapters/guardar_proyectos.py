@@ -1,6 +1,23 @@
 import os
+import re
 from typing import Any, Dict, List, Optional
 from backend.shared.infrastructure.database.mysql_connection import get_connection
+
+
+def _normalizar_nombre(texto: Any) -> str:
+    """Normaliza un nombre para comparar sin tildes, mayúsculas ni espacios repetidos."""
+    t = str(texto or "").replace("\xa0", " ").strip().lower()
+    t = t.translate(str.maketrans("áéíóúüñàèìòù", "aeiouunaeiou"))
+    t = re.sub(r"[^a-z0-9]+", " ", t)
+    return " ".join(t.split())
+
+
+def _clave_coincidencia(texto: Any) -> str:
+    """Como _normalizar_nombre pero sin espacios: el PDF a veces trae las palabras
+    pegadas ("Infraestructurasresilientes") y debe coincidir con
+    "Infraestructuras resilientes" de la base de datos."""
+    return _normalizar_nombre(texto).replace(" ", "")
+
 
 class GuardarProyectoInvestigacion:
     def __init__(self):
@@ -45,10 +62,21 @@ class GuardarProyectoInvestigacion:
                     p.convocatoria,
                     p.fecha_aprob_cierre_comite,
                     p.num_acta_cierre,
+                    p.valor_total,
+                    p.resumen,
+                    p.problema_investigacion,
+                    p.pregunta_problema,
+                    p.objetivo_general,
+                    p.tipo_proyecto_id,
+                    tp.nombre_tipo AS nombre_tipo_proyecto,
+                    p.subtipo_proyecto_id,
+                    st.nombre_subtipo AS nombre_subtipo_proyecto,
                     p.investigador_principal_id,
                     i.nombre AS nombre_investigador
                 FROM PROYECTOS_INVESTIGACION p
                 LEFT JOIN INVESTIGADORES i ON p.investigador_principal_id = i.id_investigador
+                LEFT JOIN TIPOS_PROYECTOS_INVESTIGACION tp ON p.tipo_proyecto_id = tp.id_tipo_proyecto
+                LEFT JOIN SUBTIPOS_PROYECTOS_INVESTIGACION st ON p.subtipo_proyecto_id = st.id_subtipo_proyecto
                 ORDER BY p.nombre_proyecto
             """
             self.cursor.execute(query)
@@ -77,10 +105,21 @@ class GuardarProyectoInvestigacion:
                     p.convocatoria,
                     p.fecha_aprob_cierre_comite,
                     p.num_acta_cierre,
+                    p.valor_total,
+                    p.resumen,
+                    p.problema_investigacion,
+                    p.pregunta_problema,
+                    p.objetivo_general,
+                    p.tipo_proyecto_id,
+                    tp.nombre_tipo AS nombre_tipo_proyecto,
+                    p.subtipo_proyecto_id,
+                    st.nombre_subtipo AS nombre_subtipo_proyecto,
                     p.investigador_principal_id,
                     i.nombre AS nombre_investigador
                 FROM PROYECTOS_INVESTIGACION p
                 LEFT JOIN INVESTIGADORES i ON p.investigador_principal_id = i.id_investigador
+                LEFT JOIN TIPOS_PROYECTOS_INVESTIGACION tp ON p.tipo_proyecto_id = tp.id_tipo_proyecto
+                LEFT JOIN SUBTIPOS_PROYECTOS_INVESTIGACION st ON p.subtipo_proyecto_id = st.id_subtipo_proyecto
                 WHERE p.id_proyecto_investigacion = %s
             """
             self.cursor.execute(query, (id_proyecto,))
@@ -105,10 +144,21 @@ class GuardarProyectoInvestigacion:
                 p.convocatoria,
                 p.fecha_aprob_cierre_comite,
                 p.num_acta_cierre,
+                p.valor_total,
+                p.resumen,
+                p.problema_investigacion,
+                p.pregunta_problema,
+                p.objetivo_general,
+                p.tipo_proyecto_id,
+                tp.nombre_tipo AS nombre_tipo_proyecto,
+                p.subtipo_proyecto_id,
+                st.nombre_subtipo AS nombre_subtipo_proyecto,
                 p.investigador_principal_id,
                 i.nombre AS nombre_investigador
             FROM PROYECTOS_INVESTIGACION p
             LEFT JOIN INVESTIGADORES i ON p.investigador_principal_id = i.id_investigador
+            LEFT JOIN TIPOS_PROYECTOS_INVESTIGACION tp ON p.tipo_proyecto_id = tp.id_tipo_proyecto
+            LEFT JOIN SUBTIPOS_PROYECTOS_INVESTIGACION st ON p.subtipo_proyecto_id = st.id_subtipo_proyecto
             WHERE p.id_proyecto_investigacion = %s
         """
         self.cursor.execute(query, (id_proyecto,))
@@ -152,6 +202,73 @@ class GuardarProyectoInvestigacion:
         self._clear_results()
         return resultado is not None
 
+    # CATÁLOGOS: TIPO / SUBTIPO DE PROYECTO (FK con solo dos opciones cada uno)
+    def _buscar_tipo_proyecto(self, valor: str) -> Optional[str]:
+        """Resuelve el id de TIPOS_PROYECTOS_INVESTIGACION por id, nombre o palabra clave."""
+        self.cursor.execute("SELECT id_tipo_proyecto, nombre_tipo FROM TIPOS_PROYECTOS_INVESTIGACION")
+        filas = self.cursor.fetchall()
+        self._clear_results()
+        if not filas:
+            return None
+        buscado = _normalizar_nombre(valor)
+        for f in filas:
+            if str(f["id_tipo_proyecto"]) == str(valor):
+                return f["id_tipo_proyecto"]
+        for f in filas:
+            if _normalizar_nombre(f["nombre_tipo"]) == buscado:
+                return f["id_tipo_proyecto"]
+        for f in filas:
+            nombre = _normalizar_nombre(f["nombre_tipo"])
+            if "interno" in buscado and "interno" in nombre:
+                return f["id_tipo_proyecto"]
+            if "externo" in buscado and "externo" in nombre:
+                return f["id_tipo_proyecto"]
+        return None
+
+    def _buscar_subtipo_proyecto(self, valor: str) -> Optional[str]:
+        """Resuelve el id de SUBTIPOS_PROYECTOS_INVESTIGACION por id, nombre o palabra clave."""
+        self.cursor.execute("SELECT id_subtipo_proyecto, nombre_subtipo FROM SUBTIPOS_PROYECTOS_INVESTIGACION")
+        filas = self.cursor.fetchall()
+        self._clear_results()
+        if not filas:
+            return None
+        buscado = _normalizar_nombre(valor)
+        for f in filas:
+            if str(f["id_subtipo_proyecto"]) == str(valor):
+                return f["id_subtipo_proyecto"]
+        for f in filas:
+            if _normalizar_nombre(f["nombre_subtipo"]) == buscado:
+                return f["id_subtipo_proyecto"]
+        for f in filas:
+            nombre = _normalizar_nombre(f["nombre_subtipo"])
+            if "especie" in buscado and "especie" in nombre:
+                return f["id_subtipo_proyecto"]
+            if "dinero" in buscado and "dinero" in nombre:
+                return f["id_subtipo_proyecto"]
+        return None
+
+    def _resolver_tipo_subtipo(self, datos: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Devuelve {'tipo_proyecto_id', 'subtipo_proyecto_id'} o un dict de error."""
+        tipo_id = None
+        subtipo_id = None
+        if datos.get("tipo_proyecto_id"):
+            tipo_id = self._buscar_tipo_proyecto(datos["tipo_proyecto_id"])
+            if not tipo_id:
+                return {"error": f'No existe un tipo de proyecto con ID: {datos["tipo_proyecto_id"]}'}
+        elif datos.get("tipo_proyecto"):
+            tipo_id = self._buscar_tipo_proyecto(datos["tipo_proyecto"])
+            if not tipo_id:
+                return {"error": f'No se encontro en el catalogo el tipo de proyecto: {datos["tipo_proyecto"]}'}
+        if datos.get("subtipo_proyecto_id"):
+            subtipo_id = self._buscar_subtipo_proyecto(datos["subtipo_proyecto_id"])
+            if not subtipo_id:
+                return {"error": f'No existe un subtipo de proyecto con ID: {datos["subtipo_proyecto_id"]}'}
+        elif datos.get("subtipo_proyecto"):
+            subtipo_id = self._buscar_subtipo_proyecto(datos["subtipo_proyecto"])
+            if not subtipo_id:
+                return {"error": f'No se encontro en el catalogo el subtipo de proyecto: {datos["subtipo_proyecto"]}'}
+        return {"tipo_proyecto_id": tipo_id, "subtipo_proyecto_id": subtipo_id}
+
     def crear(self, datos: Dict[str, Any]) -> Dict[str, Any]:
         try:
             if not self.conectar_bd():
@@ -175,15 +292,23 @@ class GuardarProyectoInvestigacion:
                     return {'success': False, 'error': f'No existe un investigador con ID: {datos["investigador_principal_id"]}'}
                 self._clear_results()
 
+            resolucion = self._resolver_tipo_subtipo(datos)
+            if resolucion.get('error'):
+                return {'success': False, 'error': resolucion['error']}
+
             query = """
                 INSERT INTO PROYECTOS_INVESTIGACION (
                     nombre_proyecto, estado, codigo, fecha_inicio, fecha_finalizacion,
                     convocatoria, fecha_aprob_cierre_comite,
-                    num_acta_cierre, investigador_principal_id
+                    num_acta_cierre, investigador_principal_id,
+                    valor_total, resumen, problema_investigacion, pregunta_problema,
+                    objetivo_general, tipo_proyecto_id, subtipo_proyecto_id
                 ) VALUES (
                     %s, %s, %s, %s, %s,
                     %s, %s,
-                    %s, %s
+                    %s, %s,
+                    %s, %s, %s, %s,
+                    %s, %s, %s
                 )
             """
             valores = (
@@ -195,7 +320,14 @@ class GuardarProyectoInvestigacion:
                 datos.get('convocatoria'),
                 datos.get('fecha_aprob_cierre_comite'),
                 datos.get('num_acta_cierre'),
-                datos.get('investigador_principal_id')
+                datos.get('investigador_principal_id'),
+                datos.get('valor_total'),
+                datos.get('resumen'),
+                datos.get('problema_investigacion'),
+                datos.get('pregunta_problema'),
+                datos.get('objetivo_general'),
+                resolucion.get('tipo_proyecto_id'),
+                resolucion.get('subtipo_proyecto_id'),
             )
             self.cursor.execute(query, valores)
             self.connection.commit()
@@ -262,10 +394,25 @@ class GuardarProyectoInvestigacion:
                     return {'success': False, 'error': f'No existe un investigador con ID: {datos["investigador_principal_id"]}'}
                 self._clear_results()
 
+            # Acepta los catálogos por id o por nombre (viene del PDF)
+            if 'tipo_proyecto_id' in datos or 'tipo_proyecto' in datos or \
+               'subtipo_proyecto_id' in datos or 'subtipo_proyecto' in datos:
+                resolucion = self._resolver_tipo_subtipo(datos)
+                if resolucion.get('error'):
+                    return {'success': False, 'error': resolucion['error']}
+                if resolucion.get('tipo_proyecto_id'):
+                    datos['tipo_proyecto_id'] = resolucion['tipo_proyecto_id']
+                if resolucion.get('subtipo_proyecto_id'):
+                    datos['subtipo_proyecto_id'] = resolucion['subtipo_proyecto_id']
+                datos.pop('tipo_proyecto', None)
+                datos.pop('subtipo_proyecto', None)
+
             campos_permitidos = [
                 'nombre_proyecto', 'estado', 'codigo', 'fecha_inicio', 'fecha_finalizacion',
                 'convocatoria', 'fecha_aprob_cierre_comite',
-                'num_acta_cierre', 'investigador_principal_id'
+                'num_acta_cierre', 'investigador_principal_id',
+                'valor_total', 'resumen', 'problema_investigacion', 'pregunta_problema',
+                'objetivo_general', 'tipo_proyecto_id', 'subtipo_proyecto_id'
             ]
 
             campos_a_actualizar = {k: v for k, v in datos.items() if k in campos_permitidos and v is not None}
@@ -340,6 +487,10 @@ class GuardarProyectoInvestigacion:
             'productos_esperados': "SELECT COUNT(*) AS total FROM PRODUCTOS_ESPERADOS WHERE proyecto_investigacion_id = %s",
             'productos_entregados': "SELECT COUNT(*) AS total FROM PRODUCTOS_ENTREGADOS WHERE proyecto_investigacion_id = %s",
             'novedades': "SELECT COUNT(*) AS total FROM NOVEDADES_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
+            'ods': "SELECT COUNT(*) AS total FROM ODS_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
+            'lineas_investigacion': "SELECT COUNT(*) AS total FROM LINEAS_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
+            'financiadores': "SELECT COUNT(*) AS total FROM FINANCIADORES_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
+            'proyectos_curriculares': "SELECT COUNT(*) AS total FROM PRO_CURRICULARES_PRO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
         }
 
         resultados = {}
@@ -654,6 +805,447 @@ class GuardarProyectoInvestigacion:
         finally:
             self.cerrar_conexion()
 
+    # CATÁLOGOS PARA EL FRONTEND (selección de ODS y líneas)
+
+    def listar_catalogo_ods(self) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            self.cursor.execute(
+                "SELECT id_ods, nombre_ods FROM OBJETIVOS_DESARROLLO_SOSTENIBLE ORDER BY nombre_ods"
+            )
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo catalogo de ODS: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    def listar_catalogo_lineas(self) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            self.cursor.execute(
+                "SELECT id_linea_investigacion, nombre_linea_investigacion "
+                "FROM LINEAS_INVESTIGACION ORDER BY nombre_linea_investigacion"
+            )
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo catalogo de lineas de investigacion: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    # ASOCIACIONES: ODS
+
+    def obtener_ods(self, id_proyecto: str) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            query = """
+                SELECT o.id_ods, o.nombre_ods
+                FROM OBJETIVOS_DESARROLLO_SOSTENIBLE o
+                INNER JOIN ODS_PROYECTO_INVESTIGACION op ON o.id_ods = op.ods_id
+                WHERE op.proyecto_investigacion_id = %s
+                ORDER BY o.nombre_ods
+            """
+            self.cursor.execute(query, (id_proyecto,))
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo ODS del proyecto: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    def asociar_ods(self, id_proyecto: str, nombres: List[str]) -> Dict[str, Any]:
+        try:
+            if not self.conectar_bd():
+                return {'success': False, 'error': 'No se pudo conectar a la base de datos'}
+
+            proyecto = self._obtener_por_id_interno(id_proyecto)
+            if not proyecto:
+                return {'success': False, 'error': f'No existe un proyecto de investigacion con ID: {id_proyecto}'}
+
+            self.cursor.execute("SELECT id_ods, nombre_ods FROM OBJETIVOS_DESARROLLO_SOSTENIBLE")
+            catalogo = self.cursor.fetchall()
+            self._clear_results()
+            indice: Dict[str, str] = {}
+            for ods in catalogo:
+                clave = _clave_coincidencia(ods['nombre_ods'])
+                if clave:
+                    indice.setdefault(clave, ods['id_ods'])
+
+            ids: List[str] = []
+            no_encontrados: List[str] = []
+            for nombre in nombres:
+                # el PDF trae "2 - Hambre Cero": se quita el prefijo numérico
+                limpio = re.sub(r"^\s*\d+\s*[-–—.:)]+\s*", "", str(nombre)).strip()
+                clave = _clave_coincidencia(limpio)
+                ods_id = indice.get(clave) if clave else None
+                if ods_id:
+                    if ods_id not in ids:
+                        ids.append(ods_id)
+                elif nombre not in no_encontrados:
+                    no_encontrados.append(nombre)
+
+            self.cursor.execute(
+                "DELETE FROM ODS_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
+                (id_proyecto,)
+            )
+            self._clear_results()
+
+            if ids:
+                query = """
+                    INSERT INTO ODS_PROYECTO_INVESTIGACION (proyecto_investigacion_id, ods_id)
+                    VALUES (%s, %s)
+                """
+                self.cursor.executemany(query, [(id_proyecto, oid) for oid in ids])
+            self.connection.commit()
+            self._clear_results()
+
+            return {
+                'success': True,
+                'message': 'ODS asociados correctamente',
+                'total': len(ids),
+                'no_encontrados': no_encontrados,
+            }
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            print(f"Error asociando ODS: {e}")
+            return {'success': False, 'error': str(e)}
+        finally:
+            self.cerrar_conexion()
+
+    # ASOCIACIONES: LÍNEAS DE INVESTIGACIÓN
+
+    def obtener_lineas(self, id_proyecto: str) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            query = """
+                SELECT l.id_linea_investigacion, l.nombre_linea_investigacion
+                FROM LINEAS_INVESTIGACION l
+                INNER JOIN LINEAS_PROYECTO_INVESTIGACION lp ON l.id_linea_investigacion = lp.linea_investigacion_id
+                WHERE lp.proyecto_investigacion_id = %s
+                ORDER BY l.nombre_linea_investigacion
+            """
+            self.cursor.execute(query, (id_proyecto,))
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo lineas del proyecto: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    def asociar_lineas(self, id_proyecto: str, nombres: List[str]) -> Dict[str, Any]:
+        try:
+            if not self.conectar_bd():
+                return {'success': False, 'error': 'No se pudo conectar a la base de datos'}
+
+            proyecto = self._obtener_por_id_interno(id_proyecto)
+            if not proyecto:
+                return {'success': False, 'error': f'No existe un proyecto de investigacion con ID: {id_proyecto}'}
+
+            self.cursor.execute("SELECT id_linea_investigacion, nombre_linea_investigacion FROM LINEAS_INVESTIGACION")
+            catalogo = self.cursor.fetchall()
+            self._clear_results()
+            # comparación normalizando las dos partes (pueden diferir por tildes/mayúsculas)
+            indice: Dict[str, str] = {}
+            for linea in catalogo:
+                clave = _clave_coincidencia(linea['nombre_linea_investigacion'])
+                if clave:
+                    indice.setdefault(clave, linea['id_linea_investigacion'])
+
+            ids: List[str] = []
+            no_encontradas: List[str] = []
+            for nombre in nombres:
+                clave = _clave_coincidencia(nombre)
+                linea_id = indice.get(clave) if clave else None
+                if linea_id:
+                    if linea_id not in ids:
+                        ids.append(linea_id)
+                elif nombre not in no_encontradas:
+                    no_encontradas.append(nombre)
+
+            self.cursor.execute(
+                "DELETE FROM LINEAS_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
+                (id_proyecto,)
+            )
+            self._clear_results()
+
+            if ids:
+                query = """
+                    INSERT INTO LINEAS_PROYECTO_INVESTIGACION (proyecto_investigacion_id, linea_investigacion_id)
+                    VALUES (%s, %s)
+                """
+                self.cursor.executemany(query, [(id_proyecto, lid) for lid in ids])
+            self.connection.commit()
+            self._clear_results()
+
+            return {
+                'success': True,
+                'message': 'Lineas de investigacion asociadas correctamente',
+                'total': len(ids),
+                'no_encontradas': no_encontradas,
+            }
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            print(f"Error asociando lineas de investigacion: {e}")
+            return {'success': False, 'error': str(e)}
+        finally:
+            self.cerrar_conexion()
+
+    # ASOCIACIONES: FINANCIADORES
+
+    def obtener_financiadores(self, id_proyecto: str) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            query = """
+                SELECT f.id_financiador, f.nombre_financiador, fp.dinero, fp.especie, fp.monto_total
+                FROM FINANCIADORES f
+                INNER JOIN FINANCIADORES_PROYECTO_INVESTIGACION fp ON f.id_financiador = fp.financiador_id
+                WHERE fp.proyecto_investigacion_id = %s
+                ORDER BY f.nombre_financiador
+            """
+            self.cursor.execute(query, (id_proyecto,))
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo financiadores del proyecto: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    def asociar_financiadores(
+        self, id_proyecto: str, financiadores: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        try:
+            if not self.conectar_bd():
+                return {'success': False, 'error': 'No se pudo conectar a la base de datos'}
+
+            proyecto = self._obtener_por_id_interno(id_proyecto)
+            if not proyecto:
+                return {'success': False, 'error': f'No existe un proyecto de investigacion con ID: {id_proyecto}'}
+
+            self.cursor.execute("SELECT id_financiador, nombre_financiador FROM FINANCIADORES")
+            catalogo = self.cursor.fetchall()
+            self._clear_results()
+            indice: Dict[str, str] = {}
+            for fin in catalogo:
+                clave = _clave_coincidencia(fin['nombre_financiador'])
+                if clave:
+                    indice.setdefault(clave, fin['id_financiador'])
+
+            self.cursor.execute(
+                "DELETE FROM FINANCIADORES_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
+                (id_proyecto,)
+            )
+            self._clear_results()
+
+            insertados = 0
+            for fin in financiadores:
+                nombre = str(fin.get('nombre_financiador') or fin.get('nombre') or '').strip()
+                if not nombre:
+                    continue
+                clave = _clave_coincidencia(nombre)
+                financiador_id = indice.get(clave)
+                if not financiador_id:
+                    # si no está registrado, se crea
+                    self.cursor.execute("INSERT INTO FINANCIADORES (nombre_financiador) VALUES (%s)", (nombre,))
+                    self.cursor.execute(
+                        "SELECT id_financiador FROM FINANCIADORES WHERE nombre_financiador = %s LIMIT 1",
+                        (nombre,)
+                    )
+                    fila = self.cursor.fetchone()
+                    self._clear_results()
+                    if not fila:
+                        return {'success': False, 'error': f'No se pudo registrar el financiador: {nombre}'}
+                    financiador_id = fila['id_financiador']
+                    indice[clave] = financiador_id
+
+                self.cursor.execute(
+                    """
+                    INSERT INTO FINANCIADORES_PROYECTO_INVESTIGACION
+                        (proyecto_investigacion_id, financiador_id, dinero, especie, monto_total)
+                    VALUES (%s, %s, %s, %s, %s)
+                    """,
+                    (
+                        id_proyecto,
+                        financiador_id,
+                        fin.get('dinero'),
+                        fin.get('especie'),
+                        fin.get('monto_total'),
+                    )
+                )
+                self._clear_results()
+                insertados += 1
+
+            self.connection.commit()
+            self._clear_results()
+
+            return {
+                'success': True,
+                'message': 'Financiadores asociados correctamente',
+                'total': insertados,
+            }
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            print(f"Error asociando financiadores: {e}")
+            return {'success': False, 'error': str(e)}
+        finally:
+            self.cerrar_conexion()
+
+    # CATÁLOGO DE FINANCIADORES (evita duplicar: la comparación es sin tildes ni espacios)
+
+    def listar_catalogo_financiadores(self) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            self.cursor.execute(
+                "SELECT id_financiador, nombre_financiador FROM FINANCIADORES ORDER BY nombre_financiador"
+            )
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo catalogo de financiadores: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    def crear_financiador(self, nombre: str) -> Dict[str, Any]:
+        """Registra un financiador; si ya existe (aunque venga con otras mayúsculas
+        o sin espacios), devuelve el existente en vez de duplicarlo."""
+        try:
+            nombre = str(nombre or "").replace("\xa0", " ").strip()
+            if not nombre:
+                return {'success': False, 'error': 'El nombre del financiador es obligatorio'}
+            if not self.conectar_bd():
+                return {'success': False, 'error': 'No se pudo conectar a la base de datos'}
+
+            self.cursor.execute("SELECT id_financiador, nombre_financiador FROM FINANCIADORES")
+            catalogo = self.cursor.fetchall()
+            self._clear_results()
+            clave = _clave_coincidencia(nombre)
+            if clave:
+                for f in catalogo:
+                    if _clave_coincidencia(f['nombre_financiador']) == clave:
+                        return {
+                            'success': True,
+                            'creado': False,
+                            'message': 'El financiador ya existe en la base de datos',
+                            'data': f,
+                        }
+
+            self.cursor.execute("INSERT INTO FINANCIADORES (nombre_financiador) VALUES (%s)", (nombre,))
+            self.connection.commit()
+            self.cursor.execute(
+                "SELECT id_financiador, nombre_financiador FROM FINANCIADORES WHERE nombre_financiador = %s LIMIT 1",
+                (nombre,)
+            )
+            fila = self.cursor.fetchone()
+            self._clear_results()
+            if not fila:
+                return {'success': False, 'error': 'No se pudo registrar el financiador'}
+            return {
+                'success': True,
+                'creado': True,
+                'message': 'Financiador registrado correctamente',
+                'data': fila,
+            }
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            print(f"Error creando financiador: {e}")
+            return {'success': False, 'error': str(e)}
+        finally:
+            self.cerrar_conexion()
+
+    # ASOCIACIONES: PROYECTOS CURRICULARES
+
+    def obtener_proyectos_curriculares(self, id_proyecto: str) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            query = """
+                SELECT pc.id_proyecto, pc.nombre_proyecto
+                FROM PROYECTOS_CURRICULARES pc
+                INNER JOIN PRO_CURRICULARES_PRO_INVESTIGACION pp ON pc.id_proyecto = pp.proyecto_curricular_id
+                WHERE pp.proyecto_investigacion_id = %s
+                ORDER BY pc.nombre_proyecto
+            """
+            self.cursor.execute(query, (id_proyecto,))
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo proyectos curriculares del proyecto: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    def asociar_proyectos_curriculares(
+        self, id_proyecto: str, proyecto_curricular_ids: List[int]
+    ) -> Dict[str, Any]:
+        try:
+            if not self.conectar_bd():
+                return {'success': False, 'error': 'No se pudo conectar a la base de datos'}
+
+            proyecto = self._obtener_por_id_interno(id_proyecto)
+            if not proyecto:
+                return {'success': False, 'error': f'No existe un proyecto de investigacion con ID: {id_proyecto}'}
+
+            ids_validos: List[int] = []
+            for pid in proyecto_curricular_ids:
+                self.cursor.execute("SELECT id_proyecto FROM PROYECTOS_CURRICULARES WHERE id_proyecto = %s", (pid,))
+                if not self.cursor.fetchone():
+                    self._clear_results()
+                    return {'success': False, 'error': f'No existe un proyecto curricular con ID: {pid}'}
+                self._clear_results()
+                if pid not in ids_validos:
+                    ids_validos.append(pid)
+
+            self.cursor.execute(
+                "DELETE FROM PRO_CURRICULARES_PRO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
+                (id_proyecto,)
+            )
+            self._clear_results()
+
+            if ids_validos:
+                query = """
+                    INSERT INTO PRO_CURRICULARES_PRO_INVESTIGACION (proyecto_investigacion_id, proyecto_curricular_id)
+                    VALUES (%s, %s)
+                """
+                self.cursor.executemany(query, [(id_proyecto, pid) for pid in ids_validos])
+            self.connection.commit()
+            self._clear_results()
+
+            return {
+                'success': True,
+                'message': 'Proyectos curriculares asociados correctamente',
+                'total': len(ids_validos),
+            }
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            print(f"Error asociando proyectos curriculares: {e}")
+            return {'success': False, 'error': str(e)}
+        finally:
+            self.cerrar_conexion()
+
 
 def obtener_todos():
     pi = GuardarProyectoInvestigacion()
@@ -718,3 +1310,63 @@ def asociar_grupos(id_proyecto: str, grupo_ids: List[int]):
 def obtener_grupos(id_proyecto: str):
     pi = GuardarProyectoInvestigacion()
     return pi.obtener_grupos(id_proyecto)
+
+
+def listar_catalogo_ods():
+    pi = GuardarProyectoInvestigacion()
+    return pi.listar_catalogo_ods()
+
+
+def listar_catalogo_lineas():
+    pi = GuardarProyectoInvestigacion()
+    return pi.listar_catalogo_lineas()
+
+
+def obtener_ods(id_proyecto: str):
+    pi = GuardarProyectoInvestigacion()
+    return pi.obtener_ods(id_proyecto)
+
+
+def asociar_ods(id_proyecto: str, nombres: List[str]):
+    pi = GuardarProyectoInvestigacion()
+    return pi.asociar_ods(id_proyecto, nombres)
+
+
+def obtener_lineas(id_proyecto: str):
+    pi = GuardarProyectoInvestigacion()
+    return pi.obtener_lineas(id_proyecto)
+
+
+def asociar_lineas(id_proyecto: str, nombres: List[str]):
+    pi = GuardarProyectoInvestigacion()
+    return pi.asociar_lineas(id_proyecto, nombres)
+
+
+def listar_catalogo_financiadores():
+    pi = GuardarProyectoInvestigacion()
+    return pi.listar_catalogo_financiadores()
+
+
+def crear_financiador(nombre: str):
+    pi = GuardarProyectoInvestigacion()
+    return pi.crear_financiador(nombre)
+
+
+def obtener_financiadores(id_proyecto: str):
+    pi = GuardarProyectoInvestigacion()
+    return pi.obtener_financiadores(id_proyecto)
+
+
+def asociar_financiadores(id_proyecto: str, financiadores: List[Dict[str, Any]]):
+    pi = GuardarProyectoInvestigacion()
+    return pi.asociar_financiadores(id_proyecto, financiadores)
+
+
+def obtener_proyectos_curriculares(id_proyecto: str):
+    pi = GuardarProyectoInvestigacion()
+    return pi.obtener_proyectos_curriculares(id_proyecto)
+
+
+def asociar_proyectos_curriculares(id_proyecto: str, proyecto_curricular_ids: List[int]):
+    pi = GuardarProyectoInvestigacion()
+    return pi.asociar_proyectos_curriculares(id_proyecto, proyecto_curricular_ids)

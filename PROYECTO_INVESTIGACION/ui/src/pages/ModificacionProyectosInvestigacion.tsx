@@ -4,13 +4,17 @@ import {
   asociarCoinvestigadores, asociarEstudiantes, asociarSemilleros, asociarGrupos, obtenerInvestigadores, crearInvestigador,
   obtenerEstudiantes, crearEstudiante, obtenerTodosLosGrupos, obtenerSemilleros, crearSemillero, obtenerTiposProductosInv, crearTipoProductoInv,
   guardarProductosEsperados, guardarProductosEntregados, obtenerTiposNovedad, crearNovedad, actualizarInformeParcial,
-  extraerProyectoDesdePdf
+  extraerProyectoDesdePdf, obtenerCatalogoOds, obtenerCatalogoLineasInvestigacion, obtenerTodosLosProyectos,
+  asociarOds, asociarLineasInvestigacion, asociarFinanciadores, asociarProyectosCurriculares,
+  obtenerCatalogoFinanciadores, crearFinanciador
 } from '../services/api';
-import type { ProyectoInvestigacion, Investigador, Estudiante, GrupoCompleto, Semillero, TipoProductoInv, TipoNovedad} from '../services/api';
+import type { ProyectoInvestigacion, Investigador, Estudiante, GrupoCompleto, Semillero, TipoProductoInv, TipoNovedad,
+  OdsItem, LineaInvestigacionItem, ProyectoCurricular, FinanciadorCatalogo } from '../services/api';
 import AutocompleteInv from '../components/AutocompleteInv';
 import type { AutocompleteItem } from '../components/AutocompleteInv';
 import FechaInput from '../components/FechaInput';
 import {esFechaValidaDMA, dmaToYMD, ymdToDMA, ymdToDMAHora, compararDMA, ahoraDMAHora} from '../utils/fechasInv';
+import { formatearMoneda, formatearMiles, parseMoneda } from '../utils/formatoInv';
 import '../styles/ModificacionProyectos.css';
 import '../styles/ProyectosInvestigacion.css';
 import '../styles/ModificacionProyectosInvestigacion.css';
@@ -35,6 +39,40 @@ interface EntregadoSel {
   tipoId: string;
   nombreTipo: string;
   nombreProducto: string;
+}
+
+// Fila editable de la tabla de financiadores (sección 3 de la ficha)
+interface FinancFila {
+  nombre: string;
+  dinero: string;
+  especie: string;
+  montoTotal: string;
+}
+
+// Opciones fijas de TIPOS_PROYECTOS_INVESTIGACION y SUBTIPOS_PROYECTOS_INVESTIGACION
+const OPCIONES_TIPO_PROYECTO = ['Proyectos Internos', 'Proyectos Externos'];
+const OPCIONES_SUBTIPO_PROYECTO = ['Recursos en Especie', 'Recursos en Dinero'];
+
+// Normaliza un nombre para comparar: sin tildes, minúsculas y sin espacios, más sin
+// el prefijo numérico del PDF ("2 - Hambre Cero" -> "hambrecero"). Sin espacios
+// y en la BD están separadas ("Infraestructuras resilientes").
+function normAsociado(s: string): string {
+  return quitarTildes((s || '').replace(/^\s*\d+\s*[-–—.:)]+\s*/, '').trim().toLowerCase()).replace(/\s+/g, '');
+}
+
+// Resuelve el texto del PDF contra las (dos) opciones del catálogo
+function resolverOpcionCatalogo(valor: string, opciones: string[]): string {
+  const v = normAsociado(valor);
+  if (!v) return '';
+  for (const op of opciones) {
+    const n = normAsociado(op);
+    if (v === n) return op;
+    if (n.includes('interno') && v.includes('interno')) return op;
+    if (n.includes('externo') && v.includes('externo')) return op;
+    if (n.includes('especie') && v.includes('especie')) return op;
+    if (n.includes('dinero') && v.includes('dinero')) return op;
+  }
+  return '';
 }
 
 const CODIGO_REGEX = /^[A-Z0-9]+-\d{4}-\d+$/;
@@ -242,6 +280,17 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
   const [gruposSel, setGruposSel] = useState<GrupoCompleto[]>([]);
   const [semillerosSel, setSemillerosSel] = useState<Semillero[]>([]);
   const [productosSel, setProductosSel] = useState<ProductoSel[]>([]);
+  const [valorTotal, setValorTotal] = useState('');
+  const [resumen, setResumen] = useState('');
+  const [problemaInv, setProblemaInv] = useState('');
+  const [preguntaProb, setPreguntaProb] = useState('');
+  const [objetivoGen, setObjetivoGen] = useState('');
+  const [tipoProyecto, setTipoProyecto] = useState('');
+  const [subtipoProyecto, setSubtipoProyecto] = useState('');
+  const [odsSel, setOdsSel] = useState<OdsItem[]>([]);
+  const [lineasSel, setLineasSel] = useState<LineaInvestigacionItem[]>([]);
+  const [financiadoresFilas, setFinanciadoresFilas] = useState<FinancFila[]>([]);
+  const [proysCurricSel, setProysCurricSel] = useState<ProyectoCurricular[]>([]);
 
   // Catálogos
   const [investigadores, setInvestigadores] = useState<Investigador[]>([]);
@@ -250,6 +299,11 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
   const [semilleros, setSemilleros] = useState<Semillero[]>([]);
   const [tiposProd, setTiposProd] = useState<TipoProductoInv[]>([]);
   const [tiposNovedad, setTiposNovedad] = useState<TipoNovedad[]>([]);
+  const [catOds, setCatOds] = useState<OdsItem[]>([]);
+  const [catLineas, setCatLineas] = useState<LineaInvestigacionItem[]>([]);
+  // Catálogo maestro de financiadores: permite seleccionar el existente en vez de duplicarlo
+  const [catFinanc, setCatFinanc] = useState<FinanciadorCatalogo[]>([]);
+  const [proysCurric, setProysCurric] = useState<ProyectoCurricular[]>([]);
 
   // Modal crear investigador (desde desplegable, sin perder el formulario)
   const [invModalOpen, setInvModalOpen] = useState(false);
@@ -328,13 +382,17 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
   }, [searchTerm, proyectos]);
 
   const cargarCatalogos = async () => {
-    const [inv, est, gru, sem, tip, tnov] = await Promise.all([
+    const [inv, est, gru, sem, tip, tnov, ods, lin, pcur, fin] = await Promise.all([
       obtenerInvestigadores().catch(() => ({ data: [] as Investigador[] })),
       obtenerEstudiantes().catch(() => ({ data: [] as Estudiante[] })),
       obtenerTodosLosGrupos().catch(() => ({ data: [] as GrupoCompleto[] })),
       obtenerSemilleros().catch(() => ({ data: [] as Semillero[] })),
       obtenerTiposProductosInv().catch(() => ({ data: [] as TipoProductoInv[] })),
-      obtenerTiposNovedad().catch(() => ({ data: [] as TipoNovedad[] }))
+      obtenerTiposNovedad().catch(() => ({ data: [] as TipoNovedad[] })),
+      obtenerCatalogoOds().catch(() => ({ data: [] as OdsItem[] })),
+      obtenerCatalogoLineasInvestigacion().catch(() => ({ data: [] as LineaInvestigacionItem[] })),
+      obtenerTodosLosProyectos().catch(() => ({ data: [] as ProyectoCurricular[] })),
+      obtenerCatalogoFinanciadores().catch(() => ({ data: [] as FinanciadorCatalogo[] }))
     ]);
     if (inv.data) setInvestigadores(inv.data);
     if (est.data) setEstudiantes(est.data);
@@ -342,6 +400,10 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     if (sem.data) setSemilleros(sem.data);
     if (tip.data) setTiposProd(tip.data);
     if (tnov.data) setTiposNovedad(tnov.data);
+    if (ods.data) setCatOds(ods.data);
+    if (lin.data) setCatLineas(lin.data);
+    if (pcur.data) setProysCurric(pcur.data);
+    if (fin.data) setCatFinanc(fin.data);
   };
 
   const cargarDetalle = async (id: string) => {
@@ -371,6 +433,17 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     setGruposSel([]);
     setSemillerosSel([]);
     setProductosSel([]);
+    setValorTotal('');
+    setResumen('');
+    setProblemaInv('');
+    setPreguntaProb('');
+    setObjetivoGen('');
+    setTipoProyecto('');
+    setSubtipoProyecto('');
+    setOdsSel([]);
+    setLineasSel([]);
+    setFinanciadoresFilas([]);
+    setProysCurricSel([]);
     setSaveMessage(null);
     setVista('crear');
     window.scrollTo(0, 0);
@@ -565,6 +638,51 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
 
   // CREAR ENVIO
 
+  // Filas de financiadores -> payload de la API (nombres y montos).
+  // Los montos se muestran con formato es-CO en pantalla; parseMoneda los
+  // devuelve como número plano para MySQL.
+  const financiadoresPayload = (): Array<{ nombre_financiador: string; dinero: number | null; especie: number | null; monto_total: number | null }> =>
+    financiadoresFilas
+      .filter((f) => f.nombre.trim() !== '' || f.dinero.trim() !== '' || f.especie.trim() !== '' || f.montoTotal.trim() !== '')
+      .map((f) => ({
+        nombre_financiador: f.nombre.trim(),
+        dinero: f.dinero.trim() === '' ? null : parseMoneda(f.dinero),
+        especie: f.especie.trim() === '' ? null : parseMoneda(f.especie),
+        monto_total: f.montoTotal.trim() === '' ? null : parseMoneda(f.montoTotal)
+      }));
+
+  const validarFinanciadoresFilas = (): boolean => {
+    for (let i = 0; i < financiadoresFilas.length; i++) {
+      const f = financiadoresFilas[i];
+      const vacia = !f.nombre.trim() && !f.dinero.trim() && !f.especie.trim() && !f.montoTotal.trim();
+      if (vacia) continue;
+      if (!f.nombre.trim()) { fallar(`El financiador de la fila ${i + 1} no tiene nombre`); return false; }
+      const campos: Array<[string, string]> = [['Dinero', f.dinero], ['Especie', f.especie], ['Monto total', f.montoTotal]];
+      for (const [campo, texto] of campos) {
+        const n = texto.trim() === '' ? 0 : parseMoneda(texto);
+        if (texto.trim() !== '' && (n === null || n < 0)) {
+          fallar(`El campo «${campo}» del financiador de la fila ${i + 1} debe ser un número mayor o igual a 0`);
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+
+  // Vinculaciones nuevas (ODS, líneas, financiadores y proyectos curriculares).
+  // En creación solo se envían las que tienen datos (el PUT del back borra y
+  // reinserta, y estos campos solo se definen hasta antes de guardar el proyecto).
+  const guardarAsociacionesNuevas = async (id: string) => {
+    const nombresOds = odsSel.map((o) => o.nombre_ods);
+    const nombresLineas = lineasSel.map((l) => l.nombre_linea_investigacion);
+    const fins = financiadoresPayload();
+    const idsCurric = proysCurricSel.map((p) => Number(p.id_proyecto));
+    if (nombresOds.length > 0) await asociarOds(id, nombresOds);
+    if (nombresLineas.length > 0) await asociarLineasInvestigacion(id, nombresLineas);
+    if (fins.length > 0) await asociarFinanciadores(id, fins);
+    if (idsCurric.length > 0) await asociarProyectosCurriculares(id, idsCurric);
+  };
+
   const validarCrear = (): boolean => {
     if (!nombre.trim()) { fallar('El nombre del proyecto es obligatorio'); return false; }
     if (nombre.trim().length > 700) { fallar('El nombre del proyecto no puede superar 700 caracteres'); return false; }
@@ -578,6 +696,13 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     if (convocatoria.trim().length > 10) { fallar('La convocatoria no puede superar 10 caracteres'); return false; }
     if (!CONVOCATORIA_REGEX.test(convocatoria.trim())) { fallar('La convocatoria debe tener la forma PR1-2020'); return false; }
     if (!principal) { fallar('Debe seleccionar el investigador principal'); return false; }
+    if (valorTotal.trim() !== '') {
+      const vt = parseMoneda(valorTotal);
+      if (vt === null || vt < 0) {
+        fallar('El valor total del proyecto debe ser un número mayor o igual a 0'); return false;
+      }
+    }
+    if (!validarFinanciadoresFilas()) return false;
     for (const p of productosSel) {
       if (!Number.isInteger(p.cantidad) || p.cantidad < 0) { fallar(`Cantidad inválida para el producto «${p.nombre}»`); return false; }
     }
@@ -596,7 +721,14 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
         fecha_finalizacion: dmaToYMD(fechaFin),
         estado: 'VIGENTE',
         convocatoria: convocatoria.trim(),
-        investigador_principal_id: String(principal.id_investigador)
+        investigador_principal_id: String(principal.id_investigador),
+        valor_total: valorTotal.trim() === '' ? null : parseMoneda(valorTotal),
+        resumen: resumen.trim() === '' ? null : resumen,
+        problema_investigacion: problemaInv.trim() === '' ? null : problemaInv,
+        pregunta_problema: preguntaProb.trim() === '' ? null : preguntaProb,
+        objetivo_general: objetivoGen.trim() === '' ? null : objetivoGen,
+        tipo_proyecto: tipoProyecto || null,
+        subtipo_proyecto: subtipoProyecto || null
       });
       let idNuevo = String(res.data?.id_proyecto_investigacion || '');
       if (!idNuevo) {
@@ -623,6 +755,8 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
       if (productosSel.length > 0) {
         await guardarProductosEsperados(idNuevo, productosSel.map((p) => ({ tipo_producto_id: p.tipoId, cantidad: p.cantidad })));
       }
+      // ODS, líneas, financiadores y proyectos curriculares
+      await guardarAsociacionesNuevas(idNuevo);
       setSaveMessage({ type: 'success', text: 'Proyecto de investigación creado correctamente' });
       setListaMsg({ type: 'success', text: 'Proyecto de investigación creado correctamente' });
       setTimeout(() => volverALista(), 1200);
@@ -980,6 +1114,12 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                   <div className="card-content-simple">
                     <p><strong>Código:</strong> {p.codigo}</p>
                     <p><strong>Estado:</strong> {p.estado}</p>
+                    {p.valor_total !== null && p.valor_total !== undefined && p.valor_total !== '' && (
+                      <p><strong>Valor total:</strong> {formatearMoneda(p.valor_total)}</p>
+                    )}
+                    {p.nombre_tipo_proyecto && (
+                      <p><strong>Tipo de proyecto:</strong> {p.nombre_tipo_proyecto}</p>
+                    )}
                     {p.convocatoria && (
                       <p><strong>Convocatoria:</strong> {p.convocatoria}</p>
                     )}
@@ -1034,7 +1174,9 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                   setSaveMessage(null);
                   try {
                     // Para resolver nombres a IDs se necesitan los catálogos
-                    if (investigadores.length === 0 || grupos.length === 0 || tiposProd.length === 0) {
+                    if (investigadores.length === 0 || grupos.length === 0 || tiposProd.length === 0 ||
+                        catOds.length === 0 || catLineas.length === 0 || proysCurric.length === 0 ||
+                        catFinanc.length === 0) {
                       await cargarCatalogos();
                     }
                     // Releer catálogos por si se cargaron ahora (evita cierre sobre valores viejos)
@@ -1043,12 +1185,18 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                     const tipLista = tiposProd.length > 0 ? tiposProd : ((await obtenerTiposProductosInv().catch(() => ({ data: [] as TipoProductoInv[] })))).data || [];
                     let estLista = estudiantes.length > 0 ? estudiantes : (await obtenerEstudiantes().catch(() => ({ data: [] as Estudiante[] }))).data || [];
                     let semLista = semilleros.length > 0 ? semilleros : (await obtenerSemilleros().catch(() => ({ data: [] as Semillero[] }))).data || [];
+                    let odsLista = catOds.length > 0 ? catOds : (await obtenerCatalogoOds().catch(() => ({ data: [] as OdsItem[] }))).data || [];
+                    let linLista = catLineas.length > 0 ? catLineas : (await obtenerCatalogoLineasInvestigacion().catch(() => ({ data: [] as LineaInvestigacionItem[] }))).data || [];
+                    let finLista = catFinanc.length > 0 ? catFinanc : (await obtenerCatalogoFinanciadores().catch(() => ({ data: [] as FinanciadorCatalogo[] }))).data || [];
                     // Si se cargaron recién, sincronizar estado para próximos usos
                     if (investigadores.length === 0 && invLista.length > 0) setInvestigadores(invLista);
                     if (grupos.length === 0 && gruLista.length > 0) setGrupos(gruLista);
                     if (tiposProd.length === 0 && tipLista.length > 0) setTiposProd(tipLista);
                     if (estudiantes.length === 0 && estLista.length > 0) setEstudiantes(estLista);
                     if (semilleros.length === 0 && semLista.length > 0) setSemilleros(semLista);
+                    if (catOds.length === 0 && odsLista.length > 0) setCatOds(odsLista);
+                    if (catLineas.length === 0 && linLista.length > 0) setCatLineas(linLista);
+                    if (catFinanc.length === 0 && finLista.length > 0) setCatFinanc(finLista);
 
                     const resp = await extraerProyectoDesdePdf(file);
                     const d = resp.data;
@@ -1057,6 +1205,27 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                     if (d.fecha_inicio) setFechaInicio(d.fecha_inicio);
                     if (d.fecha_finalizacion) setFechaFin(d.fecha_finalizacion);
                     if (d.convocatoria) setConvocatoria(d.convocatoria.toUpperCase());
+                    // Nuevos campos de la ficha (secciones 1, 3 y 9)
+                    if (d.valor_total !== null && d.valor_total !== undefined) setValorTotal(formatearMiles(String(d.valor_total)));
+                    if (d.resumen) setResumen(d.resumen);
+                    if (d.problema_investigacion) setProblemaInv(d.problema_investigacion);
+                    if (d.pregunta_problema) setPreguntaProb(d.pregunta_problema);
+                    if (d.objetivo_general) setObjetivoGen(d.objetivo_general);
+                    if (d.tipo_proyecto) setTipoProyecto(resolverOpcionCatalogo(d.tipo_proyecto, OPCIONES_TIPO_PROYECTO));
+                    if (d.subtipo_proyecto) setSubtipoProyecto(resolverOpcionCatalogo(d.subtipo_proyecto, OPCIONES_SUBTIPO_PROYECTO));
+                    if (d.financiadores && d.financiadores.length > 0) {
+                      // Normalización: si el nombre del PDF ya existe en la BD (aunque
+                      // venga con otras mayúsculas o sin espacios), se usa el de la BD
+                      setFinanciadoresFilas(d.financiadores.map((f) => {
+                        const existente = finLista.find((c) => normAsociado(c.nombre_financiador) === normAsociado(f.nombre));
+                        return {
+                          nombre: existente ? existente.nombre_financiador : f.nombre,
+                          dinero: f.dinero !== null && f.dinero !== undefined ? formatearMiles(String(f.dinero)) : '',
+                          especie: f.especie !== null && f.especie !== undefined ? formatearMiles(String(f.especie)) : '',
+                          montoTotal: f.monto_total !== null && f.monto_total !== undefined ? formatearMiles(String(f.monto_total)) : ''
+                        };
+                      }));
+                    }
 
                     // Investigador principal por nombre (coincidencia insensible a mayúsculas/tildes base)
                     // Normalizar nombre/grupo: minúsculas, sin tildes, sin espacios repetidos.
@@ -1173,6 +1342,40 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                       if (nuevosS.length > 0) setSemillerosSel((prev) => [...prev, ...nuevosS]);
                       semNoEncontrados = d.semilleros_nombres.filter((nom) => !semLista.some((s) => norm(s.nombre_semillero) === norm(nom)));
                     }
+                    // ODS y líneas de investigación: se comparan normalizando (sin tildes,
+                    // mayúsculas ni el prefijo numérico "2 - ") contra los catálogos de la BD
+                    let odsNoEncontrados: string[] = [];
+                    if (d.ods_nombres && d.ods_nombres.length > 0) {
+                      const elegidos: OdsItem[] = [];
+                      for (const nom of d.ods_nombres) {
+                        const cand = odsLista.find((o) => normAsociado(o.nombre_ods) === normAsociado(nom));
+                        if (cand && !elegidos.some((x) => String(x.id_ods) === String(cand.id_ods)) &&
+                            !odsSel.some((x) => String(x.id_ods) === String(cand.id_ods))) {
+                          elegidos.push(cand);
+                        }
+                      }
+                      if (elegidos.length > 0) setOdsSel((prev) => [...prev, ...elegidos]);
+                      odsNoEncontrados = d.ods_nombres.filter(
+                        (nom) => !odsLista.some((o) => normAsociado(o.nombre_ods) === normAsociado(nom))
+                      );
+                    }
+                    let lineasNoEncontradas: string[] = [];
+                    if (d.lineas_investigacion_nombres && d.lineas_investigacion_nombres.length > 0) {
+                      const elegidas: LineaInvestigacionItem[] = [];
+                      for (const nom of d.lineas_investigacion_nombres) {
+                        const cand = linLista.find((l) => normAsociado(l.nombre_linea_investigacion) === normAsociado(nom));
+                        if (cand && !elegidas.some((x) => String(x.id_linea_investigacion) === String(cand.id_linea_investigacion)) &&
+                            !lineasSel.some((x) => String(x.id_linea_investigacion) === String(cand.id_linea_investigacion))) {
+                          elegidas.push(cand);
+                        }
+                      }
+                      if (elegidas.length > 0) setLineasSel((prev) => [...prev, ...elegidas]);
+                      lineasNoEncontradas = d.lineas_investigacion_nombres.filter(
+                        (nom) => !linLista.some((l) => normAsociado(l.nombre_linea_investigacion) === normAsociado(nom))
+                      );
+                    }
+                    const tipoNoResuelto = !!(d.tipo_proyecto && !resolverOpcionCatalogo(d.tipo_proyecto, OPCIONES_TIPO_PROYECTO));
+                    const subtipoNoResuelto = !!(d.subtipo_proyecto && !resolverOpcionCatalogo(d.subtipo_proyecto, OPCIONES_SUBTIPO_PROYECTO));
                     // Productos esperados por categoría + cantidad (según catálogo de tipos de producto).
                     // Solo se asignan tipos que YA existen en la BD; si no hay coincidencia,
                     // NO se crea un tipo nuevo: se reporta en el mensaje de faltantes.
@@ -1218,13 +1421,17 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                     if (estNoEncontrados.length > 0) faltantes.push(`● Estudiantes no encontrados en BD: ${estNoEncontrados.join(', ')}.`);
                     if (semNoEncontrados.length > 0) faltantes.push(`● Semilleros no encontrados en BD: ${semNoEncontrados.join(', ')}.`);
                     if (productosNoEncontrados.length > 0) faltantes.push(`● Tipos de producto no encontrados en BD: ${productosNoEncontrados.join(', ')}.`);
+                    if (odsNoEncontrados.length > 0) faltantes.push(`● ODS no encontrados en BD: ${odsNoEncontrados.join(', ')}.`);
+                    if (lineasNoEncontradas.length > 0) faltantes.push(`● Líneas de investigación no encontradas en BD: ${lineasNoEncontradas.join(', ')}.`);
+                    if (tipoNoResuelto) faltantes.push(`● Tipo de proyecto no reconocido en el catálogo: ${d.tipo_proyecto}.`);
+                    if (subtipoNoResuelto) faltantes.push(`● Subtipo de proyecto no reconocido en el catálogo: ${d.subtipo_proyecto}.`);
                     if (principalNoEncontrado) faltantes.push(`● Investigador principal no encontrado en BD: ${d.investigador_principal_nombre}.`);
                     if (faltantes.length > 0) {
                       setSaveMessage({ type: 'error', text: `No se encontraron los siguientes datos en la BD, por favor verifique su existencia y registrelos manualmente en caso de que no existan: \n${faltantes.join('\n')}` });
                     }
                     if (!d.investigador_principal_nombre && (!d.coinvestigadores_nombres || d.coinvestigadores_nombres.length === 0) && (!d.grupos_nombres || d.grupos_nombres.length === 0) && !d.nombre_proyecto && !d.codigo) {
                       setSaveMessage({ type: 'error', text: 'No se encontraron datos reconocibles en el PDF' });
-                    } else if (coinvestNoEncontrados.length === 0 && gruposNoEncontrados.length === 0 && estNoEncontrados.length === 0 && semNoEncontrados.length === 0 && productosNoEncontrados.length === 0 && !principalNoEncontrado) {
+                    } else if (coinvestNoEncontrados.length === 0 && gruposNoEncontrados.length === 0 && estNoEncontrados.length === 0 && semNoEncontrados.length === 0 && productosNoEncontrados.length === 0 && odsNoEncontrados.length === 0 && lineasNoEncontradas.length === 0 && !tipoNoResuelto && !subtipoNoResuelto && !principalNoEncontrado) {
                       setSaveMessage({ type: 'success', text: 'Datos pre-cargados desde el PDF. Revise y complete el resto antes de guardar.' });
                     }
                   } catch (err: any) {
@@ -1473,6 +1680,231 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                 </div>
               </div>
 
+              {/* Campos valor, tipo/subtipo, descripciones y vinculaciones */}
+              <div className="form-grid" style={{ marginTop: '8px' }}>
+                <div className="form-group">
+                  <label>Valor total del proyecto</label>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={valorTotal}
+                    onChange={(e) => setValorTotal(e.target.value)}
+                    onBlur={(e) => setValorTotal(formatearMiles(e.target.value))}
+                    placeholder="50.000.000"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Tipo de proyecto</label>
+                  <select value={tipoProyecto} onChange={(e) => setTipoProyecto(e.target.value)}>
+                    <option value="">— Sin especificar —</option>
+                    {OPCIONES_TIPO_PROYECTO.map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Subtipo de proyecto</label>
+                  <select value={subtipoProyecto} onChange={(e) => setSubtipoProyecto(e.target.value)}>
+                    <option value="">— Sin especificar —</option>
+                    {OPCIONES_SUBTIPO_PROYECTO.map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group full-width">
+                  <AutocompleteInv
+                    label="Objetivos de Desarrollo Sostenible (ODS)"
+                    placeholder="Escriba para agregar ODS..."
+                    items={catOds.map((o) => ({ id: o.id_ods, nombre: o.nombre_ods }))}
+                    excludeIds={odsSel.map((o) => o.id_ods)}
+                    yaSeleccionados={odsSel.map((o) => o.nombre_ods)}
+                    onSelect={(item) => {
+                      const o = catOds.find((x) => String(x.id_ods) === String(item.id));
+                      if (o) setOdsSel((prev) => (prev.some((p) => String(p.id_ods) === String(o.id_ods)) ? prev : [...prev, o]));
+                    }}
+                    sinCoincidenciasTexto="Sin coincidencias en el catálogo ODS"
+                  />
+                  {odsSel.length > 0 && (
+                    <div className="seleccionados">
+                      {odsSel.map((o) => (
+                        <span key={String(o.id_ods)} className="chip">{o.nombre_ods}
+                          <button type="button" onClick={() => setOdsSel((prev) => prev.filter((x) => String(x.id_ods) !== String(o.id_ods)))}>✕</button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="form-group full-width">
+                  <AutocompleteInv
+                    label="Líneas de investigación"
+                    placeholder="Escriba para agregar líneas..."
+                    items={catLineas.map((l) => ({ id: l.id_linea_investigacion, nombre: l.nombre_linea_investigacion }))}
+                    excludeIds={lineasSel.map((l) => l.id_linea_investigacion)}
+                    yaSeleccionados={lineasSel.map((l) => l.nombre_linea_investigacion)}
+                    onSelect={(item) => {
+                      const l = catLineas.find((x) => String(x.id_linea_investigacion) === String(item.id));
+                      if (l) setLineasSel((prev) => (prev.some((p) => String(p.id_linea_investigacion) === String(l.id_linea_investigacion)) ? prev : [...prev, l]));
+                    }}
+                    sinCoincidenciasTexto="Sin coincidencias en el catálogo de líneas"
+                  />
+                  {lineasSel.length > 0 && (
+                    <div className="seleccionados">
+                      {lineasSel.map((l) => (
+                        <span key={String(l.id_linea_investigacion)} className="chip">{l.nombre_linea_investigacion}
+                          <button type="button" onClick={() => setLineasSel((prev) => prev.filter((x) => String(x.id_linea_investigacion) !== String(l.id_linea_investigacion)))}>✕</button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="form-group full-width">
+                  <AutocompleteInv
+                    label="Proyectos curriculares vinculados"
+                    placeholder="Escriba para agregar proyectos curriculares..."
+                    items={proysCurric.map((p) => ({ id: p.id_proyecto, nombre: p.nombre_proyecto }))}
+                    excludeIds={proysCurricSel.map((p) => p.id_proyecto)}
+                    yaSeleccionados={proysCurricSel.map((p) => p.nombre_proyecto)}
+                    onSelect={(item) => {
+                      const p = proysCurric.find((x) => Number(x.id_proyecto) === Number(item.id));
+                      if (p) setProysCurricSel((prev) => (prev.some((y) => Number(y.id_proyecto) === Number(p.id_proyecto)) ? prev : [...prev, p]));
+                    }}
+                    sinCoincidenciasTexto="Sin coincidencias (regístrelo primero en Proyectos Curriculares)"
+                  />
+                  {proysCurricSel.length > 0 && (
+                    <div className="seleccionados">
+                      {proysCurricSel.map((p) => (
+                        <span key={String(p.id_proyecto)} className="chip">{p.nombre_proyecto}
+                          <button type="button" onClick={() => setProysCurricSel((prev) => prev.filter((x) => Number(x.id_proyecto) !== Number(p.id_proyecto)))}>✕</button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Financiadores (Dinero / Especie / Monto total)</label>
+                  <AutocompleteInv
+                    label="Agregar financiador"
+                    placeholder="Escriba el nombre del financiador..."
+                    items={catFinanc
+                      .filter((c) => !financiadoresFilas.some((f) => normAsociado(f.nombre) === normAsociado(c.nombre_financiador)))
+                      .map((c) => ({ id: c.id_financiador, nombre: c.nombre_financiador }))}
+                    yaSeleccionados={financiadoresFilas.map((f) => f.nombre)}
+                    onSelect={(item) => {
+                      // Coincide con un financiador existente: se selecciona el de la BD (sin duplicarlo)
+                      const c = catFinanc.find((x) => String(x.id_financiador) === String(item.id));
+                      if (c) setFinanciadoresFilas((prev) => [...prev, { nombre: c.nombre_financiador, dinero: '', especie: '', montoTotal: '' }]);
+                    }}
+                    inlineCreate={{
+                      botonTexto: 'Crear financiador',
+                      guardandoTexto: 'Guardando...',
+                      onGuardar: async (texto) => {
+                        try {
+                          const res = await crearFinanciador(texto);
+                          const fila = res.data;
+                          if (fila) {
+                            setCatFinanc((prev) => (prev.some((p) => String(p.id_financiador) === String(fila.id_financiador)) ? prev : [...prev, fila]));
+                            setFinanciadoresFilas((prev) => [...prev, { nombre: fila.nombre_financiador, dinero: '', especie: '', montoTotal: '' }]);
+                          }
+                        } catch (err: any) {
+                          setSaveMessage({ type: 'error', text: err?.message || 'Error al crear el financiador' });
+                        }
+                      }
+                    }}
+                    sinCoincidenciasTexto="No existe en la base de datos; créelo con el botón de abajo"
+                  />
+                  <div className="financiadores-tabla">
+                    <div className="financiador-cabecera">
+                      <span>Financiador</span>
+                      <span>Dinero</span>
+                      <span>Especie</span>
+                      <span>Monto total</span>
+                      <span aria-hidden="true"></span>
+                    </div>
+                    {financiadoresFilas.map((f, idx) => (
+                      <div className="financiador-fila" key={idx}>
+                        <input
+                          type="text"
+                          value={f.nombre}
+                          onChange={(e) => setFinanciadoresFilas((prev) => prev.map((x, i) => (i === idx ? { ...x, nombre: e.target.value } : x)))}
+                          placeholder="Nombre del financiador"
+                        />
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={f.dinero}
+                          onChange={(e) => setFinanciadoresFilas((prev) => prev.map((x, i) => (i === idx ? { ...x, dinero: e.target.value } : x)))}
+                          onBlur={(e) => setFinanciadoresFilas((prev) => prev.map((x, i) => (i === idx ? { ...x, dinero: formatearMiles(e.target.value) } : x)))}
+                          placeholder="0"
+                        />
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={f.especie}
+                          onChange={(e) => setFinanciadoresFilas((prev) => prev.map((x, i) => (i === idx ? { ...x, especie: e.target.value } : x)))}
+                          onBlur={(e) => setFinanciadoresFilas((prev) => prev.map((x, i) => (i === idx ? { ...x, especie: formatearMiles(e.target.value) } : x)))}
+                          placeholder="0"
+                        />
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={f.montoTotal}
+                          onChange={(e) => setFinanciadoresFilas((prev) => prev.map((x, i) => (i === idx ? { ...x, montoTotal: e.target.value } : x)))}
+                          onBlur={(e) => setFinanciadoresFilas((prev) => prev.map((x, i) => (i === idx ? { ...x, montoTotal: formatearMiles(e.target.value) } : x)))}
+                          placeholder="0"
+                        />
+                        <button
+                          type="button"
+                          className="btn-quitar"
+                          onClick={() => setFinanciadoresFilas((prev) => prev.filter((_, i) => i !== idx))}
+                        >✕</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Resumen ejecutivo</label>
+                  <textarea
+                    rows={4}
+                    value={resumen}
+                    onChange={(e) => setResumen(e.target.value)}
+                    placeholder="Resumen ejecutivo del proyecto (sección 9 de la ficha)"
+                  />
+                </div>
+                <div className="form-group full-width">
+                  <label>Problema de investigación</label>
+                  <textarea
+                    rows={4}
+                    value={problemaInv}
+                    onChange={(e) => setProblemaInv(e.target.value)}
+                    placeholder="Problema de investigación"
+                  />
+                </div>
+                <div className="form-group full-width">
+                  <label>Pregunta del problema</label>
+                  <textarea
+                    rows={3}
+                    value={preguntaProb}
+                    onChange={(e) => setPreguntaProb(e.target.value)}
+                    placeholder="Pregunta del problema"
+                  />
+                </div>
+                <div className="form-group full-width">
+                  <label>Objetivo general</label>
+                  <textarea
+                    rows={3}
+                    value={objetivoGen}
+                    onChange={(e) => setObjetivoGen(e.target.value)}
+                    placeholder="Objetivo general del proyecto"
+                  />
+                </div>
+
+              </div>
+
               <div className="form-buttons">
                 <div className="form-buttons-right">
                   <button type="button" onClick={volverALista} className="btn-cancelar" disabled={saving}>Cancelar</button>
@@ -1551,6 +1983,15 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                 {proyecto.convocatoria && (
                   <div className="detalle-item"><label>Convocatoria:</label><span>{proyecto.convocatoria}</span></div>
                 )}
+                {proyecto.valor_total !== null && proyecto.valor_total !== undefined && proyecto.valor_total !== '' && (
+                  <div className="detalle-item"><label>Valor total:</label><span>{formatearMoneda(proyecto.valor_total)}</span></div>
+                )}
+                {proyecto.nombre_tipo_proyecto && (
+                  <div className="detalle-item"><label>Tipo de proyecto:</label><span>{proyecto.nombre_tipo_proyecto}</span></div>
+                )}
+                {proyecto.nombre_subtipo_proyecto && (
+                  <div className="detalle-item"><label>Subtipo de proyecto:</label><span>{proyecto.nombre_subtipo_proyecto}</span></div>
+                )}
                 {proyecto.nombre_investigador && (
                   <div className="detalle-item full-width"><label>Investigador Principal:</label><span>{proyecto.nombre_investigador}</span></div>
                 )}
@@ -1564,6 +2005,104 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                 <div className="detalle-item"><label>Número Acta Cierre:</label><span>{proyecto.num_acta_cierre || 'Pendiente'}</span></div>
               </div>
             </div>
+
+              <>
+                                <div className="detalle-seccion">
+                  <h3>Objetivos de Desarrollo Sostenible (ODS) ({proyecto.ods?.length || 0})</h3>
+                  {proyecto.ods && proyecto.ods.length > 0 ? (
+                    <div className="lista-asociados">
+                      {proyecto.ods.map((o) => (
+                        <div key={o.id_ods} className="asociado-item">
+                          <span className="asociado-nombre">{o.nombre_ods}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (<p className="sin-datos">No hay ODS vinculados</p>)}
+                </div>
+
+                <div className="detalle-seccion">
+                  <h3>Líneas de Investigación ({proyecto.lineas_investigacion?.length || 0})</h3>
+                  {proyecto.lineas_investigacion && proyecto.lineas_investigacion.length > 0 ? (
+                    <div className="lista-asociados">
+                      {proyecto.lineas_investigacion.map((l) => (
+                        <div key={l.id_linea_investigacion} className="asociado-item">
+                          <span className="asociado-nombre">{l.nombre_linea_investigacion}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (<p className="sin-datos">No hay líneas de investigación vinculadas</p>)}
+                </div>
+
+                <div className="detalle-seccion">
+                  <h3>Proyectos Curriculares ({proyecto.proyectos_curriculares?.length || 0})</h3>
+                  {proyecto.proyectos_curriculares && proyecto.proyectos_curriculares.length > 0 ? (
+                    <div className="lista-asociados">
+                      {proyecto.proyectos_curriculares.map((pc) => (
+                        <div key={String(pc.id_proyecto)} className="asociado-item">
+                          <span className="asociado-nombre">{pc.nombre_proyecto}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (<p className="sin-datos">No hay proyectos curriculares vinculados</p>)}
+                </div>
+
+                <div className="detalle-seccion">
+                  <h3>Financiadores ({proyecto.financiadores?.length || 0})</h3>
+                  {proyecto.financiadores && proyecto.financiadores.length > 0 ? (
+                    <div className="financiadores-tabla">
+                      <div className="financiador-cabecera">
+                        <span>Financiador</span>
+                        <span>Dinero</span>
+                        <span>Especie</span>
+                        <span>Monto total</span>
+                        <span aria-hidden="true"></span>
+                      </div>
+                      {proyecto.financiadores.map((f, i) => (
+                        <div className="financiador-fila solo-lectura" key={f.id_financiador || i}>
+                          <span>{f.nombre_financiador}</span>
+                          <span>{formatearMoneda(f.dinero)}</span>
+                          <span>{formatearMoneda(f.especie)}</span>
+                          <span>{formatearMoneda(f.monto_total)}</span>
+                          <span aria-hidden="true"></span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (<p className="sin-datos">No hay financiadores registrados</p>)}
+                </div>
+
+{(proyecto.resumen || proyecto.problema_investigacion || proyecto.pregunta_problema || proyecto.objetivo_general) && (
+                  <div className="detalle-seccion">
+                    <h3>Descripciones del Proyecto</h3>
+                    <div className="detalle-descripciones">
+                      {proyecto.resumen && (
+                        <div className="desc-bloque">
+                          <label>Resumen ejecutivo</label>
+                          <p>{proyecto.resumen}</p>
+                        </div>
+                      )}
+                      {proyecto.problema_investigacion && (
+                        <div className="desc-bloque">
+                          <label>Problema de investigación</label>
+                          <p>{proyecto.problema_investigacion}</p>
+                        </div>
+                      )}
+                      {proyecto.pregunta_problema && (
+                        <div className="desc-bloque">
+                          <label>Pregunta del problema</label>
+                          <p>{proyecto.pregunta_problema}</p>
+                        </div>
+                      )}
+                      {proyecto.objetivo_general && (
+                        <div className="desc-bloque">
+                          <label>Objetivo general</label>
+                          <p>{proyecto.objetivo_general}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+              </>
 
             <div className="detalle-seccion">
               <h3>Coinvestigadores ({proyecto.coinvestigadores?.length || 0})</h3>

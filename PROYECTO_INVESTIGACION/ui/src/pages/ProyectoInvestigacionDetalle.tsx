@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { obtenerProyectoInvestigacionPorId } from '../services/api';
 import type { ProyectoInvestigacion } from '../services/api';
+import { formatearMoneda } from '../utils/formatoInv';
 import '../styles/ProyectosInvestigacion.css';
 
 interface ProyectoInvestigacionDetalleProps {
@@ -158,6 +159,24 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
                   <span>{proyecto.convocatoria}</span>
                 </div>
               )}
+              {proyecto.valor_total !== null && proyecto.valor_total !== undefined && proyecto.valor_total !== '' && (
+                <div className="detalle-item">
+                  <label>Valor total:</label>
+                  <span>{formatearMoneda(proyecto.valor_total)}</span>
+                </div>
+              )}
+              {proyecto.nombre_tipo_proyecto && (
+                <div className="detalle-item">
+                  <label>Tipo de proyecto:</label>
+                  <span>{proyecto.nombre_tipo_proyecto}</span>
+                </div>
+              )}
+              {proyecto.nombre_subtipo_proyecto && (
+                <div className="detalle-item">
+                  <label>Subtipo de proyecto:</label>
+                  <span>{proyecto.nombre_subtipo_proyecto}</span>
+                </div>
+              )}
               {proyecto.nombre_investigador && (
                 <div className="detalle-item full-width">
                   <label>Investigador Principal:</label>
@@ -182,7 +201,78 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
             </div>
           </div>
 
-          {/* 3. Coinvestigadores */}
+          <div className="detalle-seccion">
+            <h3>Objetivos de Desarrollo Sostenible (ODS) ({proyecto.ods?.length || 0})</h3>
+            {proyecto.ods && proyecto.ods.length > 0 ? (
+              <div className="lista-asociados">
+                {proyecto.ods.map((o) => (
+                  <div key={o.id_ods} className="asociado-item">
+                    <span className="asociado-nombre">{o.nombre_ods}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="sin-datos">No hay ODS vinculados</p>
+            )}
+          </div>
+
+          <div className="detalle-seccion">
+            <h3>Líneas de Investigación ({proyecto.lineas_investigacion?.length || 0})</h3>
+            {proyecto.lineas_investigacion && proyecto.lineas_investigacion.length > 0 ? (
+              <div className="lista-asociados">
+                {proyecto.lineas_investigacion.map((l) => (
+                  <div key={l.id_linea_investigacion} className="asociado-item">
+                    <span className="asociado-nombre">{l.nombre_linea_investigacion}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="sin-datos">No hay líneas de investigación vinculadas</p>
+            )}
+          </div>
+
+          <div className="detalle-seccion">
+            <h3>Proyectos Curriculares ({proyecto.proyectos_curriculares?.length || 0})</h3>
+            {proyecto.proyectos_curriculares && proyecto.proyectos_curriculares.length > 0 ? (
+              <div className="lista-asociados">
+                {proyecto.proyectos_curriculares.map((pc) => (
+                  <div key={String(pc.id_proyecto)} className="asociado-item">
+                    <span className="asociado-nombre">{pc.nombre_proyecto}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="sin-datos">No hay proyectos curriculares vinculados</p>
+            )}
+          </div>
+
+          {/* 4. Coinvestigadores */}
+          <div className="detalle-seccion">
+            <h3>Financiadores ({proyecto.financiadores?.length || 0})</h3>
+            {proyecto.financiadores && proyecto.financiadores.length > 0 ? (
+              <div className="financiadores-tabla">
+                <div className="financiador-cabecera">
+                  <span>Financiador</span>
+                  <span>Dinero</span>
+                  <span>Especie</span>
+                  <span>Monto total</span>
+                  <span aria-hidden="true"></span>
+                </div>
+                {proyecto.financiadores.map((f, i) => (
+                  <div className="financiador-fila solo-lectura" key={f.id_financiador || i}>
+                    <span>{f.nombre_financiador}</span>
+                    <span>{formatearMoneda(f.dinero)}</span>
+                    <span>{formatearMoneda(f.especie)}</span>
+                    <span>{formatearMoneda(f.monto_total)}</span>
+                    <span aria-hidden="true"></span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="sin-datos">No hay financiadores registrados</p>
+            )}
+          </div>
+
           <div className="detalle-seccion">
             <h3>Coinvestigadores ({proyecto.coinvestigadores?.length || 0})</h3>
             {proyecto.coinvestigadores && proyecto.coinvestigadores.length > 0 ? (
@@ -254,6 +344,39 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
               <p className="sin-datos">No hay semilleros asociados</p>
             )}
           </div>
+
+          {/* Descripciones del proyecto */}
+          {(proyecto.resumen || proyecto.problema_investigacion || proyecto.pregunta_problema || proyecto.objetivo_general) && (
+            <div className="detalle-seccion">
+              <h3>Descripciones del Proyecto</h3>
+              <div className="detalle-descripciones">
+                {proyecto.resumen && (
+                  <div className="desc-bloque">
+                    <label>Resumen ejecutivo</label>
+                    <p>{proyecto.resumen}</p>
+                  </div>
+                )}
+                {proyecto.problema_investigacion && (
+                  <div className="desc-bloque">
+                    <label>Problema de investigación</label>
+                    <p>{proyecto.problema_investigacion}</p>
+                  </div>
+                )}
+                {proyecto.pregunta_problema && (
+                  <div className="desc-bloque">
+                    <label>Pregunta del problema</label>
+                    <p>{proyecto.pregunta_problema}</p>
+                  </div>
+                )}
+                {proyecto.objetivo_general && (
+                  <div className="desc-bloque">
+                    <label>Objetivo general</label>
+                    <p>{proyecto.objetivo_general}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* 7. Productos Esperados */}
           <div className="detalle-seccion">

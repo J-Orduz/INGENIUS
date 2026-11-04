@@ -403,6 +403,23 @@
   flex-shrink: 0;
 }
 
+.modificacion-proyinv-container .btn-agregar-fila {
+  align-self: flex-start;
+  padding: 8px 14px;
+  background-color: var(--primary-color);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: var(--transition);
+}
+
+.modificacion-proyinv-container .btn-agregar-fila:hover {
+  background-color: var(--secondary-color);
+}
+
 /* Novedad */
 .modificacion-proyinv-container .novedad-seccion {
   border-top: 3px solid var(--secondary-color);

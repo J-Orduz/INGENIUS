@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import re
 from typing import Any, Dict, List, Optional
 from backend.shared.domain.errors import ValidationError
 
@@ -10,6 +11,23 @@ CAMPOS_INFORME_ACTUALIZABLES = {"nombre_informe", "fecha_solicitud", "estado"}
 
 def _texto(valor: Any) -> str:
     return str(valor).strip()
+
+
+def _parse_valor_total(valor: Any) -> float:
+    """Acepta 50000000, 50000000.0, "50,000,000.00" o "$50,000,000.00"."""
+    if isinstance(valor, str):
+        t = valor.replace("$", "").replace("\xa0", " ").strip()
+        t = re.sub(r"[^0-9,.\-]", "", t)
+        if "," in t and "." in t:
+            if t.rfind(",") > t.rfind("."):
+                t = t.replace(".", "").replace(",", ".")
+            else:
+                t = t.replace(",", "")
+        elif "," in t:
+            partes = t.split(",")
+            t = "".join(partes) if len(partes) > 1 and len(partes[-1]) == 3 else t.replace(",", ".")
+        valor = t
+    return float(valor)
 
 
 def validar_creacion(datos: Dict[str, Any]) -> Dict[str, Any]:
@@ -32,7 +50,7 @@ def validar_creacion(datos: Dict[str, Any]) -> Dict[str, Any]:
         raise ValidationError(
             f"Estado no valido. Valores permitidos: {', '.join(sorted(ESTADOS_VALIDOS))}"
         )
-    return {
+    limpio = {
         "nombre_proyecto": _texto(nombre),
         "estado": estado,
         "codigo": _texto(codigo),
@@ -42,7 +60,35 @@ def validar_creacion(datos: Dict[str, Any]) -> Dict[str, Any]:
         "fecha_aprob_cierre_comite": datos.get("fecha_aprob_cierre_comite"),
         "num_acta_cierre": datos.get("num_acta_cierre"),
         "investigador_principal_id": datos.get("investigador_principal_id"),
+        "valor_total": datos.get("valor_total"),
+        "resumen": datos.get("resumen"),
+        "problema_investigacion": datos.get("problema_investigacion"),
+        "pregunta_problema": datos.get("pregunta_problema"),
+        "objetivo_general": datos.get("objetivo_general"),
+        "tipo_proyecto_id": datos.get("tipo_proyecto_id"),
+        "subtipo_proyecto_id": datos.get("subtipo_proyecto_id"),
+        "tipo_proyecto": datos.get("tipo_proyecto"),
+        "subtipo_proyecto": datos.get("subtipo_proyecto"),
     }
+    if isinstance(limpio["valor_total"], str) and not limpio["valor_total"].strip():
+        limpio["valor_total"] = None
+    if limpio["valor_total"] is not None:
+        try:
+            limpio["valor_total"] = _parse_valor_total(limpio["valor_total"])
+        except (TypeError, ValueError):
+            raise ValidationError("El valor total del proyecto debe ser numerico")
+        if limpio["valor_total"] < 0:
+            raise ValidationError("El valor total del proyecto no puede ser negativo")
+    return limpio
+
+
+CAMPOS_ACTUALIZABLES = {
+    "nombre_proyecto", "estado", "codigo", "fecha_inicio", "fecha_finalizacion",
+    "convocatoria", "fecha_aprob_cierre_comite", "num_acta_cierre",
+    "investigador_principal_id", "valor_total", "resumen", "problema_investigacion",
+    "pregunta_problema", "objetivo_general", "tipo_proyecto_id", "subtipo_proyecto_id",
+    "tipo_proyecto", "subtipo_proyecto",
+}
 
 
 def validar_actualizacion(datos: Dict[str, Any]) -> Dict[str, Any]:
@@ -66,6 +112,18 @@ def validar_actualizacion(datos: Dict[str, Any]) -> Dict[str, Any]:
             raise ValidationError(
                 f"Estado no valido. Valores permitidos: {', '.join(sorted(ESTADOS_VALIDOS))}"
             )
+    limpios = {k: v for k, v in limpios.items() if k in CAMPOS_ACTUALIZABLES}
+    if not limpios:
+        raise ValidationError("No se proporcionaron campos validos para actualizar")
+    if isinstance(limpios.get("valor_total"), str) and not str(limpios["valor_total"]).strip():
+        limpios["valor_total"] = None
+    if limpios.get("valor_total") is not None:
+        try:
+            limpios["valor_total"] = _parse_valor_total(limpios["valor_total"])
+        except (TypeError, ValueError):
+            raise ValidationError("El valor total del proyecto debe ser numerico")
+        if limpios["valor_total"] < 0:
+            raise ValidationError("El valor total del proyecto no puede ser negativo")
     return limpios
 
 
@@ -105,9 +163,70 @@ def validar_productos_entregados(productos: List[Dict[str, Any]]) -> None:
             )
 
 
+def validar_nombres_asociados(nombres: Any, etiqueta: str) -> List[str]:
+    """Lista de nombres libres (ODS / líneas): lista de textos no vacíos (vacía = desvincula)."""
+    if not isinstance(nombres, list):
+        raise ValidationError(f"La lista de {etiqueta}s debe ser una lista")
+    limpios = []
+    for i, nombre in enumerate(nombres):
+        if not nombre or not _texto(nombre):
+            raise ValidationError(f"El {etiqueta} en la posición {i + 1} está vacío")
+        if len(_texto(nombre)) > 300:
+            raise ValidationError(f"El {etiqueta} en la posición {i + 1} supera 300 caracteres")
+        limpios.append(_texto(nombre))
+    return limpios
+
+
+def validar_financiadores(financiadores: Any) -> List[Dict[str, Any]]:
+    if not isinstance(financiadores, list):
+        raise ValidationError("La lista de financiadores debe ser una lista")
+    limpios: List[Dict[str, Any]] = []
+    for i, fin in enumerate(financiadores):
+        if not isinstance(fin, dict):
+            raise ValidationError(f"El financiador en la posición {i + 1} no es válido")
+        nombre = fin.get("nombre_financiador") or fin.get("nombre")
+        if not nombre or not _texto(nombre):
+            raise ValidationError(f"El financiador en la posición {i + 1} no tiene nombre")
+        if len(_texto(nombre)) > 400:
+            raise ValidationError(f"El financiador en la posición {i + 1} supera 400 caracteres")
+        item: Dict[str, Any] = {"nombre_financiador": _texto(nombre)}
+        for campo in ("dinero", "especie", "monto_total"):
+            valor = fin.get(campo)
+            if valor is None or (isinstance(valor, str) and not _texto(valor)):
+                item[campo] = None
+                continue
+            try:
+                item[campo] = _parse_valor_total(valor)
+            except (TypeError, ValueError):
+                raise ValidationError(f"El campo '{campo}' del financiador en la posición {i + 1} debe ser numérico")
+            if item[campo] < 0:
+                raise ValidationError(f"El campo '{campo}' del financiador en la posición {i + 1} no puede ser negativo")
+        limpios.append(item)
+    return limpios
+
+
+def validar_proyectos_curriculares(ids: Any) -> List[int]:
+    if not isinstance(ids, list):
+        raise ValidationError("La lista de proyectos curriculares debe ser una lista")
+    limpios: List[int] = []
+    for i, pid in enumerate(ids):
+        try:
+            limpios.append(int(pid))
+        except (TypeError, ValueError):
+            raise ValidationError(f"El proyecto curricular en la posición {i + 1} debe ser un ID numérico")
+    return limpios
+
+
 @dataclass(frozen=True)
 class ProyectoInvestigacion:
     id_proyecto_investigacion: Optional[str]
     nombre_proyecto: str
     codigo: str
     estado: str = "VIGENTE"
+    valor_total: Optional[float] = None
+    resumen: Optional[str] = None
+    problema_investigacion: Optional[str] = None
+    pregunta_problema: Optional[str] = None
+    objetivo_general: Optional[str] = None
+    tipo_proyecto_id: Optional[str] = None
+    subtipo_proyecto_id: Optional[str] = None

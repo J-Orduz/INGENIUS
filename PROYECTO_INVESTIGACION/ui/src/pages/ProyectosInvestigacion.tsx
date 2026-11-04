@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { obtenerProyectosInvestigacion } from '../services/api';
 import type { ProyectoInvestigacion } from '../services/api';
+import { formatearMoneda } from '../utils/formatoInv';
 import '../styles/ProyectosInvestigacion.css';
 
 interface ProyectosInvestigacionProps {
@@ -151,6 +152,12 @@ const ProyectosInvestigacion: React.FC<ProyectosInvestigacionProps> = ({ onNavig
                 <div className="card-content-simple">
                   <p><strong>Código:</strong> {proyecto.codigo}</p>
                   <p><strong>Estado:</strong> {proyecto.estado}</p>
+                  {proyecto.valor_total !== null && proyecto.valor_total !== undefined && proyecto.valor_total !== '' && (
+                    <p><strong>Valor total:</strong> {formatearMoneda(proyecto.valor_total)}</p>
+                  )}
+                  {proyecto.nombre_tipo_proyecto && (
+                    <p><strong>Tipo de proyecto:</strong> {proyecto.nombre_tipo_proyecto}</p>
+                  )}
                   {proyecto.convocatoria && (
                     <p><strong>Convocatoria:</strong> {proyecto.convocatoria}</p>
                   )}
