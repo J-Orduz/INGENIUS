@@ -11,6 +11,7 @@ from backend.cuadro_maestro.infrastructure.api.router import router as cuadro_ma
 from backend.grupos_investigacion.infrastructure.api.router import router as grupos_router
 from backend.novedades.infrastructure.api.router import router as novedades_router
 from backend.personas.infrastructure.api.router import router as personas_router
+from backend.estadisticas_proyectos.infrastructure.api.router import router as estadisticas_proyectos_router
 from backend.productividad.infrastructure.api.router import router as productividad_router
 from backend.proyectos_curriculares.infrastructure.api.router import router as proyectos_curriculares_router
 from backend.proyectos_investigacion.infrastructure.api.router import router as proyectos_investigacion_router
@@ -30,6 +31,7 @@ app.include_router(novedades_router)
 app.include_router(personas_router)
 app.include_router(productividad_router)
 app.include_router(proyectos_curriculares_router)
+app.include_router(estadisticas_proyectos_router)
 app.include_router(proyectos_investigacion_router)
 app.include_router(revistas_router)
 app.include_router(semilleros_router)

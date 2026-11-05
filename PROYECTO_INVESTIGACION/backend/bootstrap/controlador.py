@@ -28,6 +28,13 @@ from backend.personas.infrastructure.adapters.mysql_repository import (
     MySQLEstudianteRepository,
     MySQLInvestigadorRepository,
 )
+from backend.estadisticas_proyectos.application.service import EstadisticasProyectosService
+from backend.estadisticas_proyectos.infrastructure.exports.excel_exporter import (
+    ExcelEstadisticasProyectosExporter,
+)
+from backend.estadisticas_proyectos.infrastructure.adapters.estadisticas_mysql import (
+    EstadisticasProyectoMySQLQuery,
+)
 from backend.productividad.application.service import ProductividadService
 from backend.productividad.infrastructure.exports.excel_exporter import ExcelProductividadExporter
 from backend.productividad.infrastructure.adapters.mysql_consultas import MySQLProductividadQuery
@@ -94,6 +101,11 @@ class Container:
 
     def productividad(self) -> ProductividadService:
         return ProductividadService(MySQLProductividadQuery(), ExcelProductividadExporter())
+
+    def estadisticas_proyectos(self) -> EstadisticasProyectosService:
+        return EstadisticasProyectosService(
+            EstadisticasProyectoMySQLQuery(), ExcelEstadisticasProyectosExporter()
+        )
 
     def cuadro_maestro(self) -> CuadroMaestroService:
         return CuadroMaestroService(MySQLCuadroMaestroQuery(), ExcelCuadroMaestroExporter())
@@ -169,6 +181,10 @@ def get_alerta_service() -> AlertaService:
 
 def get_productividad_service() -> ProductividadService:
     return get_container().productividad()
+
+
+def get_estadisticas_proyectos_service() -> EstadisticasProyectosService:
+    return get_container().estadisticas_proyectos()
 
 
 def get_cuadro_maestro_service() -> CuadroMaestroService:
