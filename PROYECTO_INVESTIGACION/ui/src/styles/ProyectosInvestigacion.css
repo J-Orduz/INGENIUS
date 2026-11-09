@@ -422,8 +422,6 @@
   color: var(--text-dark);
 }
 
-/* Nuevos campos: descripciones, financiadores y vínculos */
-
 .detalle-descripciones {
   display: flex;
   flex-direction: column;

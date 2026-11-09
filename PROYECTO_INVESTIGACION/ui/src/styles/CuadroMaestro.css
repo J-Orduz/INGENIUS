@@ -72,6 +72,14 @@
   transform: translateY(-2px);
 }
 
+/* En .page-header el botón está centrado con transform: translateY(-50%);
+   sin esta regla el :hover reemplazaba ese centrado (mayor especificidad que
+   .page-header .btn-export) y el botón "se bajaba" al poner el cursor encima.
+   Se mantiene el centrado y se le agrega el mismo despegue de 2px. */
+.page-header .btn-export:hover:not(:disabled) {
+  transform: translateY(calc(-50% - 2px));
+}
+
 .btn-export:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -292,6 +300,11 @@
   .page-header .btn-export {
     position: static;
     transform: none;
+  }
+
+  /* Con el botón en flujo normal el hover vuelve al despegue simple de 2px */
+  .page-header .btn-export:hover:not(:disabled) {
+    transform: translateY(-2px);
   }
   
   .summary-card {

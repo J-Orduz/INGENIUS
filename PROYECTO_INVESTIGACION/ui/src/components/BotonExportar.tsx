@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import type { FiltrosProductividad } from '../services/api';
+import type { FiltrosProductividad, FiltrosEstadisticasProyecto } from '../services/api';
 
 interface BotonExportarProps {
-  filtros: FiltrosProductividad;
+  filtros: FiltrosProductividad | FiltrosEstadisticasProyecto;
   onExport: (ruta: string, nombre: string) => Promise<void>;
 }
 

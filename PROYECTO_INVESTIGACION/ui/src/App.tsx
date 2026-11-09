@@ -17,6 +17,7 @@ import ModificacionSemilleros from './pages/ModificacionSemilleros';
 import ModificacionInvestigadores from './pages/ModificacionInvestigadores';
 import ModificacionProyectosInvestigacion from './pages/ModificacionProyectosInvestigacion';
 import ProyectosInvestigacion from './pages/ProyectosInvestigacion';
+import EstadisticasProyectos from './pages/EstadisticasProyectos';
 import ProyectoInvestigacionDetalle from './pages/ProyectoInvestigacionDetalle';
 import Ayuda from './components/Ayuda';
 import './styles/variables.css';
@@ -137,6 +138,8 @@ function App() {
         return <ModificacionProyectosInvestigacion onNavigate={handleNavigate} />;
       case 'proyectos-investigacion':
         return <ProyectosInvestigacion onNavigate={handleNavigate} />;
+      case 'estadisticas-proyectos':
+        return <EstadisticasProyectos onNavigate={handleNavigate} />;
       case 'proyecto-investigacion-detalle':
         return <ProyectoInvestigacionDetalle onNavigate={handleNavigate} idProyecto={selectedProyectoInvId} />;
       default:
