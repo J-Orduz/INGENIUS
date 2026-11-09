@@ -1,0 +1,117 @@
+/* Página de Estadísticas de Proyectos de Investigación.
+   Reutiliza las clases de Productividad.css (filtros, gráficos, tablas,
+   paginación, tooltips) y agrega solo lo específico de esta vista. */
+
+.estadisticas-container {
+  padding: var(--spacing-lg) 0;
+  width: 100%;
+  min-height: calc(100vh - 140px);
+}
+
+/* Los dos anillos van lado a lado con el mismo ancho */
+.grafico-anillo-col {
+  flex: 1;
+  min-width: 340px;
+}
+
+/* Viñetas de los anillos */
+.leyenda-pastel .leyenda-item {
+  font-size: 0.9rem;
+}
+
+/* Resumen de subtipos debajo del primer anillo */
+.resumen-subtipos {
+  margin-top: var(--spacing-md);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--bg-gray);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.resumen-linea {
+  font-size: 0.95rem;
+  color: var(--text-dark);
+}
+
+.resumen-linea.principal {
+  font-size: 1.05rem;
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+.resumen-linea.detalle {
+  padding-left: 1.5rem;
+  color: var(--text-light);
+  font-size: 0.9rem;
+}
+
+.resumen-linea strong {
+  color: var(--secondary-color);
+  font-weight: 600;
+}
+
+/* Títulos de las secciones de tablas */
+.estadisticas-titulo-seccion {
+  color: var(--primary-color);
+  font-size: 1.15rem;
+  margin-bottom: var(--spacing-sm);
+}
+
+/* Tablas de estadísticas: más compactas que la de productividad */
+.tabla-estadisticas {
+  min-width: 500px;
+}
+
+.tabla-estadisticas td.nombre-producto {
+  min-width: 300px;
+  max-width: none;
+}
+
+.monto-cell {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La primera columna de los montos/cantidades se centra */
+.tabla-estadisticas th:nth-child(2),
+.tabla-estadisticas th:nth-child(3),
+.tabla-estadisticas th:nth-child(4) {
+  text-align: right;
+}
+
+.tabla-estadisticas td.year-cell {
+  text-align: right;
+}
+
+/* Botón "Exportar a Excel" del encabezado. */
+.page-header .btn-exportar-excel:hover {
+  transform: translateY(calc(-50% - 2px));
+}
+
+/* Responsive: en .page-header el botón pasa a flujo normal (transform: none),
+   así que el hover vuelve al despegue simple de 2px. */
+@media (max-width: 768px) {
+  .page-header .btn-exportar-excel:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Controles de paginación y mensaje "Mostrando..." debajo de la tabla de
+   financiadores (la clase .tabla-header-controls trae margen inferior). */
+.estadisticas-controles-inferiores {
+  margin-top: var(--spacing-md);
+  margin-bottom: 0;
+}
+
+/* Responsive: los anillos se apilan */
+@media (max-width: 768px) {
+  .grafico-anillo-col {
+    min-width: 100%;
+  }
+
+  .tabla-estadisticas {
+    min-width: 100%;
+  }
+}

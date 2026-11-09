@@ -1296,6 +1296,125 @@ export async function obtenerProyectosInvestigacion(): Promise<ApiResponse<Proye
   }
 }
 
+// ESTADÍSTICAS DE PROYECTOS DE INVESTIGACIÓN (gráficas, tablas y exportación)
+
+// Filtros de la consulta de estadísticas (todos opcionales y excluyentes
+// entre año específico y rango de años — lo valida el backend con 400).
+export interface FiltrosEstadisticasProyecto {
+  anio_especifico?: number;
+  anio_inicio?: number;
+  anio_fin?: number;
+  proyecto_curricular_id?: number;
+  grupo_id?: number;
+}
+
+export interface DatoAnillo {
+  nombre: string;
+  cantidad: number;
+  porcentaje: number;
+}
+
+export interface DatoEstadoAnillo {
+  estado: string;
+  nombre: string;
+  cantidad: number;
+  porcentaje: number;
+}
+
+export interface ResumenSubtipos {
+  total_pi: number;
+  proyectos_internos: number;
+  interno_especie: number;
+  interno_dinero: number;
+  proyectos_externos: number;
+  externo_especie: number;
+  externo_dinero: number;
+}
+
+export interface DesgloseTipo {
+  nombre: string;
+  cantidad: number;
+  porcentaje: number;
+  especie: number;
+  dinero: number;
+}
+
+export interface FinanciadorEstadistica {
+  nombre_financiador: string;
+  cantidad_proyectos: number;
+  monto_especie: number;
+  monto_dinero: number;
+}
+
+export interface ProyectoListaEstadistica {
+  id_proyecto_investigacion: string;
+  nombre_proyecto: string;
+  estado: string;
+  nombre_tipo: string;
+  nombre_subtipo: string;
+  fecha_inicio: string;
+  fecha_finalizacion: string;
+}
+
+export interface DatosEstadisticasProyecto {
+  filtros: FiltrosEstadisticasProyecto;
+  total_proyectos: number;
+  subtipos: {
+    donut: DatoAnillo[];
+    resumen: ResumenSubtipos;
+    desglose: DesgloseTipo[];
+  };
+  tipos: DatoAnillo[];
+  estados: DatoEstadoAnillo[];
+  financiadores: FinanciadorEstadistica[];
+  proyectos: ProyectoListaEstadistica[];
+}
+
+// Consultar estadísticas de proyectos (sin filtros devuelve todos los PI)
+export async function consultarEstadisticasProyecto(
+  filtros: FiltrosEstadisticasProyecto
+): Promise<ApiResponse<DatosEstadisticasProyecto>> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/estadisticas`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(filtros || {})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    }
+    return data;
+  } catch (error) {
+    console.error('Error consultando estadísticas de proyectos:', error);
+    throw error;
+  }
+}
+
+// Exportar estadísticas de proyectos a Excel (4 hojas: Subtipos, Estados,
+// Financiadores y Proyectos), con o sin filtros.
+export async function exportarEstadisticasProyecto(
+  filtros: FiltrosEstadisticasProyecto,
+  ruta: string,
+  nombre_excel: string
+): Promise<any> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/estadisticas/exportar-excel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filtros, ruta, nombre_excel })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.detail || `Error HTTP: ${response.status}`);
+    }
+    return data;
+  } catch (error) {
+    console.error('Error exportando estadísticas de proyectos:', error);
+    throw error;
+  }
+}
+
 export interface ProductoEsperadoExtraccion {
   categoria: string;
   cantidad: number;
