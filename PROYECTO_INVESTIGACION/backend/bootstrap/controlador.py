@@ -5,6 +5,11 @@ from functools import lru_cache
 from backend.alertas.application.service import AlertaService
 from backend.alertas.infrastructure.adapters.mysql_repository import MySQLAlertaRepository
 from backend.alertas.infrastructure.adapters.brevo_mailer import BrevoMailer
+from backend.auth.application.service import AuthService
+from backend.auth.infrastructure.adapters.bcrypt_hasher import BcryptPasswordHasher
+from backend.auth.infrastructure.adapters.jwt_token_service import JwtTokenService
+from backend.auth.infrastructure.adapters.microsoft_verifier import MicrosoftIdTokenVerifier
+from backend.auth.infrastructure.adapters.mysql_usuario_repository import MySQLUsuarioRepository
 from backend.actualizacion_productos.application.importador_excel import ImportadorExcelService
 from backend.actualizacion_productos.application.service import ActualizacionProductosService
 from backend.actualizacion_productos.infrastructure.grup_lac.actualizador import GrupLacActualizador
@@ -136,6 +141,15 @@ class Container:
     def verificaciones(self) -> VerificacionService:
         return VerificacionService(MySQLVerificacionRepository())
 
+    def auth(self) -> AuthService:
+        """Login local, registro, Microsoft y gestión de usuarios."""
+        return AuthService(
+            MySQLUsuarioRepository(),
+            BcryptPasswordHasher(),
+            JwtTokenService(),
+            MicrosoftIdTokenVerifier(),
+        )
+
 
 @lru_cache(maxsize=1)
 def get_container() -> Container:
@@ -209,6 +223,10 @@ def get_revistas_service() -> RevistasService:
 
 def get_verificacion_service() -> VerificacionService:
     return get_container().verificaciones()
+
+
+def get_auth_service() -> AuthService:
+    return get_container().auth()
 
 
 container = get_container()

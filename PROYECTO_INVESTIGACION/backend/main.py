@@ -5,6 +5,8 @@ import threading
 
 from backend.actualizacion_productos.infrastructure.api.router import router as actualizacion_productos_router
 from backend.alertas.infrastructure.api.router import router as alertas_router
+from backend.auth.infrastructure.api.guards import auth_middleware
+from backend.auth.infrastructure.api.router import router as auth_router
 from backend.catalogos.infrastructure.api.router import router as catalogos_router
 from backend.clasificacion_issn.infrastructure.api.router import router as clasificacion_issn_router
 from backend.cuadro_maestro.infrastructure.api.router import router as cuadro_maestro_router
@@ -23,6 +25,7 @@ from backend.shared.infrastructure.api.legacy_app import app # app: Servidor web
 # Toma esa aplicación que ya esta configurada y le "conecta" un nuevo módulo de funciones usando:
 app.include_router(actualizacion_productos_router)
 app.include_router(alertas_router)
+app.include_router(auth_router)  # /api/auth/* y /api/usuarios/*
 app.include_router(catalogos_router)
 app.include_router(clasificacion_issn_router)
 app.include_router(cuadro_maestro_router)
@@ -36,6 +39,10 @@ app.include_router(proyectos_investigacion_router)
 app.include_router(revistas_router)
 app.include_router(semilleros_router)
 app.include_router(verificaciones_router)
+
+# Guard global de autenticación (JWT) + RBAC sobre RUTAS_PROTEGIDAS:
+# exportaciones Excel, mutaciones del apartado Actualiza y gestión de usuarios.
+app.middleware("http")(auth_middleware)
 
 
 def _verificar_alertas_inicio() -> None:
