@@ -23,7 +23,7 @@ import {
   sesionInvitado,
   sesionVencida,
 } from './sesion';
-import { esAdmin } from './tipos';
+import { esAdmin, esSuperAdmin } from './tipos';
 import type { Sesion } from './tipos';
 
 export type EstadoAuth = 'cargando' | 'sin-sesion' | 'autenticado';
@@ -33,7 +33,7 @@ interface AuthContextValue {
   sesion: Sesion | null;
   /** Ve el apartado "Actualizar" y los botones de exportación a Excel. */
   puedeActualizar: boolean;
-  /** Ve la rueda de configuración en el menú del avatar. */
+  /** Ve la rueda de configuración en el menú del avatar (solo SuperAdmin). */
   puedeConfigurar: boolean;
   /** true también para el usuario que entró como invitado. */
   esInvitado: boolean;
@@ -156,7 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       estado,
       sesion,
       puedeActualizar: esAdmin(sesion?.user.rol),
-      puedeConfigurar: esAdmin(sesion?.user.rol),
+      puedeConfigurar: esSuperAdmin(sesion?.user.rol),
       esInvitado: !sesion || sesion.user.rol === 'INVITADO',
       iniciarSesion,
       registrarse,

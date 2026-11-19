@@ -1,0 +1,427 @@
+/* Página de Configuración (solo SuperAdmin): lista de usuarios y detalle
+   con foto, contraseña, rol y eliminación. */
+
+.cfg-pantalla {
+  padding: clamp(1rem, 3vw, 2rem);
+  min-height: 60vh;
+  background-image: var(--background-image);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.cfg-tarjeta {
+  max-width: 900px;
+  margin: 0 auto;
+  background: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-lg);
+  border-top: 4px solid var(--secondary-color);
+  padding: clamp(1.2rem, 3vw, 2rem);
+}
+
+.cfg-titulo {
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  color: var(--primary-color);
+  margin: 0 0 var(--spacing-xs);
+}
+
+.cfg-descripcion {
+  color: var(--text-light);
+  font-size: 0.92rem;
+  margin-bottom: var(--spacing-sm);
+}
+
+.cfg-estado {
+  color: var(--text-light);
+  font-size: 0.9rem;
+  padding: var(--spacing-sm) 0;
+}
+
+/* Lista */
+
+.cfg-lista {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cfg-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  background: var(--bg-light);
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-md);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: var(--transition);
+}
+
+.cfg-item:hover,
+.cfg-item:focus-visible {
+  background: var(--accent-color);
+  border-color: var(--primary-color);
+  transform: translateX(4px);
+}
+
+.cfg-item-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bg-gray);
+  border: 2px solid var(--bg-white);
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+}
+
+.cfg-item-datos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.cfg-item-username {
+  font-size: 0.95rem;
+  color: var(--text-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cfg-item-email {
+  font-size: 0.8rem;
+  color: var(--text-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cfg-item-flecha {
+  font-size: 1.4rem;
+  color: var(--primary-color);
+  flex-shrink: 0;
+}
+
+/* Insignias de rol y origen */
+.cfg-insignia {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rol-superadmin {
+  background: var(--secondary-color);
+  color: var(--text-white);
+}
+
+.rol-admin {
+  background: var(--primary-color);
+  color: var(--text-white);
+}
+
+.rol-invitado {
+  background: var(--bg-gray);
+  color: var(--text-light);
+}
+
+.origen-local {
+  background: #e3f6e8;
+  color: #1c7c3c;
+}
+
+.origen-oauth {
+  background: #e7eefb;
+  color: #1f4e9c;
+}
+
+/* Detalle */
+
+.cfg-volver {
+  background: transparent;
+  border: none;
+  color: var(--primary-color);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: var(--spacing-xs);
+}
+
+.cfg-volver:hover {
+  color: var(--secondary-color);
+  text-decoration: underline;
+}
+
+.cfg-detalle {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: clamp(1rem, 3vw, 2rem);
+  align-items: start;
+  margin-top: var(--spacing-sm);
+}
+
+/* Izquierda: círculo con la foto */
+.cfg-zona-foto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cfg-circulo {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  padding: 0;
+  border: 4px solid var(--bg-white);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--bg-gray);
+}
+
+.cfg-circulo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cfg-circulo-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 40, 90, 0.62);
+  color: var(--text-white);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 0.5rem;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.cfg-circulo:hover .cfg-circulo-overlay,
+.cfg-circulo:focus-visible .cfg-circulo-overlay {
+  opacity: 1;
+}
+
+.cfg-zona-foto-nota {
+  font-size: 0.72rem;
+  color: var(--text-light);
+  text-align: center;
+}
+
+/* Derecha: campos */
+.cfg-campos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.cfg-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.88rem;
+  color: var(--text-dark);
+}
+
+.cfg-campo > span {
+  font-weight: 600;
+}
+
+.cfg-campo input,
+.cfg-campo select {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--bg-gray);
+  border-radius: var(--border-radius-sm);
+  font-size: 0.95rem;
+  font-family: inherit;
+  background: var(--bg-white);
+  color: var(--text-dark);
+}
+
+.cfg-campo input[readonly] {
+  background: var(--bg-light);
+  color: var(--text-light);
+}
+
+.cfg-campo select {
+  cursor: pointer;
+}
+
+/* Contraseña: •••••• + opción "Cambiar contraseña" al pasar el mouse */
+.cfg-password {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cfg-password input {
+  width: 100%;
+}
+
+.cfg-cambiar-password {
+  position: absolute;
+  right: 0.45rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-white);
+  background: var(--primary-color);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.cfg-password:hover .cfg-cambiar-password,
+.cfg-password:focus-within .cfg-cambiar-password {
+  opacity: 1;
+}
+
+.cfg-cambiar-password:hover {
+  background: var(--secondary-color);
+}
+
+/* Sin hover (táctil): la opción queda siempre visible */
+@media (hover: none) {
+  .cfg-cambiar-password {
+    opacity: 1;
+  }
+}
+
+.cfg-password-sin input {
+  color: var(--text-light);
+  font-style: italic;
+}
+
+.cfg-password-nota {
+  position: absolute;
+  right: 0.6rem;
+  font-size: 0.72rem;
+  color: var(--text-light);
+}
+
+/* Acciones */
+.cfg-acciones {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin-top: var(--spacing-xs);
+}
+
+.cfg-eliminar {
+  background: #fff0ec;
+  color: var(--secondary-color);
+  border: 1px solid var(--secondary-color);
+}
+
+.cfg-eliminar:hover:not(:disabled) {
+  background: var(--secondary-color);
+  color: var(--text-white);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.cfg-mensaje {
+  font-size: 0.85rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--border-radius-sm);
+}
+
+.cfg-mensaje.ok {
+  background: #e3f6e8;
+  color: #1c7c3c;
+}
+
+.cfg-mensaje.error {
+  background: #fff0ec;
+  color: #c23c12;
+}
+
+/* Modal */
+
+.cfg-modal-fondo {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 20, 50, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+}
+
+.cfg-modal {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-white);
+  border-radius: var(--border-radius-md);
+  box-shadow: var(--shadow-lg);
+  border-top: 4px solid var(--primary-color);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.cfg-modal h3 {
+  margin: 0;
+  color: var(--primary-color);
+  font-size: 1.15rem;
+}
+
+.cfg-modal-usuario {
+  font-size: 0.85rem;
+  color: var(--text-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cfg-modal-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: var(--spacing-xs);
+}
+
+/* Responsive */
+
+@media (max-width: 720px) {
+  .cfg-detalle {
+    grid-template-columns: 1fr;
+  }
+
+  .cfg-zona-foto {
+    order: -1;
+  }
+
+  .cfg-item {
+    flex-wrap: wrap;
+  }
+
+  .cfg-item-datos {
+    flex-basis: calc(100% - 60px);
+  }
+}

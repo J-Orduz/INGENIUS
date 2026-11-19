@@ -1,5 +1,4 @@
-"""Adaptador de persistencia de usuarios del slice auth (MySQL).
-"""
+"""Adaptador de persistencia de usuarios del slice auth (MySQL)."""
 
 import uuid
 from typing import List, Optional
@@ -126,6 +125,19 @@ class MySQLUsuarioRepository:
             cursor.execute(
                 "UPDATE usuarios SET password_hash = %s WHERE id_usuario = %s",
                 (password_hash, id_usuario),
+            )
+            connection.commit()
+        finally:
+            cursor.close()
+            connection.close()
+
+    def actualizar_foto(self, id_usuario: str, foto_url: Optional[str]) -> None:
+        connection = self._conexion()
+        cursor = connection.cursor()
+        try:
+            cursor.execute(
+                "UPDATE usuarios SET foto_url = %s WHERE id_usuario = %s",
+                (foto_url, id_usuario),
             )
             connection.commit()
         finally:

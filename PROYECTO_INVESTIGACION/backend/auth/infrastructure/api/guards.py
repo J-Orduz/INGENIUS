@@ -72,6 +72,10 @@ RUTAS_PROTEGIDAS: List[Tuple[str, str, Tuple[str, ...]]] = [
     ("GET", "/api/usuarios", SOLO_SUPER_ADMIN),
     ("PATCH", "/api/usuarios/{id_usuario}", SOLO_SUPER_ADMIN),
     ("DELETE", "/api/usuarios/{id_usuario}", SOLO_SUPER_ADMIN),
+    ("POST", "/api/usuarios/{id_usuario}/password", SOLO_SUPER_ADMIN),
+    ("POST", "/api/usuarios/{id_usuario}/foto", SOLO_SUPER_ADMIN),
+    # NOTA: GET /api/usuarios/{id}/foto es PÚBLICO a propósito: las <img>
+    # del navegador no envían Authorization. Solo sirve la foto en disco.
 ]
 
 _REGEX_CACHE: Dict[str, re.Pattern] = {}
