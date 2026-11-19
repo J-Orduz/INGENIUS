@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { obtenerCuadroMaestroPorProyectoConFechas, exportarCuadroMaestroProyectoConFechasExcel } from '../services/api';
 import type { CuadroMaestroFechasResponse } from '../services/api';
+import { useAuth } from '../auth/AuthContext';
 import '../styles/CuadroMaestro.css';
 
 interface CuadroMaestroFechasProps {
@@ -11,6 +12,7 @@ interface CuadroMaestroFechasProps {
 }
 
 const CuadroMaestroFechas: React.FC<CuadroMaestroFechasProps> = ({ onNavigate, idProyecto, anioInicio, anioFin }) => {
+  const { puedeActualizar } = useAuth();
   const [data, setData] = useState<CuadroMaestroFechasResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -175,14 +177,16 @@ const CuadroMaestroFechas: React.FC<CuadroMaestroFechasProps> = ({ onNavigate, i
             ← Volver al Proyecto
           </button>
           <h1>{data.nombre_proyecto}</h1>
-          <button onClick={() => setShowExportDialog(true)} className="btn-export" data-tour="exportar-excel-btn">
-            <img 
-              src="./Excel.png" 
-              alt="Excel Icon" 
-              style={{ width: '15%', height: '15%', verticalAlign: 'middle', marginRight: '5%'}} 
-            />
-          Exportar a Excel
-          </button>
+          {puedeActualizar && (
+            <button onClick={() => setShowExportDialog(true)} className="btn-export" data-tour="exportar-excel-btn">
+              <img 
+                src="./Excel.png" 
+                alt="Excel Icon" 
+                style={{ width: '15%', height: '15%', verticalAlign: 'middle', marginRight: '5%'}} 
+              />
+            Exportar a Excel
+            </button>
+          )}
         </div>
 
         {/* Indicador del período consultado */}

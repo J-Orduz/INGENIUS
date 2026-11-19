@@ -1,0 +1,248 @@
+/* Pantalla de login (inicio de sesión, registro, Microsoft e invitado). */
+
+.login-pantalla {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-md);
+  background-image: var(--background-image);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.login-caja {
+  width: 100%;
+  max-width: 430px;
+  background: var(--bg-white);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-lg);
+  border-top: 4px solid var(--secondary-color);
+  padding: clamp(1.2rem, 3vw, 2rem);
+}
+
+/* Marca */
+.login-marca {
+  text-align: center;
+  margin-bottom: var(--spacing-md);
+}
+
+.login-logo {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+}
+
+.login-titulo {
+  font-size: clamp(1.6rem, 4vw, 2rem);
+  color: var(--primary-color);
+  margin: var(--spacing-xs) 0 0.2rem;
+}
+
+.login-subtitulo {
+  font-size: 0.85rem;
+  color: var(--text-light);
+}
+
+/* Pestañas */
+.login-pestanas {
+  display: flex;
+  gap: 0.4rem;
+  background: var(--bg-gray);
+  border-radius: var(--border-radius-sm);
+  padding: 0.3rem;
+  margin-bottom: var(--spacing-sm);
+}
+
+.login-pestana {
+  flex: 1;
+  padding: 0.6rem 0.5rem;
+  border: none;
+  border-radius: calc(var(--border-radius-sm) - 2px);
+  background: transparent;
+  color: var(--text-light);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.login-pestana.activa {
+  background: var(--bg-white);
+  color: var(--primary-color);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Formulario */
+.login-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.login-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  color: var(--text-dark);
+}
+
+.login-campo input {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--bg-gray);
+  border-radius: var(--border-radius-sm);
+  font-size: 0.95rem;
+  transition: var(--transition);
+}
+
+.login-campo input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--accent-color);
+}
+
+.login-campo input:disabled {
+  background: var(--bg-light);
+}
+
+.login-error {
+  background: #fdecec;
+  color: #b3261e;
+  border: 1px solid #f3c1bd;
+  border-radius: var(--border-radius-sm);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.88rem;
+}
+
+.login-boton-principal {
+  padding: 0.75rem;
+  border: none;
+  border-radius: var(--border-radius-sm);
+  background: var(--primary-color);
+  color: var(--text-white);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.login-boton-principal:hover:not(:disabled) {
+  background: #002244;
+  transform: translateY(-1px);
+}
+
+.login-boton-principal:disabled,
+.login-boton-microsoft:disabled,
+.login-invitado:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Separador */
+.login-separador {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: var(--spacing-sm) 0;
+  color: var(--text-light);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.login-separador::before,
+.login-separador::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--bg-gray);
+}
+
+/* Microsoft */
+.login-boton-microsoft {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  border: 1px solid var(--bg-gray);
+  border-radius: var(--border-radius-sm);
+  background: var(--bg-white);
+  color: var(--text-dark);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.login-boton-microsoft:hover:not(:disabled) {
+  background: var(--bg-light);
+  border-color: var(--primary-color);
+}
+
+.login-ms-logo {
+  width: 18px;
+  height: 18px;
+}
+
+/* Invitado */
+.login-invitado {
+  display: block;
+  width: 100%;
+  margin-top: 0.85rem;
+  padding: 0.55rem;
+  border: none;
+  background: transparent;
+  color: var(--primary-color);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.login-invitado:hover:not(:disabled) {
+  color: var(--secondary-color);
+  text-decoration: underline;
+}
+
+.login-nota {
+  margin-top: var(--spacing-sm);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-light);
+  text-align: center;
+}
+
+/* Estado de carga de la sesión (App, antes de decidir login o aplicación) */
+.login-cargando {
+  text-align: center;
+  color: var(--text-light);
+}
+
+.login-cargando img {
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  animation: cargandoPulso 1.2s ease-in-out infinite;
+}
+
+.login-cargando p {
+  margin-top: var(--spacing-xs);
+  font-size: 0.95rem;
+}
+
+@keyframes cargandoPulso {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(0.96);
+  }
+}

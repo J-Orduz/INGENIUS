@@ -1,4 +1,5 @@
-const API_BASE_URL = 'http://localhost:8001';
+import { API_BASE_URL } from '../auth/config';
+import { fetchAuth } from '../auth/http';
 
 export interface GrupoCuadroMaestro {
   nombre_grupo: string;
@@ -34,7 +35,7 @@ export interface ExportarResponse {
 // Obtener el cuadro maestro completo
 export async function obtenerCuadroMaestro(): Promise<ApiResponse<GrupoCuadroMaestro[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/cuadro-maestro`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/cuadro-maestro`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -51,7 +52,7 @@ export async function obtenerCuadroMaestro(): Promise<ApiResponse<GrupoCuadroMae
 // Obtener cuadro maestro de un grupo específico
 export async function obtenerCuadroMaestroPorGrupo(idGrupo: number): Promise<ApiResponse<GrupoCuadroMaestro>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/cuadro-maestro/grupo/${idGrupo}`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/cuadro-maestro/grupo/${idGrupo}`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -68,7 +69,7 @@ export async function obtenerCuadroMaestroPorGrupo(idGrupo: number): Promise<Api
 // Exportar cuadro maestro a Excel (con POST y body)
 export async function exportarCuadroMaestroExcel(request: ExportarRequest): Promise<ExportarResponse> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/cuadro-maestro/exportar/excel`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/cuadro-maestro/exportar/excel`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -101,7 +102,7 @@ export interface Grupo {
 // Obtener lista de grupos para la vista "Por Grupo"
 export async function obtenerGrupos(): Promise<ApiResponse<Grupo[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/grupos`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/grupos`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -138,7 +139,7 @@ export interface ProyectoConGrupos {
 // Obtener lista de proyectos curriculares
 export async function obtenerProyectos(): Promise<ApiResponse<Proyecto[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -155,7 +156,7 @@ export async function obtenerProyectos(): Promise<ApiResponse<Proyecto[]>> {
 // Obtener cuadro maestro de un proyecto específico
 export async function obtenerCuadroMaestroPorProyecto(id_proyecto: number): Promise<ApiResponse<ProyectoConGrupos>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/cuadro-maestro/proyecto`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/cuadro-maestro/proyecto`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -182,7 +183,7 @@ export async function exportarCuadroMaestroProyectoExcel(
   nombre_excel: string
 ): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/cuadro-maestro/proyecto/exportar`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/cuadro-maestro/proyecto/exportar`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -212,7 +213,7 @@ export interface ProyectoConGruposCount {
 // Obtener proyectos con su total de grupos
 export async function obtenerProyectosConGrupos(): Promise<ApiResponse<ProyectoConGruposCount[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos-con-grupos`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-con-grupos`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -261,7 +262,7 @@ export interface ProductosGrupo {
 // Obtener todos los grupos con información completa
 export async function obtenerTodosLosGrupos(): Promise<ApiResponse<GrupoCompleto[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/grupos/todos`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/grupos/todos`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -278,7 +279,7 @@ export async function obtenerTodosLosGrupos(): Promise<ApiResponse<GrupoCompleto
 // Obtener productos de un grupo específico (para las cards laterales)
 export async function obtenerProductosPorGrupo(idGrupo: number): Promise<ApiResponse<ProductosGrupo>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/cuadro-maestro/grupo/${idGrupo}`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/cuadro-maestro/grupo/${idGrupo}`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -324,7 +325,7 @@ export interface ProductosGrupoDetallado {
 // Obtener productos detallados de un grupo específico
 export async function obtenerProductosPorGrupoDetallado(idGrupo: number): Promise<ApiResponse<ProductosGrupoDetallado>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/grupos/productos`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/grupos/productos`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -373,7 +374,7 @@ export async function obtenerCuadroMaestroPorProyectoConFechas(
     if (anio_inicio !== undefined) body.anio_inicio = anio_inicio;
     if (anio_fin !== undefined) body.anio_fin = anio_fin;
     
-    const response = await fetch(`${API_BASE_URL}/api/cuadro-maestro/proyecto/fechas`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/cuadro-maestro/proyecto/fechas`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -406,7 +407,7 @@ export async function exportarCuadroMaestroProyectoConFechasExcel(
     if (anio_inicio !== undefined) body.anio_inicio = anio_inicio;
     if (anio_fin !== undefined) body.anio_fin = anio_fin;
     
-    const response = await fetch(`${API_BASE_URL}/api/cuadro-maestro/proyecto/fechas/exportar`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/cuadro-maestro/proyecto/fechas/exportar`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -441,7 +442,7 @@ export async function obtenerInfoRevistaPorISSN(issn: string): Promise<ApiRespon
     // Limpiar el ISSN (eliminar guiones y espacios)
     const issnLimpio = issn.replace(/-/g, '').replace(/\s/g, '');
     
-    const response = await fetch(`${API_BASE_URL}/api/clasificador-issn/${issnLimpio}`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/clasificador-issn/${issnLimpio}`);
     
     if (!response.ok) {
       if (response.status === 404) {
@@ -492,7 +493,7 @@ export async function obtenerGraficoPastel(
     if (anioInicio !== undefined) body.anio_inicio = anioInicio;
     if (anioFin !== undefined) body.anio_fin = anioFin;
     
-    const response = await fetch(`${API_BASE_URL}/api/productividad/grafico-pastel`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/productividad/grafico-pastel`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -523,7 +524,7 @@ export async function obtenerGraficoBarras(
     if (anioInicio !== undefined) body.anio_inicio = anioInicio;
     if (anioFin !== undefined) body.anio_fin = anioFin;
     
-    const response = await fetch(`${API_BASE_URL}/api/productividad/grafico-barras`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/productividad/grafico-barras`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -580,7 +581,7 @@ export async function obtenerGraficoPastelPorTipo(
     if (anioInicio !== undefined) body.anio_inicio = anioInicio;
     if (anioFin !== undefined) body.anio_fin = anioFin;
     
-    const response = await fetch(`${API_BASE_URL}/api/productividad/grafico-pastel`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/productividad/grafico-pastel`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -610,7 +611,7 @@ export async function obtenerGraficoBarrasPorProyectos(
     if (anioInicio !== undefined) body.anio_inicio = anioInicio;
     if (anioFin !== undefined) body.anio_fin = anioFin;
     
-    const response = await fetch(`${API_BASE_URL}/api/productividad/grafico-barras`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/productividad/grafico-barras`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -647,7 +648,7 @@ export interface ProyectoSimple {
 // Obtener lista de grupos para el filtro
 export async function obtenerGruposFiltro(): Promise<ApiResponse<GrupoSimple[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/grupos`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/grupos`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -664,7 +665,7 @@ export async function obtenerGruposFiltro(): Promise<ApiResponse<GrupoSimple[]>>
 // Obtener lista de proyectos para el filtro
 export async function obtenerProyectosFiltro(): Promise<ApiResponse<ProyectoSimple[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -681,7 +682,7 @@ export async function obtenerProyectosFiltro(): Promise<ApiResponse<ProyectoSimp
 // Obtener lista de tipos de producto para el filtro
 export async function obtenerTiposProductoFiltro(): Promise<ApiResponse<{ valor: string; label: string }[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/tipos-producto`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/tipos-producto`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -698,7 +699,7 @@ export async function obtenerTiposProductoFiltro(): Promise<ApiResponse<{ valor:
 // Obtener lista de clasificaciones para el filtro
 export async function obtenerClasificacionesFiltro(): Promise<ApiResponse<string[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/clasificaciones`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/clasificaciones`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -735,7 +736,7 @@ export interface RevistaFiltro {
 // Obtener lista de tipos de revista para el filtro
 export async function obtenerTiposRevistaFiltro(): Promise<ApiResponse<string[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/productividad/tipos-revista`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/productividad/tipos-revista`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -761,7 +762,7 @@ export async function obtenerRevistasFiltro(
     if (q) params.append('q', q);
     if (limite) params.append('limite', String(limite));
     
-    const response = await fetch(`${API_BASE_URL}/api/productividad/revistas?${params.toString()}`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/productividad/revistas?${params.toString()}`);
     
     if (!response.ok) {
       throw new Error(`Error HTTP: ${response.status}`);
@@ -808,7 +809,7 @@ export interface RespuestaProductividad {
 // Consultar productividad con filtros
 export async function consultarProductividad(filtros: FiltrosProductividad): Promise<ApiResponse<RespuestaProductividad>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/productividad/consultar`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/productividad/consultar`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -835,7 +836,7 @@ export async function exportarResultadosProductividad(
   nombre_excel: string
 ): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/productividad/exportar`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/productividad/exportar`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -868,7 +869,7 @@ export async function obtenerGruposPorProyecto(proyecto: string): Promise<ApiRes
       return obtenerGruposFiltro();
     }
     
-    const response = await fetch(`${API_BASE_URL}/api/grupos/proyecto`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/grupos/proyecto`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -894,7 +895,7 @@ export async function actualizarGrupo(
   datos: Partial<GrupoCompleto>
 ): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/grupos/${idGrupo}`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/grupos/${idGrupo}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -917,7 +918,7 @@ export async function actualizarGrupo(
 // Eliminar un grupo de investigación
 export async function eliminarGrupo(idGrupo: number): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/grupos/${idGrupo}`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/grupos/${idGrupo}`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
@@ -963,7 +964,7 @@ export interface ProyectoCurricular {
 
 export async function obtenerTodosLosProyectos(): Promise<ApiResponse<ProyectoCurricular[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     return await response.json();
   } catch (error) {
@@ -974,7 +975,7 @@ export async function obtenerTodosLosProyectos(): Promise<ApiResponse<ProyectoCu
 
 export async function obtenerProyectoPorId(id: number): Promise<ApiResponse<ProyectoCurricular>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos/${id}`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     return await response.json();
   } catch (error) {
@@ -985,7 +986,7 @@ export async function obtenerProyectoPorId(id: number): Promise<ApiResponse<Proy
 
 export async function crearProyecto(nombreProyecto: string): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nombre_proyecto: nombreProyecto }),
@@ -1001,7 +1002,7 @@ export async function crearProyecto(nombreProyecto: string): Promise<any> {
 
 export async function actualizarProyecto(id: number, nombreProyecto: string): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nombre_proyecto: nombreProyecto }),
@@ -1016,7 +1017,7 @@ export async function actualizarProyecto(id: number, nombreProyecto: string): Pr
 }
 
 export async function eliminarProyecto(id: number): Promise<any> {
-  const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}`, {
+  const response = await fetchAuth(`${API_BASE_URL}/api/proyectos/${id}`, {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
   });
@@ -1032,7 +1033,7 @@ export async function eliminarProyecto(id: number): Promise<any> {
 export async function subirImagenProyecto(id: number, archivo: File): Promise<any> {
   const formData = new FormData();
   formData.append('archivo', archivo);
-  const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}/imagen`, {
+  const response = await fetchAuth(`${API_BASE_URL}/api/proyectos/${id}/imagen`, {
     method: 'POST',
     body: formData,
   });
@@ -1042,7 +1043,7 @@ export async function subirImagenProyecto(id: number, archivo: File): Promise<an
 }
 
 export async function eliminarImagenProyecto(id: number): Promise<any> {
-  const response = await fetch(`${API_BASE_URL}/api/proyectos/${id}/imagen`, {
+  const response = await fetchAuth(`${API_BASE_URL}/api/proyectos/${id}/imagen`, {
     method: 'DELETE',
   });
   const data = await response.json();
@@ -1053,7 +1054,7 @@ export async function eliminarImagenProyecto(id: number): Promise<any> {
 // Actualizar productos de uno o varios grupos desde sus URLs de GrupLAC
 export async function actualizarProductosPorUrl(urls: string[]): Promise<ApiResponse<any>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/productividad/actualizar-productos`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/productividad/actualizar-productos`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1085,7 +1086,7 @@ export interface Semillero {
 
 export async function obtenerSemilleros(): Promise<ApiResponse<Semillero[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/semilleros`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/semilleros`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     const data = await response.json();
     return data;
@@ -1097,7 +1098,7 @@ export async function obtenerSemilleros(): Promise<ApiResponse<Semillero[]>> {
 
 export async function obtenerSemilleroPorId(id: string): Promise<ApiResponse<Semillero>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/semilleros/${id}`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/semilleros/${id}`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     const data = await response.json();
     return data;
@@ -1111,7 +1112,7 @@ export async function crearSemillero(nombre_semillero: string, grupo_id: number 
   try {
     const body: any = { nombre_semillero };
     if (grupo_id !== null) body.grupo_id = grupo_id;
-    const response = await fetch(`${API_BASE_URL}/api/semilleros`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/semilleros`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -1130,7 +1131,7 @@ export async function actualizarSemillero(id: string, nombre_semillero?: string,
     const body: any = {};
     if (nombre_semillero !== undefined) body.nombre_semillero = nombre_semillero;
     if (grupo_id !== undefined) body.grupo_id = grupo_id;
-    const response = await fetch(`${API_BASE_URL}/api/semilleros/${id}`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/semilleros/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -1146,7 +1147,7 @@ export async function actualizarSemillero(id: string, nombre_semillero?: string,
 
 export async function eliminarSemillero(id: string): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/semilleros/${id}`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/semilleros/${id}`, {
       method: 'DELETE',
     });
     const data = await response.json();
@@ -1170,7 +1171,7 @@ export interface Investigador {
 
 export async function obtenerInvestigadores(): Promise<ApiResponse<Investigador[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/investigadores`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/investigadores`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     const data = await response.json();
     return data;
@@ -1182,7 +1183,7 @@ export async function obtenerInvestigadores(): Promise<ApiResponse<Investigador[
 
 export async function obtenerInvestigadorPorId(id: string): Promise<ApiResponse<Investigador>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/investigadores/${id}`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/investigadores/${id}`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     const data = await response.json();
     return data;
@@ -1198,7 +1199,7 @@ export async function crearInvestigador(nombre: string, link_cvlac: string | nul
     if (link_cvlac !== null) body.link_cvlac = link_cvlac;
     if (link_google_scholar !== null) body.link_google_scholar = link_google_scholar;
     if (link_orcid !== null) body.link_orcid = link_orcid;
-    const response = await fetch(`${API_BASE_URL}/api/investigadores`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/investigadores`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -1219,7 +1220,7 @@ export async function actualizarInvestigador(id: string, nombre?: string, link_c
     if (link_cvlac !== undefined) body.link_cvlac = link_cvlac;
     if (link_google_scholar !== undefined) body.link_google_scholar = link_google_scholar;
     if (link_orcid !== undefined) body.link_orcid = link_orcid;
-    const response = await fetch(`${API_BASE_URL}/api/investigadores/${id}`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/investigadores/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -1235,7 +1236,7 @@ export async function actualizarInvestigador(id: string, nombre?: string, link_c
 
 export async function eliminarInvestigador(id: string): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/investigadores/${id}`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/investigadores/${id}`, {
       method: 'DELETE',
     });
     const data = await response.json();
@@ -1286,7 +1287,7 @@ export interface ProyectoInvestigacion {
 
 export async function obtenerProyectosInvestigacion(): Promise<ApiResponse<ProyectoInvestigacion[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-investigacion`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     const data = await response.json();
     return data;
@@ -1375,7 +1376,7 @@ export async function consultarEstadisticasProyecto(
   filtros: FiltrosEstadisticasProyecto
 ): Promise<ApiResponse<DatosEstadisticasProyecto>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/estadisticas`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-investigacion/estadisticas`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(filtros || {})
@@ -1399,7 +1400,7 @@ export async function exportarEstadisticasProyecto(
   nombre_excel: string
 ): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/estadisticas/exportar-excel`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-investigacion/estadisticas/exportar-excel`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ filtros, ruta, nombre_excel })
@@ -1486,7 +1487,7 @@ export interface ExtraccionPdfProyecto {
 export async function extraerProyectoDesdePdf(archivo: File): Promise<ApiResponse<ExtraccionPdfProyecto>> {
   const fd = new FormData();
   fd.append('archivo', archivo);
-  const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/extraer-pdf`, {
+  const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-investigacion/extraer-pdf`, {
     method: 'POST',
     body: fd,
   });
@@ -1497,7 +1498,7 @@ export async function extraerProyectoDesdePdf(archivo: File): Promise<ApiRespons
 
 export async function obtenerProyectoInvestigacionPorId(id: string): Promise<ApiResponse<ProyectoInvestigacion>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${id}`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-investigacion/${id}`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     const data = await response.json();
     return data;
@@ -1526,7 +1527,7 @@ export interface CrearProyectoInvestigacionPayload {
 
 export async function crearProyectoInvestigacion(payload: CrearProyectoInvestigacionPayload): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-investigacion`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1542,7 +1543,7 @@ export async function crearProyectoInvestigacion(payload: CrearProyectoInvestiga
 
 export async function actualizarProyectoInvestigacion(id: string, datos: Record<string, any>): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${id}`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-investigacion/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(datos),
@@ -1558,7 +1559,7 @@ export async function actualizarProyectoInvestigacion(id: string, datos: Record<
 
 async function asociarLista(idProyecto: string, recurso: string, body: Record<string, any>): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/${recurso}`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/${recurso}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -1592,7 +1593,7 @@ export async function asociarGrupos(idProyecto: string, grupo_ids: number[]): Pr
 
 async function obtenerAsociacion<T>(idProyecto: string, recurso: string): Promise<ApiResponse<T[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/${recurso}`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/${recurso}`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     return await response.json();
   } catch (error) {
@@ -1603,7 +1604,7 @@ async function obtenerAsociacion<T>(idProyecto: string, recurso: string): Promis
 
 export async function obtenerCatalogoOds(): Promise<ApiResponse<OdsItem[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/ods`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/ods`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     return await response.json();
   } catch (error) {
@@ -1614,7 +1615,7 @@ export async function obtenerCatalogoOds(): Promise<ApiResponse<OdsItem[]>> {
 
 export async function obtenerCatalogoLineasInvestigacion(): Promise<ApiResponse<LineaInvestigacionItem[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/lineas-investigacion`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/lineas-investigacion`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     return await response.json();
   } catch (error) {
@@ -1649,7 +1650,7 @@ export async function asociarFinanciadores(idProyecto: string, financiadores: Ar
 
 export async function obtenerCatalogoFinanciadores(): Promise<ApiResponse<FinanciadorCatalogo[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/financiadores`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/financiadores`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     return await response.json();
   } catch (error) {
@@ -1662,7 +1663,7 @@ export async function obtenerCatalogoFinanciadores(): Promise<ApiResponse<Financ
 // el backend devuelve el existente en vez de duplicarlo (creado: false).
 export async function crearFinanciador(nombre: string): Promise<{ status: string; message: string; creado: boolean; data: FinanciadorCatalogo }> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/financiadores`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/financiadores`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nombre_financiador: nombre })
@@ -1693,7 +1694,7 @@ export interface TipoProductoInv {
 
 export async function obtenerTiposProductosInv(): Promise<ApiResponse<TipoProductoInv[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/tipos-productos`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/tipos-productos`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     return await response.json();
   } catch (error) {
@@ -1704,7 +1705,7 @@ export async function obtenerTiposProductosInv(): Promise<ApiResponse<TipoProduc
 
 export async function crearTipoProductoInv(nombre_tipo_producto: string): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/tipos-productos`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/tipos-productos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nombre_tipo_producto }),
@@ -1725,7 +1726,7 @@ export interface ProductoEsperadoPayload {
 
 export async function guardarProductosEsperados(idProyecto: string, productos: ProductoEsperadoPayload[]): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/productos-esperados`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/productos-esperados`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ productos }),
@@ -1746,7 +1747,7 @@ export interface ProductoEntregadoPayload {
 
 export async function guardarProductosEntregados(idProyecto: string, productos: ProductoEntregadoPayload[]): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/productos-entregados`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/proyectos-investigacion/${idProyecto}/productos-entregados`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ productos }),
@@ -1769,7 +1770,7 @@ export interface TipoNovedad {
 
 export async function obtenerTiposNovedad(): Promise<ApiResponse<TipoNovedad[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/tipos-novedad`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/tipos-novedad`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     return await response.json();
   } catch (error) {
@@ -1791,7 +1792,7 @@ export interface CrearNovedadPayload {
 
 export async function crearNovedad(payload: CrearNovedadPayload): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/novedades`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/novedades`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -1809,7 +1810,7 @@ export async function crearNovedad(payload: CrearNovedadPayload): Promise<any> {
 
 export async function actualizarInformeParcial(idInforme: string, datos: { estado?: string; nombre_informe?: string; fecha_solicitud?: string }): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/informes/${idInforme}`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/informes/${idInforme}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(datos),
@@ -1832,7 +1833,7 @@ export interface Estudiante {
 
 export async function obtenerEstudiantes(): Promise<ApiResponse<Estudiante[]>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/estudiantes`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/estudiantes`);
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
     return await response.json();
   } catch (error) {
@@ -1843,7 +1844,7 @@ export async function obtenerEstudiantes(): Promise<ApiResponse<Estudiante[]>> {
 
 export async function crearEstudiante(nombre_estudiante: string): Promise<any> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/estudiantes`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/estudiantes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ nombre_estudiante }),
@@ -1905,7 +1906,7 @@ function obtenerMensajeError(datos: unknown, respaldo: string): string {
 
 export async function obtenerVerificacionesRevistas(): Promise<ApiResponse<ResumenVerificacionesRevistas>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/verificaciones/revistas`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/verificaciones/revistas`);
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(obtenerMensajeError(data, `Error HTTP: ${response.status}`));
     return data;
@@ -1919,7 +1920,7 @@ async function sincronizarRevistas(archivo: File, ruta: string, descripcion: str
   try {
     const formulario = new FormData();
     formulario.append('archivo', archivo);
-    const response = await fetch(`${API_BASE_URL}${ruta}`, {
+    const response = await fetchAuth(`${API_BASE_URL}${ruta}`, {
       method: 'POST',
       body: formulario,
     });
@@ -1990,7 +1991,7 @@ export async function obtenerAlertas(filtros: FiltrosAlertas = {}): Promise<ApiR
     if (filtros.enviadas_dias !== undefined) params.append('enviadas_dias', String(filtros.enviadas_dias));
     if (filtros.limite !== undefined) params.append('limite', String(filtros.limite));
 
-    const response = await fetch(`${API_BASE_URL}/api/alertas?${params.toString()}`);
+    const response = await fetchAuth(`${API_BASE_URL}/api/alertas?${params.toString()}`);
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(obtenerMensajeError(data, `Error HTTP: ${response.status}`));
     return data;
@@ -2003,7 +2004,7 @@ export async function obtenerAlertas(filtros: FiltrosAlertas = {}): Promise<ApiR
 // Correr el verificador de alertas pendientes (envío de correos)
 export async function verificarAlertas(dias = 30): Promise<ApiResponse<ResultadoVerificacion>> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/alertas/verificar`, {
+    const response = await fetchAuth(`${API_BASE_URL}/api/alertas/verificar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ dias }),

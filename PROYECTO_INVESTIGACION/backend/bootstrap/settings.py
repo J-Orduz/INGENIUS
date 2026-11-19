@@ -46,6 +46,33 @@ def brevo_settings() -> BrevoSettings:
     )
 
 
+@dataclass(frozen=True)
+class AuthSettings:
+    """Configuración de autenticación: JWT propio y Microsoft Entra ID.
+
+    En el .env se definen: JWT_SECRET (clave secreta para firmar el JWT),
+    AZURE_CLIENT_ID (Application ID de la app registrada en Entra ID) y
+    AZURE_TENANT_ID (directorio tenant, "common" por defecto).
+    """
+
+    jwt_secret: str
+    azure_client_id: str
+    azure_tenant_id: str
+
+
+def auth_settings() -> AuthSettings:
+    load_dotenv()
+    secreto = os.getenv("JWT_SECRET", "").strip()
+    if not secreto:
+        secreto = "uifi-jwt-secret-desarrollo"
+        print("Advertencia: JWT_SECRET no definido en .env; se usa un secreto de desarrollo (no usar en producción).")
+    return AuthSettings(
+        jwt_secret=secreto,
+        azure_client_id=os.getenv("AZURE_CLIENT_ID", "").strip(),
+        azure_tenant_id=(os.getenv("AZURE_TENANT_ID", "").strip() or "common"),
+    )
+
+
 def chrome_executable_path() -> str:
     """Ruta de Chrome para pyppeteer."""
     load_dotenv()

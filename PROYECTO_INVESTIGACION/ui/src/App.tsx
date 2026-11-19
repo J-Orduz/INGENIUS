@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import Header from './components/Header';
 import Navbar from './components/Navbar';
+import Login from './pages/Login';
+import { useAuth } from './auth/AuthContext';
 import Home from './pages/Home';
 import Productividad from './pages/Productividad';
 import CuadroMaestroPrincipal from './pages/CuadroMaestro';
@@ -23,6 +25,7 @@ import Ayuda from './components/Ayuda';
 import './styles/variables.css';
 
 function App() {
+  const { estado, puedeActualizar } = useAuth();
   const [currentPage, setCurrentPage] = useState('home');
   const [selectedProyectoId, setSelectedProyectoId] = useState<number | undefined>();
   const [selectedAnioInicio, setSelectedAnioInicio] = useState<number | undefined>();
@@ -119,7 +122,9 @@ function App() {
       case 'clasificador':
         return <Clasificador onNavigate={handleNavigate} />;
       case 'actualiza':
-        return <Actualiza onNavigate={handleNavigate} />;
+        // Solo Admin/SuperAdmin actualizan datos (el resto de roles no debe
+        // llegar aquí: la navbar oculta la opción).
+        return puedeActualizar ? <Actualiza onNavigate={handleNavigate} /> : <Home onNavigate={handleNavigate} />;
       case 'grupos-investigacion':
         return <GruposInvestigacion onNavigate={handleNavigate} />;
       case 'modificacion-manual':
@@ -146,6 +151,22 @@ function App() {
         return <Home onNavigate={handleNavigate} />;
     }
   };
+
+  // Sin sesión (o aún restaurándola) no se muestra la aplicación.
+  if (estado === 'cargando') {
+    return (
+      <div className="login-pantalla">
+        <div className="login-cargando">
+          <img src="./logo_UIFI.png" alt="UIFI" />
+          <p>Cargando…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (estado === 'sin-sesion') {
+    return <Login />;
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%' }}>
