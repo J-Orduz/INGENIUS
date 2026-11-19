@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { FiltrosProductividad, FiltrosEstadisticasProyecto } from '../services/api';
+import { useAuth } from '../auth/AuthContext';
 
 interface BotonExportarProps {
   filtros: FiltrosProductividad | FiltrosEstadisticasProyecto;
@@ -7,10 +8,15 @@ interface BotonExportarProps {
 }
 
 const BotonExportar: React.FC<BotonExportarProps> = ({ filtros:_filtros, onExport }) => {
+  const { puedeActualizar } = useAuth();
   const [showDialog, setShowDialog] = useState(false);
   const [exportPath, setExportPath] = useState('');
   const [exportFileName, setExportFileName] = useState('');
   const [exporting, setExporting] = useState(false);
+
+  // La exportación a Excel es exclusiva de Admin/SuperAdmin (el backend
+  // también la protege); para el resto no se muestra el botón.
+  if (!puedeActualizar) return null;
 
   const seleccionarCarpeta = async () => {
     if (window.electron && window.electron.selectFolder) {

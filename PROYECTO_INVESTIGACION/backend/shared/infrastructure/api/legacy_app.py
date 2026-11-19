@@ -3,22 +3,15 @@ router en backend/<slice>/infrastructure/api/router.py, montados en backend.main
 
 from datetime import datetime
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 
+# Nota: el middleware CORS se registra en backend/main.py, DESPUÉS del guard
+# de autenticación, para que quede por fuera de él (ver main.py).
 app = FastAPI(
     title="API del Proyecto de Investigación",
     description="API para la gestión de productividad, cuadro maestro y clasificación de revistas científicas",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
 )
 
 @app.get("/")

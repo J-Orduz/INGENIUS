@@ -8,6 +8,7 @@ from backend.alertas.infrastructure.adapters.brevo_mailer import BrevoMailer
 from backend.auth.application.service import AuthService
 from backend.auth.infrastructure.adapters.bcrypt_hasher import BcryptPasswordHasher
 from backend.auth.infrastructure.adapters.jwt_token_service import JwtTokenService
+from backend.auth.infrastructure.adapters.keyring_msal_cache import KeyringMsalCache
 from backend.auth.infrastructure.adapters.microsoft_verifier import MicrosoftIdTokenVerifier
 from backend.auth.infrastructure.adapters.mysql_usuario_repository import MySQLUsuarioRepository
 from backend.actualizacion_productos.application.importador_excel import ImportadorExcelService
@@ -150,6 +151,10 @@ class Container:
             MicrosoftIdTokenVerifier(),
         )
 
+    def msal_cache(self) -> KeyringMsalCache:
+        """Caché MSAL en el almacén seguro del SO (Credential Manager)."""
+        return KeyringMsalCache()
+
 
 @lru_cache(maxsize=1)
 def get_container() -> Container:
@@ -227,6 +232,10 @@ def get_verificacion_service() -> VerificacionService:
 
 def get_auth_service() -> AuthService:
     return get_container().auth()
+
+
+def get_msal_cache() -> KeyringMsalCache:
+    return get_container().msal_cache()
 
 
 container = get_container()

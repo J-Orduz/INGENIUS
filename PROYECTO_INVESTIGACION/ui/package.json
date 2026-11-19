@@ -44,7 +44,7 @@
         ]
       },
       {
-        "from": "public/manuales/", 
+        "from": "public/manuales/",
         "to": "manuales/",
         "filter": [
           "**/*"
@@ -69,6 +69,7 @@
     }
   },
   "dependencies": {
+    "@azure/msal-browser": "^2.39.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-joyride": "^3.0.1",

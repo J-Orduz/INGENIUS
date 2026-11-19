@@ -4,6 +4,8 @@ Endpoints:
 - POST /api/auth/login      → JWT propio con usuario/contraseña
 - POST /api/auth/register   → crea usuario (rol por defecto Invitado) y retorna JWT
 - POST /api/auth/microsoft  → valida id_token de Entra ID y retorna JWT propio
+- GET  /api/auth/microsoft-config → clientId/authority para inicializar MSAL
+- GET/PUT/DELETE /api/auth/msal-cache → caché MSAL en el almacén seguro del SO
 - Gestión de usuarios       → solo SuperAdmin (además del guard global)
 
 La autorización de roles de estos últimos endpoints se hace aquí con
@@ -17,6 +19,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from backend.auth.application.service import AuthService
 from backend.auth.domain.entities import ROL_SUPER_ADMIN, usuario_a_diccionario
 from backend.auth.domain.errors import (
+    AlmacenamientoSeguroNoDisponible,
     CredencialesInvalidas,
     ErrorAuth,
     MicrosoftNoConfigurado,
@@ -26,7 +29,9 @@ from backend.auth.domain.errors import (
     UsuarioDuplicado,
     UsuarioNoEncontrado,
 )
-from backend.bootstrap.controlador import get_auth_service
+from backend.auth.infrastructure.adapters.keyring_msal_cache import KeyringMsalCache
+from backend.bootstrap.controlador import get_auth_service, get_msal_cache
+from backend.bootstrap.settings import auth_settings
 
 router = APIRouter(tags=["Autenticación"])
 Dep = Depends(get_auth_service)
@@ -48,6 +53,8 @@ def _http_error(error: ErrorAuth) -> HTTPException:
         return HTTPException(status_code=400, detail=str(error))
     if isinstance(error, MicrosoftNoConfigurado):
         return HTTPException(status_code=503, detail=str(error))
+    if isinstance(error, AlmacenamientoSeguroNoDisponible):
+        return HTTPException(status_code=500, detail=str(error))
     return HTTPException(status_code=400, detail=str(error))
 
 
@@ -70,6 +77,15 @@ def requiere_super_admin(claims: dict = Depends(claims_actuales)) -> dict:
     if claims.get("role") != ROL_SUPER_ADMIN:
         raise HTTPException(status_code=403, detail="Requiere rol SuperAdmin")
     return claims
+
+
+def claims_msales(request: Request) -> dict:
+    """Claims validados por el guard global para /api/auth/msal-cache
+    (JWT de sesión de 8 h o de alcance msal de 90 días)."""
+    claims = getattr(request.state, "claims", None)
+    if claims:
+        return claims
+    return claims_actuales(request)  # respaldo por si el guard no corrió
 
 
 # Autenticación
@@ -111,6 +127,64 @@ async def microsoft(
     (si no existe lo crea como Invitado) y emite el JWT propio."""
     try:
         return service.login_microsoft(id_token)
+    except ErrorAuth as error:
+        raise _http_error(error)
+
+
+# Configuración pública de Microsoft para el front
+@router.get("/api/auth/microsoft-config")
+async def microsoft_config():
+    """clientId + authority que el front necesita para crear la instancia de
+    MSAL. El .env del backend es la única fuente de verdad de la configuración."""
+    settings = auth_settings()
+    return {
+        "client_id": settings.azure_client_id or None,
+        "authority": f"https://login.microsoftonline.com/{settings.azure_tenant_id}",
+    }
+
+
+# Caché MSAL serializada en el almacén seguro del SO (Credential Manager)
+@router.get("/api/auth/msal-cache")
+async def leer_msal_cache(
+    claims: dict = Depends(claims_msales),
+    almacen: KeyringMsalCache = Depends(get_msal_cache),
+):
+    """Devuelve la caché MSAL del usuario (null si aún no existe)."""
+    try:
+        return {"status": "success", "cache": almacen.leer(claims["sub"])}
+    except ErrorAuth as error:
+        raise _http_error(error)
+
+
+@router.put("/api/auth/msal-cache")
+async def guardar_msal_cache(
+    cache: Optional[str] = Body(
+        ..., embed=True, description="Caché MSAL serializada por @azure/msal-browser"
+    ),
+    claims: dict = Depends(claims_msales),
+    almacen: KeyringMsalCache = Depends(get_msal_cache),
+):
+    """Guarda la caché serializada (incluido el refresh token de Microsoft)
+    en el almacén seguro del sistema operativo del backend."""
+    try:
+        if cache and cache.strip():
+            almacen.guardar(claims["sub"], cache)
+        else:
+            almacen.eliminar(claims["sub"])
+        return {"status": "success"}
+    except ErrorAuth as error:
+        raise _http_error(error)
+
+
+@router.delete("/api/auth/msal-cache")
+async def eliminar_msal_cache(
+    claims: dict = Depends(claims_msales),
+    almacen: KeyringMsalCache = Depends(get_msal_cache),
+):
+    """Elimina la caché MSAL del usuario (al cerrar sesión)."""
+    try:
+        almacen.eliminar(claims["sub"])
+        return {"status": "success"}
     except ErrorAuth as error:
         raise _http_error(error)
 

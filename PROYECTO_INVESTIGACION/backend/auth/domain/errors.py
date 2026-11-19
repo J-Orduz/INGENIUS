@@ -31,3 +31,8 @@ class MicrosoftTokenInvalido(ErrorAuth):
 
 class MicrosoftNoConfigurado(ErrorAuth):
     """Falta AZURE_CLIENT_ID/AZURE_TENANT_ID en el .env."""
+
+
+class AlmacenamientoSeguroNoDisponible(ErrorAuth):
+    """No se pudo leer/escribir la caché MSAL en el almacén seguro del SO
+    (Credential Manager / Keychain / Secret Service vía keyring)."""

@@ -8,12 +8,14 @@ validación del id_token de Microsoft en el MicrosoftTokenVerifier.
 from typing import Dict, List, Optional
 
 from backend.auth.domain.entities import (
+    JWT_MSAL_TTL_SEGUNDOS,
     JWT_TTL_SEGUNDOS,
     ORIGEN_LOCAL,
     ORIGEN_OAUTH,
     PASSWORD_MAX_BYTES,
     PASSWORD_MIN,
     ROLES_VALIDOS,
+    SCOPE_MSAL,
     USERNAME_MIN,
     ROL_INVITADO,
     Usuario,
@@ -145,8 +147,22 @@ class AuthService:
                 foto_url=claims.get("picture"),
             )
         # Si ya existe: se conserva su rol local (Invitado/Admin/SuperAdmin).
+        respuesta = self._respuesta(usuario)
 
-        return self._respuesta(usuario)
+        # Token de 90 días con scope "msal-cache": es lo único que abre la
+        # caché serializada de MSAL, de modo que cuando venza la sesión de
+        # 8 h el front pueda recuperar el refresh token de Microsoft y
+        # renovar el id_token en silencio, sin mostrar el login otra vez.
+        respuesta["msal_token"] = self.tokens.firmar(
+            {
+                "sub": str(usuario.id_usuario),
+                "username": usuario.username,
+                "scope": SCOPE_MSAL,
+            },
+            ttl=JWT_MSAL_TTL_SEGUNDOS,
+        )
+        respuesta["msal_expires_in"] = JWT_MSAL_TTL_SEGUNDOS
+        return respuesta
 
     # Gestión de usuarios (exclusiva de SuperAdmin, validado en el guard)
     def listar_usuarios(self) -> List[Dict]:

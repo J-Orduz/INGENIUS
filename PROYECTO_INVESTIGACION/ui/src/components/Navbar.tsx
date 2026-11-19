@@ -1,14 +1,26 @@
 import React, { useState, useRef, useEffect } from 'react';
 import CampanaAlertas from './CampanaAlertas';
+import { useAuth } from '../auth/AuthContext';
+import { AVATAR_POR_DEFECTO } from '../auth/tipos';
 import '../styles/Navbar.css';
 
 interface NavbarProps {
   activePage: string;
   onPageChange: (page: string, id?: number | string) => void;
-  onOpenHelp?: () => void; 
+  onOpenHelp?: () => void;
+  /** Destino de la rueda de configuración (solo Admin/SuperAdmin). */
+  onOpenConfig?: () => void;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp }) => {
+const ETIQUETAS_ROL: Record<string, string> = {
+  INVITADO: 'Invitado',
+  ADMIN: 'Administrador',
+  SUPERADMIN: 'Super Administrador',
+};
+
+const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp, onOpenConfig }) => {
+  const { sesion, puedeActualizar, puedeConfigurar, cerrarSesion } = useAuth();
+
   const navItems = [
     { id: 'home', label: 'Inicio' },
     { id: 'productividad', label: 'Productividad' },
@@ -16,7 +28,8 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp })
     { id: 'clasificador', label: 'Clasificador' },
     { id: 'grupos-investigacion', label: 'Grupos Investigación' },
     { id: 'proyectos-investigacion', label: 'Proyectos Investigación' },
-    { id: 'actualiza', label: 'Actualizar' }
+    // "Actualizar" es exclusivo de Admin y SuperAdmin.
+    ...(puedeActualizar ? [{ id: 'actualiza', label: 'Actualizar' }] : []),
   ];
 
   // Desplegable de "Proyectos Investigación": 
@@ -68,6 +81,60 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp })
     } else {
       setMenuFijado(true);
     }
+  };
+
+  // Menú del avatar (derecha): usuario, configuración (Admin/SuperAdmin) y
+  // cerrar sesión. Se posiciona fijo bajo el círculo y se cierra al hacer
+  // click fuera o al elegir una opción.
+  const [menuUsuario, setMenuUsuario] = useState(false);
+  const [usuarioPos, setUsuarioPos] = useState<{ top: number; left: number } | null>(null);
+  const avatarRef = useRef<HTMLButtonElement>(null);
+  const contenedorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (menuUsuario && avatarRef.current) {
+      const r = avatarRef.current.getBoundingClientRect();
+      setUsuarioPos({ top: r.bottom + 8, left: r.left + r.width / 2 });
+    }
+  }, [menuUsuario]);
+
+  useEffect(() => {
+    if (!menuUsuario) return;
+    const cerrar = (e: MouseEvent) => {
+      // El menú vive dentro del mismo contenedor que el avatar: si el
+      // mousedown cae ahí dentro, no se cierra (así el click del item
+      // llega antes de desmontar el menú).
+      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
+        setMenuUsuario(false);
+      }
+    };
+    const cerrarConEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuUsuario(false);
+    };
+    const cerrarPorScroll = () => setMenuUsuario(false);
+    document.addEventListener('mousedown', cerrar);
+    document.addEventListener('keydown', cerrarConEscape);
+    window.addEventListener('scroll', cerrarPorScroll, true);
+    return () => {
+      document.removeEventListener('mousedown', cerrar);
+      document.removeEventListener('keydown', cerrarConEscape);
+      window.removeEventListener('scroll', cerrarPorScroll, true);
+    };
+  }, [menuUsuario]);
+
+  const irAConfiguracion = () => {
+    setMenuUsuario(false);
+    if (onOpenConfig) {
+      onOpenConfig();
+    } else {
+      // Destino pendiente de definir por el usuario.
+      alert('Configuración: próximamente.');
+    }
+  };
+
+  const salir = async () => {
+    setMenuUsuario(false);
+    await cerrarSesion();
   };
 
   const elegirOpcion = (page: string) => {
@@ -189,6 +256,49 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp })
         </button>
 
         <CampanaAlertas onPageChange={onPageChange} />
+
+        {/* Avatar + menú de usuario (derecha) */}
+        <div className="nav-usuario" ref={contenedorRef}>
+          <button
+            ref={avatarRef}
+            className="nav-avatar"
+            onClick={() => setMenuUsuario((abierto) => !abierto)}
+            aria-haspopup="menu"
+            aria-expanded={menuUsuario}
+            title={sesion?.user.username}
+          >
+            <img
+              src={sesion?.user.foto_url || AVATAR_POR_DEFECTO}
+              alt={sesion?.user.username || 'Usuario'}
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = AVATAR_POR_DEFECTO;
+              }}
+            />
+          </button>
+
+          {menuUsuario && usuarioPos && (
+            <div
+              className="menu-usuario"
+              role="menu"
+              style={{ top: usuarioPos.top, left: usuarioPos.left }}
+            >
+              <div className="menu-usuario-cabecera">
+                <strong>{sesion?.user.username}</strong>
+                <span>{ETIQUETAS_ROL[sesion?.user.rol ?? 'INVITADO']}</span>
+              </div>
+
+              {puedeConfigurar && (
+                <button role="menuitem" className="menu-usuario-opcion" onClick={irAConfiguracion}>
+                  ⚙ Configuración
+                </button>
+              )}
+
+              <button role="menuitem" className="menu-usuario-opcion peligro" onClick={salir}>
+                Cerrar sesión
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </nav>
   );

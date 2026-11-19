@@ -64,8 +64,31 @@ const createWindow = async () => {
     }
   }
 
-  // Manejar enlaces externos
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+  // Manejar enlaces externos y ventanas emergentes (popups).
+  // MSAL (login con Microsoft) crea su popup con window.open("about:blank")
+  // y luego lo navega a login.microsoftonline.com: esa ventana debe CREARSE
+  // aquí para que la página de Microsoft se cargue en ella. Si "about:blank"
+  // pasaba a shell.openExternal(), Windows intentaba abrir el vínculo "about"
+  // con una aplicación del sistema y mostraba "Obtener una aplicación para
+  // abrir este vínculo 'about'".
+  mainWindow.webContents.setWindowOpenHandler(({ url, features }) => {
+    if (!url || url.startsWith('about:')) {
+      const medida = (clave) => {
+        const coincidencia = new RegExp(`(?:^|,)\\s*${clave}\\s*=\\s*(\\d+)`).exec(features || '');
+        return coincidencia ? parseInt(coincidencia[1], 10) : undefined;
+      };
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: medida('width') || 520,
+          height: medida('height') || 700,
+          ...(medida('left') !== undefined ? { x: medida('left') } : {}),
+          ...(medida('top') !== undefined ? { y: medida('top') } : {}),
+          autoHideMenuBar: true,
+          webPreferences: { nodeIntegration: false, contextIsolation: true }
+        }
+      };
+    }
     shell.openExternal(url);
     return { action: 'deny' };
   });

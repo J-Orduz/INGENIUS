@@ -17,6 +17,13 @@ ORIGENES_VALIDOS = (ORIGEN_LOCAL, ORIGEN_OAUTH)
 # TTL exacto del JWT propio: 8 horas
 JWT_TTL_SEGUNDOS = 8 * 60 * 60
 
+# TTL del token que habilita la renovación silenciosa con Microsoft: 90 días.
+# Solo da acceso a la caché MSAL (/api/auth/msal-cache), nunca a datos.
+JWT_MSAL_TTL_SEGUNDOS = 90 * 24 * 60 * 60
+
+# Alcance del token de caché MSAL (claim "scope" del JWT).
+SCOPE_MSAL = "msal-cache"
+
 # Límites de la contraseña (bcrypt trabaja con un máximo de 72 bytes).
 PASSWORD_MIN = 5
 PASSWORD_MAX_BYTES = 72

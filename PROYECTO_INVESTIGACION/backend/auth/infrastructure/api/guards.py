@@ -8,21 +8,29 @@ Cómo funciona:
     * exportaciones a Excel ............ Admin / SuperAdmin
     * mutaciones del apartado Actualiza . Admin / SuperAdmin
     * gestión de usuarios .............. SuperAdmin
+- La caché MSAL (/api/auth/msal-cache) exige cualquier JWT propio válido:
+  el de sesión (8 h) o el de alcance "msal-cache" (90 días), que es el que
+  permite renovar en silencio cuando la sesión vence.
 - Todo lo demás (lecturas, consultas y los propios endpoints de /api/auth)
   es público: sin token se permite el paso.
 """
 
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Union
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from backend.auth.domain.entities import ROL_ADMIN, ROL_SUPER_ADMIN
+from backend.auth.domain.entities import ROL_ADMIN, ROL_SUPER_ADMIN, SCOPE_MSAL
 from backend.auth.domain.errors import ErrorAuth
 
 ADMIN: Tuple[str, ...] = (ROL_ADMIN, ROL_SUPER_ADMIN)
 SOLO_SUPER_ADMIN: Tuple[str, ...] = (ROL_SUPER_ADMIN,)
+
+# Ruta de la caché serializada de MSAL (GET/PUT/DELETE sobre la misma URL).
+# No es pública (aunque esté bajo /api/auth/): exige un JWT propio, sea el
+# de sesión de 8 h o el de alcance "msal-cache" de 90 días.
+RUTA_MSAL_CACHE = "/api/auth/msal-cache"
 
 # (método, patrón con {param}, roles permitidos)
 RUTAS_PROTEGIDAS: List[Tuple[str, str, Tuple[str, ...]]] = [
@@ -92,22 +100,58 @@ def _respuesta(status: int, detalle: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"detail": detalle})
 
 
+def _token_de_peticion(request: Request) -> Optional[str]:
+    """Extrae el token de Authorization: Bearer, o None si no viene."""
+    encabezado = request.headers.get("Authorization", "")
+    if not encabezado:
+        return None
+    partes = encabezado.split(" ", 1)
+    if len(partes) == 2 and partes[0].lower() == "bearer" and partes[1].strip():
+        return partes[1].strip()
+    return None
+
+
+def _verificar_requerido(request: Request) -> Union[Dict, JSONResponse]:
+    """Verifica el JWT de la petición. Devuelve los claims o una 401."""
+    token = _token_de_peticion(request)
+    if not token:
+        return _respuesta(401, "Autenticación requerida")
+    try:
+        from backend.bootstrap.controlador import get_auth_service
+
+        return get_auth_service().verificar_token(token)
+    except ErrorAuth as error:
+        return _respuesta(401, str(error))
+
+
 async def auth_middleware(request: Request, call_next):
     """Guard global: valida el JWT (siempre que venga) y aplica la RBAC."""
+    # Preflight CORS (OPTIONS): por especificación nunca trae Authorization.
+    # Debe pasar al middleware de CORS (que corre por dentro) para que responda
+    # con Access-Control-Allow-Origin; si este guard lo interceptara devolvería
+    # un 401 sin esas cabeceras y el navegador bloquearía la petición real.
+    if request.method == "OPTIONS":
+        return await call_next(request)
+
     ruta = request.url.path
     permitidos = roles_permitidos(request.method, ruta)
 
-    # Los endpoints de /api/auth no validan token: un JWT vencido no debe impedir que el usuario vuelva a iniciar sesión.
+    # Caché MSAL: cualquier JWT propio válido (sesión o alcance msal) abre
+    # esta ruta; los claims quedan disponibles para el router (sub = usuario).
+    if ruta == RUTA_MSAL_CACHE:
+        claims = _verificar_requerido(request)
+        if isinstance(claims, JSONResponse):
+            return claims
+        request.state.claims = claims
+        return await call_next(request)
+
+    # Los demás endpoints de /api/auth no validan token: un JWT vencido no
+    # debe impedir que el usuario vuelva a iniciar sesión.
     if ruta.startswith("/api/auth/"):
         return await call_next(request)
 
     claims: Optional[Dict] = None
-    encabezado = request.headers.get("Authorization", "")
-    token: Optional[str] = None
-    if encabezado:
-        partes = encabezado.split(" ", 1)
-        if len(partes) == 2 and partes[0].lower() == "bearer" and partes[1].strip():
-            token = partes[1].strip()
+    token = _token_de_peticion(request)
 
     if token:
         try:
@@ -116,6 +160,9 @@ async def auth_middleware(request: Request, call_next):
             claims = get_auth_service().verificar_token(token)
         except ErrorAuth as error:
             return _respuesta(401, str(error))
+        # El token de caché MSAL (90 días) solo abre /api/auth/msal-cache.
+        if claims.get("scope") == SCOPE_MSAL:
+            return _respuesta(401, "Token no válido para esta ruta")
 
     if permitidos is None:
         # Ruta pública: si el token venía, ya se verificó arriba.

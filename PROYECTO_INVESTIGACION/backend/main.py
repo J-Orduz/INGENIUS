@@ -3,6 +3,8 @@ El adaptador legacy (ubicado en shared) solo conserva la raíz (/) y /health; to
 
 import threading
 
+from fastapi.middleware.cors import CORSMiddleware
+
 from backend.actualizacion_productos.infrastructure.api.router import router as actualizacion_productos_router
 from backend.alertas.infrastructure.api.router import router as alertas_router
 from backend.auth.infrastructure.api.guards import auth_middleware
@@ -43,6 +45,19 @@ app.include_router(verificaciones_router)
 # Guard global de autenticación (JWT) + RBAC sobre RUTAS_PROTEGIDAS:
 # exportaciones Excel, mutaciones del apartado Actualiza y gestión de usuarios.
 app.middleware("http")(auth_middleware)
+
+# CORS registrado DESPUÉS del guard: en Starlette cada add_middleware inserta
+# al inicio de la pila, así que el último en registrarse queda por fuera. El
+# guard responde 401/403 directamente (sin delegar) y esas respuestas deben
+# llevar Access-Control-Allow-Origin; si el CORS quedara por dentro, el
+# navegador las bloquearía como error de red en vez de leer el estado.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def _verificar_alertas_inicio() -> None:

@@ -33,3 +33,6 @@ bcrypt==5.0.0
 
 # Validación del id_token de Microsoft Entra ID (OpenID discovery + JWKS)
 httpx==0.28.1
+
+# Almacenamiento seguro del SO para la caché MSAL (Credential Manager/Keychain)
+keyring==25.7.0
