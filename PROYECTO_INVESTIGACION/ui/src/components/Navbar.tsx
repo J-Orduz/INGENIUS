@@ -2,13 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import CampanaAlertas from './CampanaAlertas';
 import { useAuth } from '../auth/AuthContext';
 import { AVATAR_POR_DEFECTO } from '../auth/tipos';
+import { urlFotoUsuario } from '../services/apiUsuarios';
 import '../styles/Navbar.css';
 
 interface NavbarProps {
   activePage: string;
   onPageChange: (page: string, id?: number | string) => void;
   onOpenHelp?: () => void;
-  /** Destino de la rueda de configuración (solo Admin/SuperAdmin). */
+  /** Destino de la rueda de configuración (solo SuperAdmin). */
   onOpenConfig?: () => void;
 }
 
@@ -268,7 +269,10 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp, o
             title={sesion?.user.username}
           >
             <img
-              src={sesion?.user.foto_url || AVATAR_POR_DEFECTO}
+              // foto_url es relativa al backend (/api/usuarios/{id}/foto):
+              // sin el prefijo el navegador la pediría a Vite (404) y el
+              // onError dejaría el avatar por defecto. data:/http pasan tal cual.
+              src={urlFotoUsuario(sesion?.user.foto_url)}
               alt={sesion?.user.username || 'Usuario'}
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src = AVATAR_POR_DEFECTO;

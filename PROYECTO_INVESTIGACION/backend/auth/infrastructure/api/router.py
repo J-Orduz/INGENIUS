@@ -7,14 +7,22 @@ Endpoints:
 - GET  /api/auth/microsoft-config → clientId/authority para inicializar MSAL
 - GET/PUT/DELETE /api/auth/msal-cache → caché MSAL en el almacén seguro del SO
 - Gestión de usuarios       → solo SuperAdmin (además del guard global)
+  * GET/PATCH/DELETE /api/usuarios[/{id}]
+  * POST /api/usuarios/{id}/password → cambio con confirmación del SuperAdmin
+  * POST /api/usuarios/{id}/foto     → sube foto de perfil a disco
+  * GET  /api/usuarios/{id}/foto     → sirve la foto (PÚBLICO: las <img> del
+    navegador no envían Authorization; el archivo solo contiene la foto)
 
 La autorización de roles de estos últimos endpoints se hace aquí con
 Depends (defensa en profundidad) además del middleware global de guards.
 """
 
+import os
+import re
 from typing import Optional
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
 
 from backend.auth.application.service import AuthService
 from backend.auth.domain.entities import ROL_SUPER_ADMIN, usuario_a_diccionario
@@ -32,6 +40,11 @@ from backend.auth.domain.errors import (
 from backend.auth.infrastructure.adapters.keyring_msal_cache import KeyringMsalCache
 from backend.bootstrap.controlador import get_auth_service, get_msal_cache
 from backend.bootstrap.settings import auth_settings
+from backend.shared.infrastructure.files import (
+    ALLOWED_IMAGE_EXTENSIONS,
+    MAX_FOTO_BYTES,
+    ensure_usuarios_uploads_dir,
+)
 
 router = APIRouter(tags=["Autenticación"])
 Dep = Depends(get_auth_service)
@@ -229,9 +242,139 @@ async def eliminar_usuario(
 ):
     """Elimina un usuario. No permite eliminarse a sí mismo."""
     try:
+        resultado = service.eliminar_usuario(id_usuario, claims.get("sub"))
+    except ErrorAuth as error:
+        raise _http_error(error)
+    # La BD no guarda la ruta del archivo: se borra la foto huérfana.
+    for archivo in _fotos_en_disco(id_usuario):
+        try:
+            os.remove(archivo)
+        except OSError:
+            pass
+    return {"status": "success", "data": resultado}
+
+
+# Contraseña y foto de perfil (página de Configuración del SuperAdmin)
+
+USUARIOS_UPLOADS_DIR = ensure_usuarios_uploads_dir()
+
+# Los id_usuario son UUID (VARCHAR(36)): validado antes de usarlos como
+# nombre de archivo para que ningún segmento de URL salga del directorio.
+_UUID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
+
+_MIME_FOTO = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+}
+
+
+def _fotos_en_disco(id_usuario: str) -> list:
+    """Rutas de todas las fotos guardadas para un usuario ({id}.ext)."""
+    if not _UUID_RE.match(id_usuario):
+        return []
+    return [
+        os.path.join(USUARIOS_UPLOADS_DIR, nombre)
+        for nombre in os.listdir(USUARIOS_UPLOADS_DIR)
+        if nombre.startswith(f"{id_usuario}.")
+    ]
+
+
+@router.post("/api/usuarios/{id_usuario}/password")
+async def cambiar_password_usuario(
+    id_usuario: str,
+    nueva_password: Optional[str] = Body(None, description="Nueva contraseña en texto plano"),
+    confirmacion: Optional[str] = Body(
+        None, description="Contraseña del SuperAdmin en sesión (confirmación)"
+    ),
+    claims: dict = Depends(requiere_super_admin),
+    service: AuthService = Dep,
+):
+    """Cambia la contraseña de un usuario. El SuperAdmin confirma con SU
+    propia contraseña (se omite si su cuenta es Microsoft). Una confirmación
+    incorrecta responde 400 y no se cambia nada. Solo SuperAdmin."""
+    try:
         return {
             "status": "success",
-            "data": service.eliminar_usuario(id_usuario, claims.get("sub")),
+            "data": service.cambiar_password_usuario(
+                id_usuario, nueva_password, confirmacion, claims.get("sub")
+            ),
         }
     except ErrorAuth as error:
         raise _http_error(error)
+
+
+@router.post("/api/usuarios/{id_usuario}/foto")
+async def subir_foto_usuario(
+    id_usuario: str,
+    archivo: UploadFile = File(...),
+    claims: dict = Depends(requiere_super_admin),
+    service: AuthService = Dep,
+):
+    """Sube la foto de perfil de un usuario a disco y guarda en la BD la URL
+    relativa /api/usuarios/{id}/foto (foto_url es VARCHAR(500): no admite
+    data-URLs). Solo SuperAdmin."""
+    ext = os.path.splitext(archivo.filename or "")[1].lower()
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Tipo de archivo no permitido. Use: {', '.join(sorted(ALLOWED_IMAGE_EXTENSIONS))}",
+        )
+
+    # Existencia del usuario ANTES de tocar el disco (404 si no existe).
+    try:
+        service.obtener_usuario(id_usuario)
+    except ErrorAuth as error:
+        raise _http_error(error)
+
+    contenido = await archivo.read()
+    if not contenido:
+        raise HTTPException(status_code=400, detail="El archivo está vacío")
+    if len(contenido) > MAX_FOTO_BYTES:
+        raise HTTPException(status_code=400, detail="La foto no puede superar 5 MB")
+
+    nombre_archivo = f"{id_usuario}{ext}"
+    ruta_completa = os.path.join(USUARIOS_UPLOADS_DIR, nombre_archivo)
+
+    # Se retira la foto anterior con otra extensión para no dejar huérfanos.
+    for vieja in _fotos_en_disco(id_usuario):
+        if vieja != ruta_completa:
+            try:
+                os.remove(vieja)
+            except OSError:
+                pass
+
+    with open(ruta_completa, "wb") as f:
+        f.write(contenido)
+
+    try:
+        usuario = service.actualizar_foto_usuario(
+            id_usuario, f"/api/usuarios/{id_usuario}/foto"
+        )
+    except ErrorAuth as error:
+        try:
+            os.remove(ruta_completa)
+        except OSError:
+            pass
+        raise _http_error(error)
+
+    return {"status": "success", "message": "Foto actualizada correctamente", "data": usuario}
+
+
+@router.get("/api/usuarios/{id_usuario}/foto")
+async def obtener_foto_usuario(id_usuario: str):
+    """Sirve la foto de perfil desde disco. PÚBLICO: las etiquetas <img> del
+    navegador no envían la cabecera Authorization, así que este GET no puede
+    exigir JWT. Devuelve 404 si el usuario no tiene foto."""
+    fotos = _fotos_en_disco(id_usuario)
+    if not fotos:
+        raise HTTPException(status_code=404, detail="El usuario no tiene foto")
+    ruta = fotos[0]
+    return FileResponse(
+        ruta,
+        media_type=_MIME_FOTO.get(os.path.splitext(ruta)[1].lower(), "image/png"),
+    )

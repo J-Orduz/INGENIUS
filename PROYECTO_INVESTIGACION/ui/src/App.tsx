@@ -21,11 +21,12 @@ import ModificacionProyectosInvestigacion from './pages/ModificacionProyectosInv
 import ProyectosInvestigacion from './pages/ProyectosInvestigacion';
 import EstadisticasProyectos from './pages/EstadisticasProyectos';
 import ProyectoInvestigacionDetalle from './pages/ProyectoInvestigacionDetalle';
+import Configuracion from './pages/Configuracion';
 import Ayuda from './components/Ayuda';
 import './styles/variables.css';
 
 function App() {
-  const { estado, puedeActualizar } = useAuth();
+  const { estado, puedeActualizar, puedeConfigurar } = useAuth();
   const [currentPage, setCurrentPage] = useState('home');
   const [selectedProyectoId, setSelectedProyectoId] = useState<number | undefined>();
   const [selectedAnioInicio, setSelectedAnioInicio] = useState<number | undefined>();
@@ -147,6 +148,10 @@ function App() {
         return <EstadisticasProyectos onNavigate={handleNavigate} />;
       case 'proyecto-investigacion-detalle':
         return <ProyectoInvestigacionDetalle onNavigate={handleNavigate} idProyecto={selectedProyectoInvId} />;
+      case 'configuracion':
+        // Solo SuperAdmin gestiona usuarios (la rueda solo se muestra a él
+        // y el backend responde 403 al resto).
+        return puedeConfigurar ? <Configuracion /> : <Home onNavigate={handleNavigate} />;
       default:
         return <Home onNavigate={handleNavigate} />;
     }
@@ -171,7 +176,12 @@ function App() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', width: '100%' }}>
       <Header />
-      <Navbar activePage={currentPage} onPageChange={handleNavigate} onOpenHelp={handleOpenHelp} />
+      <Navbar
+        activePage={currentPage}
+        onPageChange={handleNavigate}
+        onOpenHelp={handleOpenHelp}
+        onOpenConfig={() => handleNavigate('configuracion')}
+      />
       <main style={{ flex: 1, width: '100%' }}>
         {renderPage()}
       </main>

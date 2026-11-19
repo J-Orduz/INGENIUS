@@ -168,6 +168,13 @@ class AuthService:
     def listar_usuarios(self) -> List[Dict]:
         return [usuario_a_diccionario(u) for u in self.repository.listar()]
 
+    def obtener_usuario(self, id_usuario: str) -> Dict:
+        """Datos públicos de un usuario (sin password_hash)."""
+        usuario = self.repository.buscar_por_id(id_usuario)
+        if usuario is None:
+            raise UsuarioNoEncontrado("No existe el usuario indicado")
+        return usuario_a_diccionario(usuario)
+
     def actualizar_usuario(
         self,
         id_usuario: str,
@@ -212,6 +219,70 @@ class AuthService:
             raise ErrorAuth("No puedes eliminar tu propia cuenta")
         self.repository.eliminar(id_usuario)
         return {"eliminado": True, "user": usuario_a_diccionario(usuario)}
+
+    def cambiar_password_usuario(
+        self,
+        id_usuario: str,
+        nueva_password: Optional[str],
+        confirmacion: Optional[str],
+        id_super_admin: Optional[str],
+    ) -> Dict:
+        """Cambia la contraseña de un usuario (exclusivo de SuperAdmin).
+        Reglas:
+        - El usuario destino debe ser LOCAL: los usuarios de Microsoft no tienen contraseña.
+        - El SuperAdmin en sesión confirma con SU propia contraseña; si él
+          entró con Microsoft (sin contraseña local) se omite la confirmación.
+        - Una confirmación incorrecta responde 400 y NO se cambia nada.
+        """
+        if not nueva_password:
+            raise ErrorAuth("La nueva contraseña es obligatoria")
+
+        usuario = self.repository.buscar_por_id(id_usuario)
+        if usuario is None:
+            raise UsuarioNoEncontrado("No existe el usuario indicado")
+
+        if usuario.origen != ORIGEN_LOCAL:
+            raise ErrorAuth(
+                "Los usuarios de Microsoft no tienen contraseña local; "
+                "no se puede cambiar su contraseña"
+            )
+
+        if len(nueva_password) < PASSWORD_MIN:
+            raise ErrorAuth(f"La contraseña debe tener al menos {PASSWORD_MIN} caracteres")
+        if len(nueva_password.encode("utf-8")) > PASSWORD_MAX_BYTES:
+            raise ErrorAuth(f"La contraseña no puede superar {PASSWORD_MAX_BYTES} bytes")
+
+        # Re-autenticación: el SuperAdmin teclea su propia contraseña.
+        # Si la cuenta es de Microsoft (sin hash local), no hay nada que verificar y el paso se omite.
+        actor = (
+            self.repository.buscar_por_id(id_super_admin) if id_super_admin else None
+        )
+        exige_confirmacion = (
+            actor is not None
+            and actor.origen == ORIGEN_LOCAL
+            and bool(actor.password_hash)
+        )
+        if exige_confirmacion:
+            if not confirmacion or not self.hasher.verificar(
+                confirmacion, actor.password_hash or ""
+            ):
+                raise ErrorAuth("La contraseña de confirmación es incorrecta")
+
+        self.repository.actualizar_password(id_usuario, self.hasher.hash(nueva_password))
+        actualizado = self.repository.buscar_por_id(id_usuario)
+        return usuario_a_diccionario(actualizado or usuario)
+
+    def actualizar_foto_usuario(self, id_usuario: str, foto_url: str) -> Dict:
+        """Guarda la URL de la foto de perfil de un usuario (solo SuperAdmin).
+        El archivo ya fue escrito en disco por el router (adapta HTTP <-> FS)."""
+        usuario = self.repository.buscar_por_id(id_usuario)
+        if usuario is None:
+            raise UsuarioNoEncontrado("No existe el usuario indicado")
+        if not foto_url or len(foto_url) > 500:
+            raise ErrorAuth("La URL de la foto no puede superar 500 caracteres")
+        self.repository.actualizar_foto(id_usuario, foto_url)
+        actualizado = self.repository.buscar_por_id(id_usuario)
+        return usuario_a_diccionario(actualizado or usuario)
 
     # Helpers re-exportados para que el router no importe entidades directamente.
     @staticmethod
