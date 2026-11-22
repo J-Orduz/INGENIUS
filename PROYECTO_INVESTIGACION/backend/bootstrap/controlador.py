@@ -58,6 +58,11 @@ from backend.revistas.infrastructure.adapters.catalogo_mysql import MySQLCatalog
 from backend.revistas.infrastructure.adapters.indice_nacional_csv import (
     IndiceNacionalCSVParser,
 )
+from backend.configuracion.application.service import ConfiguracionService
+from backend.configuracion.infrastructure.adapters.archivo_paleta import (
+    ArchivoPaletaRepository,
+)
+from backend.configuracion.infrastructure.adapters.imagenes_app import ImagenesAppAdapter
 from backend.revistas.infrastructure.adapters.publindex_pdf import PublindexPDFParser
 from backend.semilleros.application.service import SemilleroService
 from backend.semilleros.infrastructure.adapters.mysql_repository import MySQLSemilleroRepository
@@ -151,6 +156,10 @@ class Container:
             MicrosoftIdTokenVerifier(),
         )
 
+    def configuracion(self) -> ConfiguracionService:
+        """Paleta de colores (JSON) + imágenes de ui/public."""
+        return ConfiguracionService(ArchivoPaletaRepository(), ImagenesAppAdapter())
+
     def msal_cache(self) -> KeyringMsalCache:
         """Caché MSAL en el almacén seguro del SO (Credential Manager)."""
         return KeyringMsalCache()
@@ -236,6 +245,10 @@ def get_auth_service() -> AuthService:
 
 def get_msal_cache() -> KeyringMsalCache:
     return get_container().msal_cache()
+
+
+def get_configuracion_service() -> ConfiguracionService:
+    return get_container().configuracion()
 
 
 container = get_container()

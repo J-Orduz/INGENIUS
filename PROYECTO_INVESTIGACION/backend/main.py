@@ -11,6 +11,7 @@ from backend.auth.infrastructure.api.guards import auth_middleware
 from backend.auth.infrastructure.api.router import router as auth_router
 from backend.catalogos.infrastructure.api.router import router as catalogos_router
 from backend.clasificacion_issn.infrastructure.api.router import router as clasificacion_issn_router
+from backend.configuracion.infrastructure.api.router import router as configuracion_router
 from backend.cuadro_maestro.infrastructure.api.router import router as cuadro_maestro_router
 from backend.grupos_investigacion.infrastructure.api.router import router as grupos_router
 from backend.novedades.infrastructure.api.router import router as novedades_router
@@ -30,6 +31,7 @@ app.include_router(alertas_router)
 app.include_router(auth_router)  # /api/auth/* y /api/usuarios/*
 app.include_router(catalogos_router)
 app.include_router(clasificacion_issn_router)
+app.include_router(configuracion_router)  # /api/config/* (paleta e imágenes)
 app.include_router(cuadro_maestro_router)
 app.include_router(grupos_router)
 app.include_router(novedades_router)

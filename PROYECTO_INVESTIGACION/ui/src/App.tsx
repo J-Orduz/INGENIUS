@@ -23,6 +23,7 @@ import EstadisticasProyectos from './pages/EstadisticasProyectos';
 import ProyectoInvestigacionDetalle from './pages/ProyectoInvestigacionDetalle';
 import Configuracion from './pages/Configuracion';
 import Ayuda from './components/Ayuda';
+import { apiObtenerPaleta, aplicarPaleta } from './services/apiConfig';
 import './styles/variables.css';
 
 function App() {
@@ -42,6 +43,15 @@ function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [currentPage]);
+
+  // Paleta de colores: al montar se aplica la paleta guardada por el Admin
+  // (si no hay, el GET devuelve la original de variables.css y no cambia
+  // nada). Público: no requiere sesión.
+  useEffect(() => {
+    apiObtenerPaleta()
+      .then((paleta) => aplicarPaleta(paleta.colores))
+      .catch(() => undefined); // sin backend: se usa la paleta de variables.css
+  }, []);
 
   const handleNavigate = (page: string, id?: number | string, anioInicio?: number, anioFin?: number) => {
     setCurrentPage(page);
@@ -149,9 +159,14 @@ function App() {
       case 'proyecto-investigacion-detalle':
         return <ProyectoInvestigacionDetalle onNavigate={handleNavigate} idProyecto={selectedProyectoInvId} />;
       case 'configuracion':
-        // Solo SuperAdmin gestiona usuarios (la rueda solo se muestra a él
-        // y el backend responde 403 al resto).
-        return puedeConfigurar ? <Configuracion /> : <Home onNavigate={handleNavigate} />;
+        // Admin/SuperAdmin personalizan la app (la rueda solo se muestra a
+        // ellos y el backend responde 403 al resto); el SuperAdmin además
+        // gestiona usuarios desde el dashboard.
+        return puedeConfigurar ? (
+          <Configuracion onNavigate={handleNavigate} />
+        ) : (
+          <Home onNavigate={handleNavigate} />
+        );
       default:
         return <Home onNavigate={handleNavigate} />;
     }

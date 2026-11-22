@@ -17,6 +17,12 @@ PROYECTOS_UPLOADS_DIR = str(Path(__file__).resolve().parent / "api" / "uploads" 
 # (/api/usuarios/{id}/foto), igual que los proyectos con sus imágenes.
 USUARIOS_UPLOADS_DIR = str(Path(__file__).resolve().parent / "api" / "uploads" / "usuarios")
 
+# Carpeta pública del front (ui/public): allí viven fondo.png, los logos y
+# los íconos de la interfaz. La página de Configuración del Admin reemplaza
+# estos archivos CON EL MISMO NOMBRE para que las referencias del código
+# (./fondo.png, ./Artículo.png, ...) sigan funcionando sin cambios.
+UI_PUBLIC_DIR = str(Path(__file__).resolve().parents[3] / "ui" / "public")
+
 ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 
 # Tamaño máximo de una foto de perfil (5 MB).

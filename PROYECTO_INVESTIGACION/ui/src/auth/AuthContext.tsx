@@ -23,7 +23,7 @@ import {
   sesionInvitado,
   sesionVencida,
 } from './sesion';
-import { esAdmin, esSuperAdmin } from './tipos';
+import { esAdmin } from './tipos';
 import type { Sesion } from './tipos';
 
 export type EstadoAuth = 'cargando' | 'sin-sesion' | 'autenticado';
@@ -156,7 +156,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       estado,
       sesion,
       puedeActualizar: esAdmin(sesion?.user.rol),
-      puedeConfigurar: esSuperAdmin(sesion?.user.rol),
+      // Admin y SuperAdmin abren Configuración (dashboard visual); la
+      // gestión de usuarios del dashboard se restringe al SuperAdmin.
+      puedeConfigurar: esAdmin(sesion?.user.rol),
       esInvitado: !sesion || sesion.user.rol === 'INVITADO',
       iniciarSesion,
       registrarse,
