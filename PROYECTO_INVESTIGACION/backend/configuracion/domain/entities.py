@@ -63,7 +63,7 @@ class ImagenApp:
     referencias del código (./fondo.png, ./Artículo.png, ...) sigan
     funcionando sin cambios.
     - similar_a: archivo de referencia para sugerir tamaño cuando la
-      imagen aún no existe (los iconos Modificacion* pendientes).
+      imagen aún no existe.
     """
 
     nombre: str
@@ -107,30 +107,10 @@ IMAGENES: List[ImagenApp] = [
     ImagenApp("Modificacion.png", CATEGORIA_ICONO, "Modificación (genérico)"),
     ImagenApp("ModificacionP.png", CATEGORIA_ICONO, "Modificación de Productos"),
     ImagenApp("ModificacionR.png", CATEGORIA_ICONO, "Modificación de Revistas"),
-    ImagenApp(
-        "ModificacionPR.png",
-        CATEGORIA_ICONO,
-        "Modificación de Proyectos Curriculares (aún no existe)",
-        similar_a="Modificacion.png",
-    ),
-    ImagenApp(
-        "ModificacionS.png",
-        CATEGORIA_ICONO,
-        "Modificación de Semilleros (aún no existe)",
-        similar_a="Modificacion.png",
-    ),
-    ImagenApp(
-        "ModificacionI.png",
-        CATEGORIA_ICONO,
-        "Modificación de Investigadores (aún no existe)",
-        similar_a="Modificacion.png",
-    ),
-    ImagenApp(
-        "ModificacionPI.png",
-        CATEGORIA_ICONO,
-        "Modificación de Proyectos de Investigación (aún no existe)",
-        similar_a="Modificacion.png",
-    ),
+    ImagenApp("ModificacionPR.png", CATEGORIA_ICONO, "Modificación de Proyectos Curriculares"),
+    ImagenApp("ModificacionS.png", CATEGORIA_ICONO, "Modificación de Semilleros"),
+    ImagenApp("ModificacionI.png", CATEGORIA_ICONO, "Modificación de Investigadores"),
+    ImagenApp("ModificacionPI.png", CATEGORIA_ICONO, "Modificación de Proyectos de Investigación"),
     ImagenApp("PalabrasClave.png", CATEGORIA_ICONO, "Palabras clave"),
     ImagenApp("Prototipo.png", CATEGORIA_ICONO, "Prototipos"),
     ImagenApp("ResumenFiltro.png", CATEGORIA_ICONO, "Resumen del filtro"),

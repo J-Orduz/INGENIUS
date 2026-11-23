@@ -202,7 +202,7 @@ function App() {
       </main>
       <footer style={{ backgroundColor: 'var(--primary-color)', color: 'var(--text-white)', textAlign: 'center', padding: 'var(--spacing-md)', marginTop: 'var(--spacing-xl)', width: '100%' }}>
         <p>© 2026 Juan David Orduz Sastoque. Desarrollado para la Unidad de Investigación - Facultad de Ingeniería.</p>
-        <p> Asesoría: Ingeniero Camilo Andrés Galindo.</p>
+        <p> Asesoría en diseño e identidad gráfica: Ingeniero Camilo Andrés Galindo.</p>
       </footer>
       {/* Componente de ayuda */}
       <Ayuda 
