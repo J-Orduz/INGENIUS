@@ -414,6 +414,138 @@ def _subtipo_desde_tipo(tipo: str) -> str:
     return ""
 
 
+# Valores del CHECK de tipo_plazo en IMPACTOS_PROYECTO_INVESTIGACION
+PLAZOS_IMPACTO = ("Corto Plazo", "Mediano Plazo", "Largo Plazo")
+
+
+def _marcado(texto: Any) -> bool:
+    """True si la celda trae un check ("✓", "X", "1", "Sí"...)."""
+    t = str(texto or "").replace("\xa0", " ").strip()
+    if not t:
+        return False
+    if any(c in t for c in "✓✔☑√"):
+        return True
+    return _norm_compact(t) in {"x", "xx", "1", "si", "true", "ok", "v"}
+
+
+def _plazo_desde_texto(texto: Any) -> str:
+    """'Corto/Mediano/Largo Plazo' si el texto lo menciona, si no ''.
+
+    Acepta con o sin espacios ("Medianoplazo") y con o sin tildes.
+    """
+    k = _norm_key(str(texto or ""))
+    kc = k.replace(" ", "")
+    for plazo in PLAZOS_IMPACTO:
+        pk = _norm_key(plazo)
+        if pk in k or pk.replace(" ", "") in kc:
+            return plazo
+    return ""
+
+
+def _extraer_impactos(pdf_bytes: bytes) -> List[Dict[str, Any]]:
+    """Sección 13. IMPACTOS DEL PROYECTO.
+
+    Tabla de 4 columnas: Tipo Impacto | (plazo marcado con check) | Justificación |
+    Indicadores definidos. El tipo de plazo sale de la casilla marcada; si el PDF
+    solo trae la columna "Mediano Plazo", el check en esa columna implica ese plazo.
+    """
+    impactos: List[Dict[str, Any]] = []
+    try:
+        with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+            for page in pdf.pages:
+                for table in (page.extract_tables() or []):
+                    if not table:
+                        continue
+                    # el encabezado a veces se parte en dos filas: se buscan las
+                    # cabeceras "Tipo Impacto" e "Justificación" en las primeras filas
+                    idx_header = None
+                    for i, row in enumerate(table[:4]):
+                        hn = [_norm_compact(c or "") for c in (row or [])]
+                        if any(h.startswith("tipo") and "impacto" in h for h in hn) and any(
+                            "justificacion" in h for h in hn
+                        ):
+                            idx_header = i
+                            break
+                    if idx_header is None:
+                        continue
+                    cabecera = [_norm_compact(c or "") for c in (table[idx_header] or [])]
+                    col_tipo = next(
+                        (j for j, h in enumerate(cabecera) if h.startswith("tipo") and "impacto" in h), 0
+                    )
+                    col_just = next((j for j, h in enumerate(cabecera) if "justificacion" in h), None)
+                    cols_plazo = [j for j, h in enumerate(cabecera) if "plazo" in h]
+
+                    for row in table[idx_header + 1:]:
+                        if not row:
+                            continue
+                        celdas = [str(c or "").replace("\xa0", " ").strip() for c in row]
+                        tipo = celdas[col_tipo] if col_tipo < len(celdas) else ""
+                        if not tipo:
+                            tipo = next((c for c in celdas if c), "")
+                        clave_tipo = _norm_compact(tipo)
+                        # filas de total, cabeceras repetidas o celdas de indicadores
+                        if not clave_tipo or clave_tipo.startswith("total"):
+                            continue
+                        if any(
+                            marca in clave_tipo
+                            for marca in ("tipoimpacto", "justificacion", "indicadoresdefinidos")
+                        ):
+                            continue
+
+                        # --- tipo de plazo: el check en la(s) columna(s) de plazo ---
+                        plazo = ""
+                        for j in cols_plazo:
+                            celda = celdas[j] if j < len(celdas) else ""
+                            if _marcado(celda):
+                                plazo = _plazo_desde_texto(cabecera[j]) or _plazo_desde_texto(celda)
+                                if plazo:
+                                    break
+                        if not plazo:
+                            # a veces el check se pierde y solo queda el nombre del plazo en alguna celda
+                            plazo = next((_plazo_desde_texto(c) for c in celdas if _plazo_desde_texto(c)), "")
+                        if not plazo and len(cols_plazo) == 1:
+                            # una sola columna de plazo (p. ej. "Mediano Plazo"): si la celda
+                            # viene marcada pero sin glifo legible, se toma esa misma columna
+                            j = cols_plazo[0]
+                            if j < len(celdas) and celdas[j]:
+                                plazo = _plazo_desde_texto(cabecera[j])
+
+                        # --- justificación de ese tipo de impacto ---
+                        justificacion = ""
+                        if col_just is not None and col_just < len(celdas):
+                            justificacion = celdas[col_just]
+                        if not justificacion:
+                            # sin columna explícita: la celda más larga que no sea el tipo
+                            otras = [c for c in celdas if c and _norm_compact(c) != clave_tipo]
+                            justificacion = max(otras, key=len) if otras else ""
+
+                        impactos.append({
+                            "tipo_impacto": _norm(tipo),
+                            "tipo_plazo": plazo,
+                            "justificacion": _norm(justificacion),
+                        })
+    except Exception:
+        pass
+
+    # dedupe: conserva la primera fila por tipo de impacto y completa los vacíos
+    uniq: List[Dict[str, Any]] = []
+    seen: Dict[str, int] = {}
+    for imp in impactos:
+        k = _norm_compact(imp["tipo_impacto"])
+        if not k:
+            continue
+        if k in seen:
+            prev = uniq[seen[k]]
+            if not prev["tipo_plazo"] and imp["tipo_plazo"]:
+                prev["tipo_plazo"] = imp["tipo_plazo"]
+            if not prev["justificacion"] and imp["justificacion"]:
+                prev["justificacion"] = imp["justificacion"]
+        else:
+            seen[k] = len(uniq)
+            uniq.append(dict(imp))
+    return uniq
+
+
 # Etiquetas de la sección 9. DESCRIPCIONES DEL PROYECTO
 ETIQUETAS_DESCRIPCIONES = (
     ("Resumen ejecutivo", "resumen"),
@@ -1153,6 +1285,10 @@ def extraer_proyecto_desde_pdf(pdf_bytes: bytes) -> Dict[str, Any]:
         financiadores = _extraer_financiadores(pdf_bytes)
     except Exception:
         financiadores = []
+    try:
+        impactos = _extraer_impactos(pdf_bytes)
+    except Exception:
+        impactos = []
     if not campos.get("subtipo_proyecto"):
         # primero la celda "Tipo de proyecto" ("Proyectos Internos - Recursos en
         # Especie"); solo si no viene, se deduce de los aportes del financiador
@@ -1184,4 +1320,5 @@ def extraer_proyecto_desde_pdf(pdf_bytes: bytes) -> Dict[str, Any]:
         "ods_nombres": ods_nombres,
         "lineas_investigacion_nombres": lineas_nombres,
         "financiadores": financiadores,
+        "impactos": impactos,
     }
