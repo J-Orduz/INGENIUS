@@ -80,6 +80,16 @@ class MySQLProyectoInvestigacionRepository:
     def asociar_financiadores(self, id_proyecto: str, financiadores: List[Dict[str, Any]]):
         return guardar_proyectos.asociar_financiadores(id_proyecto, financiadores)
 
+    # impactos (sección 13)
+    def catalogo_tipos_impacto(self):
+        return guardar_proyectos.listar_catalogo_impactos()
+
+    def impactos(self, id_proyecto: str):
+        return guardar_proyectos.obtener_impactos(id_proyecto)
+
+    def asociar_impactos(self, id_proyecto: str, impactos: List[Dict[str, Any]]):
+        return guardar_proyectos.asociar_impactos(id_proyecto, impactos)
+
     # proyectos curriculares vinculados
     def proyectos_curriculares(self, id_proyecto: str):
         return guardar_proyectos.obtener_proyectos_curriculares(id_proyecto)

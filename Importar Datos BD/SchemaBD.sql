@@ -341,7 +341,7 @@ CREATE TABLE FINANCIADORES_PROYECTO_INVESTIGACION(
      FOREIGN KEY(financiador_id) REFERENCES FINANCIADORES(id_financiador) ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS USUARIOS (
+CREATE TABLE USUARIOS (
     id_usuario VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
     username VARCHAR(100) NOT NULL,
     email VARCHAR(255) NULL,
@@ -352,6 +352,21 @@ CREATE TABLE IF NOT EXISTS USUARIOS (
     creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uq_usuarios_username (username),
     UNIQUE KEY uq_usuarios_email (email)
+);
+
+CREATE TABLE TIPOS_IMPACTO(
+     id_tipo_impacto VARCHAR(36) DEFAULT(UUID()) PRIMARY KEY,
+     nombre_tipo_impacto VARCHAR(300) NOT NULL UNIQUE
+);
+
+CREATE TABLE IMPACTOS_PROYECTO_INVESTIGACION(
+     proyecto_investigacion_id VARCHAR(36),
+     tipo_impacto_id VARCHAR(36),
+     tipo_plazo VARCHAR(100) CHECK(tipo_plazo IN ('Corto Plazo', 'Mediano Plazo', 'Largo Plazo')),
+     justificacion TEXT,
+     PRIMARY KEY(proyecto_investigacion_id, tipo_impacto_id),
+     FOREIGN KEY(proyecto_investigacion_id) REFERENCES PROYECTOS_INVESTIGACION(id_proyecto_investigacion) ON DELETE RESTRICT ON UPDATE CASCADE,
+     FOREIGN KEY(tipo_impacto_id) REFERENCES TIPOS_IMPACTO(id_tipo_impacto) ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 CREATE TABLE revista_nacional (
