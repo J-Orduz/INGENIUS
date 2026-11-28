@@ -501,6 +501,68 @@
   word-break: break-word;
 }
 
+/* Impactos del proyecto (sección 13): tabla editable en el formulario
+   y de solo lectura en el detalle */
+.impactos-tabla {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-xs);
+}
+
+.impacto-cabecera,
+.impacto-fila {
+  display: grid;
+  grid-template-columns: 2fr 1fr 2fr auto;
+  gap: var(--spacing-sm);
+  align-items: center;
+}
+
+.impacto-cabecera {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--primary-color);
+  padding: 0 4px;
+}
+
+.impacto-fila {
+  background-color: var(--bg-light);
+  border-radius: var(--border-radius-sm);
+  padding: var(--spacing-sm);
+  align-items: start;
+}
+
+.impacto-fila input,
+.impacto-fila select,
+.impacto-fila textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid #cfd6dd;
+  border-radius: var(--border-radius-sm);
+  font-size: 0.95rem;
+}
+
+.impacto-fila textarea {
+  min-height: 62px;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.impacto-fila input:focus,
+.impacto-fila select:focus,
+.impacto-fila textarea:focus {
+  outline: none;
+  border-color: var(--secondary-color);
+}
+
+.impacto-fila.solo-lectura span {
+  color: var(--text-dark);
+  font-size: 0.95rem;
+  word-break: break-word;
+}
+
 @media (max-width: 768px) {
   .proyectos-grid {
     grid-template-columns: 1fr;
