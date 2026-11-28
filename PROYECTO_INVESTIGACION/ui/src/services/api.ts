@@ -1283,6 +1283,7 @@ export interface ProyectoInvestigacion {
   lineas_investigacion?: LineaInvestigacionItem[];
   financiadores?: FinanciadorProyecto[];
   proyectos_curriculares?: ProyectoCurricularAsociado[];
+  impactos?: ImpactoProyecto[];
 }
 
 export async function obtenerProyectosInvestigacion(): Promise<ApiResponse<ProyectoInvestigacion[]>> {
@@ -1455,6 +1456,26 @@ export interface FinanciadorExtraccion {
   monto_total: number;
 }
 
+// Impactos del proyecto (sección 13): catálogo TIPOS_IMPACTO y vínculos
+export interface TipoImpactoCatalogo {
+  id_tipo_impacto: string;
+  nombre_tipo_impacto: string;
+}
+
+export interface ImpactoProyecto {
+  id_tipo_impacto?: string;
+  nombre_tipo_impacto: string;
+  tipo_plazo: string | null;
+  justificacion: string | null;
+}
+
+// Fila tal como sale del extractor del PDF (tipo ya comparado en el back)
+export interface ImpactoExtraccion {
+  tipo_impacto: string;
+  tipo_plazo: string;
+  justificacion: string;
+}
+
 export interface ProyectoCurricularAsociado {
   id_proyecto: number;
   nombre_proyecto: string;
@@ -1482,6 +1503,7 @@ export interface ExtraccionPdfProyecto {
   ods_nombres: string[];
   lineas_investigacion_nombres: string[];
   financiadores: FinanciadorExtraccion[];
+  impactos: ImpactoExtraccion[];
 }
 
 export async function extraerProyectoDesdePdf(archivo: File): Promise<ApiResponse<ExtraccionPdfProyecto>> {
@@ -1683,6 +1705,30 @@ export async function obtenerProyectosCurricularesProyecto(idProyecto: string): 
 
 export async function asociarProyectosCurriculares(idProyecto: string, proyecto_curricular_ids: number[]): Promise<any> {
   return asociarLista(idProyecto, 'proyectos-curriculares', { proyecto_curricular_ids });
+}
+
+// IMPACTOS DEL PROYECTO (sección 13)
+
+export async function obtenerCatalogoTiposImpacto(): Promise<ApiResponse<TipoImpactoCatalogo[]>> {
+  try {
+    const response = await fetchAuth(`${API_BASE_URL}/api/tipos-impacto`);
+    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.error('Error obteniendo el catálogo de tipos de impacto:', error);
+    throw error;
+  }
+}
+
+export async function obtenerImpactosProyecto(idProyecto: string): Promise<ApiResponse<ImpactoProyecto[]>> {
+  return obtenerAsociacion<ImpactoProyecto>(idProyecto, 'impactos');
+}
+
+export async function asociarImpactos(
+  idProyecto: string,
+  impactos: Array<{ tipo_impacto: string; tipo_plazo: string | null; justificacion: string | null }>
+): Promise<any> {
+  return asociarLista(idProyecto, 'impactos', { impactos });
 }
 
 // TIPOS DE PRODUCTOS (proyectos de investigación)

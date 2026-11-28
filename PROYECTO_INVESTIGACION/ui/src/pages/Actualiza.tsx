@@ -31,7 +31,7 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       id: 'modificacion-proyectos',
       title: 'Modificación de Proyectos Curriculares',
       description: 'Cree, modifique o elimine proyectos curriculares. Mantenga actualizada la lista de programas asociados a los grupos de investigación.',
-      icon: './Modificacion.png',
+      icon: './ModificacionPR.png',
       buttonText: 'Modificar Proyecto Curricular',
       disabled: false
     },
@@ -39,7 +39,7 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       id: 'modificacion-semilleros',
       title: 'Modificación de Semilleros',
       description: 'Cree, modifique o elimine semilleros de investigación. Asocie cada semillero a un grupo de investigación.',
-      icon: './Modificacion.png',
+      icon: './ModificacionS.png',
       buttonText: 'Modificar Semillero',
       disabled: false
     },
@@ -47,7 +47,7 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       id: 'modificacion-investigadores',
       title: 'Modificación de Investigadores',
       description: 'Cree, modifique o elimine investigadores. Gestione el nombre y el link del GrupLAC de cada investigador.',
-      icon: './Modificacion.png',
+      icon: './ModificacionI.png',
       buttonText: 'Modificar Investigadores',
       disabled: false
     },
@@ -55,7 +55,7 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       id: 'modificacion-proyectos-inv',
       title: 'Modificación Proyectos de Investigación',
       description: 'Cree proyectos de investigación y registre novedades (prórrogas, suspensiones, cambio de productos, vinculaciones, cierre y más).',
-      icon: './Modificacion.png',
+      icon: './ModificacionPI.png',
       buttonText: 'Modificar Proyecto de Investigación',
       disabled: false
     },

@@ -451,6 +451,54 @@ async def crear_financiador(
         raise HTTPException(status_code=500, detail=f"Error al crear el financiador: {str(e)}")
 
 
+@router.get("/api/tipos-impacto")
+async def obtener_catalogo_tipos_impacto(service: ProyectoInvestigacionService = Dep):
+    """Catálogo maestro de tipos de impacto (sección 13; comparación normalizada)."""
+    try:
+        return {"status": "success", "data": service.catalogo_tipos_impacto()}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener el catalogo de tipos de impacto: {str(e)}")
+
+
+@router.get("/api/proyectos-investigacion/{id_proyecto}/impactos")
+async def obtener_impactos_proyecto(
+    id_proyecto: str, service: ProyectoInvestigacionService = Dep
+):
+    """Impactos del proyecto con su tipo, plazo y justificación (sección 13)."""
+    try:
+        return {"status": "success", "data": service.impactos(id_proyecto)}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al obtener impactos: {str(e)}")
+
+
+@router.put("/api/proyectos-investigacion/{id_proyecto}/impactos")
+async def asociar_impactos_proyecto(
+    id_proyecto: str,
+    impactos: List[Dict[str, Any]] = Body(
+        ..., embed=True,
+        description=(
+            "Lista de {tipo_impacto, tipo_plazo ('Corto Plazo'|'Mediano Plazo'|'Largo Plazo'), "
+            "justificacion}; el tipo se compara con TIPOS_IMPACTO y si no existe se registra"
+        ),
+    ),
+    service: ProyectoInvestigacionService = Dep,
+):
+    try:
+        resultado = service.asociar_impactos(id_proyecto, impactos)
+        if not resultado["success"]:
+            raise HTTPException(status_code=400, detail=resultado.get("error", "Error al asociar impactos"))
+        return {
+            "status": "success",
+            "message": resultado["message"],
+            "total": resultado["total"],
+            "tipos_nuevos": resultado.get("tipos_nuevos", []),
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al asociar impactos: {str(e)}")
+
+
 @router.get("/api/proyectos-investigacion/{id_proyecto}/proyectos-curriculares")
 async def obtener_proyectos_curriculares_proyecto(
     id_proyecto: str, service: ProyectoInvestigacionService = Dep

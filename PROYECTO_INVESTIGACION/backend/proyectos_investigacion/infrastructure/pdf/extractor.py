@@ -414,6 +414,395 @@ def _subtipo_desde_tipo(tipo: str) -> str:
     return ""
 
 
+# Valores del CHECK de tipo_plazo en IMPACTOS_PROYECTO_INVESTIGACION
+PLAZOS_IMPACTO = ("Corto Plazo", "Mediano Plazo", "Largo Plazo")
+
+
+def _marcado(texto: Any) -> bool:
+    """True si la celda trae un check ("✓", "X", "1", "Sí"...)."""
+    t = str(texto or "").replace("\xa0", " ").strip()
+    if not t:
+        return False
+    if any(c in t for c in "✓✔☑√"):
+        return True
+    return _norm_compact(t) in {"x", "xx", "1", "si", "true", "ok", "v"}
+
+
+def _plazo_desde_texto(texto: Any) -> str:
+    """'Corto/Mediano/Largo Plazo' si el texto lo menciona, si no ''.
+
+    Acepta con o sin espacios ("Medianoplazo") y con o sin tildes.
+    """
+    k = _norm_key(str(texto or ""))
+    kc = k.replace(" ", "")
+    for plazo in PLAZOS_IMPACTO:
+        pk = _norm_key(plazo)
+        if pk in k or pk.replace(" ", "") in kc:
+            return plazo
+    return ""
+
+
+# --- Sección 13 (IMPACTOS): extracción línea por línea con coordenadas --------
+
+def _es_titulo_seccion(texto: str, x0: float) -> bool:
+    """Título numerado de sección: "13. IMPACTOS DEL PROYECTO", "14. RIESGOS..."."""
+    if x0 > 80:
+        return False
+    return bool(re.match(r"^\s*\d{1,2}\s*[.)]\s*\S", texto))
+
+
+def _es_titulo_impactos(texto: str) -> bool:
+    return "impacto" in _norm_compact(texto)
+
+
+def _es_ruido_linea(texto: str) -> bool:
+    """Pies de página, encabezados de la ficha y totales: nunca son datos."""
+    lc = _norm_compact(texto)
+    if not lc:
+        return True
+    if "formatodescarga" in lc or "fichadeproyecto" in lc:
+        return True
+    if re.fullmatch(r"pagina\d+de\d+", lc) or re.fullmatch(r"\d{1,3}", lc):
+        return True
+    return lc.startswith(("macroproceso", "procesogestionde", "total"))
+
+
+def _es_cabecera_impactos(texto: str) -> bool:
+    lc = _norm_compact(texto)
+    return "tipo" in lc and "impacto" in lc and "justificacion" in lc
+
+
+def _lineas_pagina(page: Any) -> List[Dict[str, Any]]:
+    """Líneas de la página con coordenadas: palabras agrupadas por su 'top'."""
+    palabras = page.extract_words()
+    palabras.sort(key=lambda w: (w["top"], w["x0"]))
+    lineas: List[Dict[str, Any]] = []
+    for w in palabras:
+        if lineas and abs(w["top"] - lineas[-1]["top"]) <= 3:
+            ln = lineas[-1]
+        else:
+            ln = {"top": w["top"], "x0": w["x0"], "x1": w["x1"], "palabras": []}
+            lineas.append(ln)
+        ln["palabras"].append((w["x0"], w["x1"], w["text"]))
+        ln["x0"] = min(ln["x0"], w["x0"])
+        ln["x1"] = max(ln["x1"], w["x1"])
+    for ln in lineas:
+        ln["texto"] = " ".join(p[2] for p in ln["palabras"])
+    return lineas
+
+
+def _columna_por_x(center: float, edges: List[float]) -> Optional[int]:
+    for i in range(len(edges) - 1):
+        if edges[i] <= center < edges[i + 1]:
+            return i
+    return None
+
+
+def _edges_desde_celdas(cells: Any) -> List[float]:
+    return sorted({round(float(v), 2) for c in cells for v in (c[0], c[2])})
+
+
+def _edges_desde_palabras(palabras: List[Tuple[float, float, str]]) -> List[float]:
+    """Columnas por los huecos entre etiquetas del encabezado (sin celdas)."""
+    ws = sorted(palabras, key=lambda p: p[0])
+    grupos: List[List[float]] = [[ws[0][0], ws[0][1]]]
+    for x0, x1, _ in ws[1:]:
+        if x0 - grupos[-1][1] > 15:
+            grupos.append([x0, x1])
+        else:
+            grupos[-1][1] = max(grupos[-1][1], x1)
+    edges = [grupos[0][0] - 20.0]
+    for i in range(len(grupos) - 1):
+        edges.append((grupos[i][1] + grupos[i + 1][0]) / 2)
+    edges.append(grupos[-1][1] + 20.0)
+    return edges
+
+
+def _coincide_layout(edges: List[float], esperado: List[float], tol: float = 6.0) -> bool:
+    return len(edges) == len(esperado) and all(abs(a - b) <= tol for a, b in zip(edges, esperado))
+
+
+def _layout_desde_encabezado(
+    palabras: List[Tuple[float, float, str]], edges: List[float], fuente: str
+) -> Dict[str, Any]:
+    labels = ["" for _ in range(len(edges) - 1)]
+    for x0, x1, txt in palabras:
+        col = _columna_por_x((x0 + x1) / 2, edges)
+        if col is not None:
+            labels[col] = (labels[col] + " " + txt).strip()
+    lc = [_norm_compact(l) for l in labels]
+    tipo = next((i for i, c in enumerate(lc) if c.startswith("tipo") and "impacto" in c), 0)
+    plazo = [i for i, c in enumerate(lc) if "plazo" in c]
+    just = next((i for i, c in enumerate(lc) if "justificacion" in c), None)
+    ind = next((i for i, c in enumerate(lc) if "indicador" in c), None)
+    return {
+        "edges": edges, "tipo": tipo, "plazo": plazo, "just": just, "ind": ind,
+        "labels": labels, "fuente": fuente,
+    }
+
+
+def _bandas_desde_celdas(cells: Any) -> List[Tuple[float, float]]:
+    """Bandas verticales = filas de la tabla (agrupando celdas con el mismo 'top')."""
+    bandas: List[List[float]] = []
+    for c in sorted(cells, key=lambda c: c[1]):
+        t, b = float(c[1]), float(c[3])
+        if bandas and abs(t - bandas[-1][0]) <= 2:
+            bandas[-1][1] = max(bandas[-1][1], b)
+        else:
+            bandas.append([t, b])
+    return [(t, b) for t, b in bandas]
+
+
+def _partes_vacias() -> Dict[str, Any]:
+    return {"tipo": [], "plazo": {}, "just": [], "ind": [], "otras": {}}
+
+
+def _fila_desde_palabras(palabras: List[Tuple[float, float, str]], layout: Dict[str, Any]) -> Dict[str, Any]:
+    partes = _partes_vacias()
+    for x0, x1, txt in palabras:
+        col = _columna_por_x((x0 + x1) / 2, layout["edges"])
+        if col is None:
+            continue
+        if col == layout["tipo"]:
+            partes["tipo"].append(txt)
+        elif col in layout["plazo"]:
+            partes["plazo"].setdefault(col, []).append(txt)
+        elif col == layout["just"]:
+            partes["just"].append(txt)
+        elif col == layout["ind"]:
+            partes["ind"].append(txt)
+        else:
+            partes["otras"].setdefault(col, []).append(txt)
+    return partes
+
+
+def _fusionar_partes(dest: Dict[str, Any], orig: Dict[str, Any]) -> None:
+    dest["tipo"].extend(orig["tipo"])
+    dest["just"].extend(orig["just"])
+    dest["ind"].extend(orig["ind"])
+    for c, ws in orig["plazo"].items():
+        dest["plazo"].setdefault(c, []).extend(ws)
+    for c, ws in orig["otras"].items():
+        dest["otras"].setdefault(c, []).extend(ws)
+
+
+def _plazo_de_fila(partes: Dict[str, Any], layout: Dict[str, Any]) -> str:
+    """El plazo sale del check (o del texto) en la(s) columna(s) de plazo."""
+    for col in layout["plazo"]:
+        txt = _norm(" ".join(partes["plazo"].get(col, [])))
+        if not txt:
+            continue
+        if _marcado(txt):
+            nombre = _plazo_desde_texto(layout["labels"][col]) or _plazo_desde_texto(txt)
+            if nombre:
+                return nombre
+            continue
+        nombre = _plazo_desde_texto(txt)
+        if nombre:
+            return nombre
+        if len(layout["plazo"]) == 1 and len(txt) <= 6:
+            # check ilegible en una sola columna de plazo: se toma su encabezado
+            return _plazo_desde_texto(layout["labels"][col])
+    return ""
+
+
+def _fila_final(partes: Dict[str, Any], layout: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    tipo = _norm(" ".join(partes["tipo"]))
+    if not tipo:
+        return None
+    clave = _norm_compact(tipo)
+    if clave.startswith("total") or clave in ("tipoimpacto", "justificacion", "indicadoresdefinidos"):
+        return None
+    just = _norm(" ".join(partes["just"]))
+    if not just and layout["just"] is None and partes["otras"]:
+        # sin columna de justificación explícita: la celda más larga que no sea el tipo
+        just = _norm(" ".join(max(partes["otras"].values(), key=len)))
+    plazo = _plazo_de_fila(partes, layout)
+    if not plazo and not just:
+        return None
+    return {"tipo_impacto": tipo, "tipo_plazo": plazo, "justificacion": just}
+
+
+def _unir_fragmentos(items: List[Dict[str, Any]], layout: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Une fragmentos de tipo generados por el salto de línea (modo línea)."""
+    out: List[Dict[str, Any]] = []
+    for item in items:
+        partes = item["fila"]
+        if out and item["frag"] and not _plazo_de_fila(partes, layout) and not partes["ind"]:
+            tipo = _norm(" ".join(partes["tipo"]))
+            if tipo and (tipo[:1].islower() or not _norm_compact(tipo).startswith("impacto")):
+                _fusionar_partes(out[-1]["fila"], partes)
+                continue
+        out.append(item)
+    return out
+
+
+def _dentro_tabla(ln: Dict[str, Any], cubiertos: List[Tuple[float, float, float, float]]) -> bool:
+    for bx0, by0, bx1, by1 in cubiertos:
+        if by0 <= ln["top"] < by1 and bx0 - 2 <= ln["x0"] < bx1:
+            return True
+    return False
+
+
+def _extraer_impactos(pdf_bytes: bytes) -> List[Dict[str, Any]]:
+    """Sección 13. IMPACTOS DEL PROYECTO.
+
+    Recorre las páginas línea por línea con sus coordenadas: la cabecera fija el
+    layout de columnas (compartido entre páginas y tablas), las celdas dan las
+    bandas de fila y una fila sin palabras en la columna de tipo es la
+    continuación de la justificación de la fila anterior (el texto que se corta
+    en el cambio de página se anexa a su fila).
+    """
+    items: List[Dict[str, Any]] = []
+    layout: Optional[Dict[str, Any]] = None
+    pendiente: Optional[Dict[str, Any]] = None
+    try:
+        with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+            for page in pdf.pages:
+                lineas = _lineas_pagina(page)
+                layout_prev = layout is not None
+                tablas = page.find_tables()
+
+                # --- cabecera de la sección: define el layout de columnas ---
+                h: Optional[Tuple[int, int]] = None
+                for i, ln in enumerate(lineas):
+                    if _es_titulo_seccion(ln["texto"], ln["x0"]):
+                        continue  # el título nunca es parte de la cabecera
+                    if _es_cabecera_impactos(ln["texto"]):
+                        h = (i, i)
+                        break
+                    lc = _norm_compact(ln["texto"])
+                    if (
+                        "tipo" in lc
+                        and "impacto" in lc
+                        and i + 1 < len(lineas)
+                        and _es_cabecera_impactos(ln["texto"] + " " + lineas[i + 1]["texto"])
+                    ):
+                        h = (i, i + 1)  # cabecera partida en dos líneas
+                        break
+                header_top: Optional[float] = None
+                if h is not None:
+                    palabras_h = list(lineas[h[0]]["palabras"])
+                    if h[1] != h[0]:
+                        palabras_h += list(lineas[h[1]]["palabras"])
+                    header_top = lineas[h[0]]["top"]
+                    tabla_h = next(
+                        (t for t in tablas if t.cells and t.bbox[1] <= header_top < t.bbox[3]),
+                        None,
+                    )
+                    if tabla_h is not None:
+                        layout = _layout_desde_encabezado(
+                            palabras_h, _edges_desde_celdas(tabla_h.cells), "celdas"
+                        )
+                    else:
+                        layout = _layout_desde_encabezado(
+                            palabras_h, _edges_desde_palabras(palabras_h), "huecos"
+                        )
+
+                # --- cierre: un título de sección posterior termina la sección ---
+                cierre_top: Optional[float] = None
+                if layout_prev and layout is not None:
+                    for ln in lineas:
+                        if _es_titulo_seccion(ln["texto"], ln["x0"]) and not _es_titulo_impactos(
+                            ln["texto"]
+                        ):
+                            cierre_top = (
+                                ln["top"] if cierre_top is None else min(cierre_top, ln["top"])
+                            )
+
+                # --- tablas con celdas del layout: bandas de fila ---
+                cubiertos: List[Tuple[float, float, float, float]] = []
+                tablas_procesar: List[Any] = []
+                if layout is not None and layout["fuente"] == "celdas":
+                    for t in tablas:
+                        if not t.cells:
+                            continue
+                        cubiertos.append(tuple(t.bbox))
+                        if cierre_top is not None and t.bbox[1] >= cierre_top:
+                            continue  # tabla posterior al título que cierra la sección
+                        if _coincide_layout(_edges_desde_celdas(t.cells), layout["edges"]):
+                            tablas_procesar.append(t)
+
+                todas = [
+                    (ln["top"], p[0], p[1], p[2]) for ln in lineas for p in ln["palabras"]
+                ]
+                for t in tablas_procesar:
+                    for bt, bb in _bandas_desde_celdas(t.cells):
+                        banda = [(x0, x1, txt) for (top, x0, x1, txt) in todas if bt <= top < bb]
+                        if not banda:
+                            continue
+                        if _es_cabecera_impactos(" ".join(p[2] for p in banda)):
+                            continue  # cabecera repetida
+                        partes = _fila_desde_palabras(banda, layout)
+                        if not partes["tipo"]:
+                            if items:
+                                _fusionar_partes(items[-1]["fila"], partes)  # continuación
+                            continue
+                        items.append({"frag": False, "fila": partes})
+
+                # --- líneas fuera de tablas: modo línea con el mismo layout ---
+                if layout is not None:
+                    saltos = set(range(h[0], h[1] + 1)) if h else set()
+                    for idx, ln in enumerate(lineas):
+                        if idx in saltos or _dentro_tabla(ln, cubiertos):
+                            continue
+                        if cierre_top is not None and ln["top"] >= cierre_top:
+                            continue
+                        if _es_titulo_seccion(ln["texto"], ln["x0"]) or _es_ruido_linea(
+                            ln["texto"]
+                        ):
+                            continue
+                        if _es_cabecera_impactos(ln["texto"]):
+                            continue
+                        partes = _fila_desde_palabras(ln["palabras"], layout)
+                        if partes["tipo"]:
+                            if pendiente is not None:
+                                partes["just"] = pendiente["just"] + partes["just"]
+                                partes["ind"] = pendiente["ind"] + partes["ind"]
+                                for c, ws in pendiente["plazo"].items():
+                                    partes["plazo"][c] = list(ws) + partes["plazo"].get(c, [])
+                                for c, ws in pendiente["otras"].items():
+                                    partes["otras"][c] = list(ws) + partes["otras"].get(c, [])
+                                pendiente = None
+                            items.append({"frag": True, "fila": partes})
+                        elif items:
+                            _fusionar_partes(items[-1]["fila"], partes)
+                        elif pendiente is None:
+                            pendiente = partes
+                        else:
+                            _fusionar_partes(pendiente, partes)
+
+                if cierre_top is not None:
+                    break
+    except Exception:
+        pass
+
+    if layout is None:
+        return []
+    items = _unir_fragmentos(items, layout)
+
+    # dedupe: conserva la primera fila por tipo de impacto y completa los vacíos
+    uniq: List[Dict[str, Any]] = []
+    seen: Dict[str, int] = {}
+    for item in items:
+        imp = _fila_final(item["fila"], layout)
+        if imp is None:
+            continue
+        k = _norm_compact(imp["tipo_impacto"])
+        if not k:
+            continue
+        if k in seen:
+            prev = uniq[seen[k]]
+            if not prev["tipo_plazo"] and imp["tipo_plazo"]:
+                prev["tipo_plazo"] = imp["tipo_plazo"]
+            if not prev["justificacion"] and imp["justificacion"]:
+                prev["justificacion"] = imp["justificacion"]
+        else:
+            seen[k] = len(uniq)
+            uniq.append(dict(imp))
+    return uniq
+
+
 # Etiquetas de la sección 9. DESCRIPCIONES DEL PROYECTO
 ETIQUETAS_DESCRIPCIONES = (
     ("Resumen ejecutivo", "resumen"),
@@ -1153,6 +1542,10 @@ def extraer_proyecto_desde_pdf(pdf_bytes: bytes) -> Dict[str, Any]:
         financiadores = _extraer_financiadores(pdf_bytes)
     except Exception:
         financiadores = []
+    try:
+        impactos = _extraer_impactos(pdf_bytes)
+    except Exception:
+        impactos = []
     if not campos.get("subtipo_proyecto"):
         # primero la celda "Tipo de proyecto" ("Proyectos Internos - Recursos en
         # Especie"); solo si no viene, se deduce de los aportes del financiador
@@ -1184,4 +1577,5 @@ def extraer_proyecto_desde_pdf(pdf_bytes: bytes) -> Dict[str, Any]:
         "ods_nombres": ods_nombres,
         "lineas_investigacion_nombres": lineas_nombres,
         "financiadores": financiadores,
+        "impactos": impactos,
     }

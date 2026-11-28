@@ -57,6 +57,7 @@ class ProyectoInvestigacionService:
         proyecto["ods"] = self.repository.ods(id_proyecto)
         proyecto["lineas_investigacion"] = self.repository.lineas(id_proyecto)
         proyecto["financiadores"] = self.repository.financiadores(id_proyecto)
+        proyecto["impactos"] = self.repository.impactos(id_proyecto)
         proyecto["proyectos_curriculares"] = self.repository.proyectos_curriculares(id_proyecto)
         proyecto["informes_parciales"] = self.informes.informes_por_proyecto(id_proyecto)
         proyecto["productos_esperados"] = self.productos.productos_esperados(id_proyecto)
@@ -191,6 +192,19 @@ class ProyectoInvestigacionService:
             return {"success": False, "error": str(error)}
         return self.repository.asociar_financiadores(id_proyecto, limpios)
 
+    def catalogo_tipos_impacto(self):
+        return self.repository.catalogo_tipos_impacto()
+
+    def impactos(self, id_proyecto: str):
+        return self.repository.impactos(id_proyecto)
+
+    def asociar_impactos(self, id_proyecto: str, impactos: List[Dict[str, Any]]) -> Dict[str, Any]:
+        try:
+            limpios = entities.validar_impactos(impactos)
+        except ValidationError as error:
+            return {"success": False, "error": str(error)}
+        return self.repository.asociar_impactos(id_proyecto, limpios)
+
     # proyectos curriculares vinculados
     def proyectos_curriculares(self, id_proyecto: str):
         return self.repository.proyectos_curriculares(id_proyecto)
@@ -263,4 +277,5 @@ class ProyectoInvestigacionService:
             "ods_nombres": datos.get("ods_nombres") or [],
             "lineas_investigacion_nombres": datos.get("lineas_investigacion_nombres") or [],
             "financiadores": datos.get("financiadores") or [],
+            "impactos": datos.get("impactos") or [],
         }

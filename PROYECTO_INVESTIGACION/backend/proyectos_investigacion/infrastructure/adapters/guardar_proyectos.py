@@ -490,6 +490,7 @@ class GuardarProyectoInvestigacion:
             'ods': "SELECT COUNT(*) AS total FROM ODS_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
             'lineas_investigacion': "SELECT COUNT(*) AS total FROM LINEAS_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
             'financiadores': "SELECT COUNT(*) AS total FROM FINANCIADORES_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
+            'impactos': "SELECT COUNT(*) AS total FROM IMPACTOS_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
             'proyectos_curriculares': "SELECT COUNT(*) AS total FROM PRO_CURRICULARES_PRO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
         }
 
@@ -1174,6 +1175,150 @@ class GuardarProyectoInvestigacion:
         finally:
             self.cerrar_conexion()
 
+    # ASOCIACIONES: IMPACTOS (sección 13)
+
+    def listar_catalogo_impactos(self) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            self.cursor.execute(
+                "SELECT id_tipo_impacto, nombre_tipo_impacto FROM TIPOS_IMPACTO ORDER BY nombre_tipo_impacto"
+            )
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo catalogo de tipos de impacto: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    def obtener_impactos(self, id_proyecto: str) -> List[Dict[str, Any]]:
+        try:
+            if not self.conectar_bd():
+                return []
+            query = """
+                SELECT t.id_tipo_impacto, t.nombre_tipo_impacto, i.tipo_plazo, i.justificacion
+                FROM IMPACTOS_PROYECTO_INVESTIGACION i
+                INNER JOIN TIPOS_IMPACTO t ON t.id_tipo_impacto = i.tipo_impacto_id
+                WHERE i.proyecto_investigacion_id = %s
+                ORDER BY t.nombre_tipo_impacto
+            """
+            self.cursor.execute(query, (id_proyecto,))
+            resultados = self.cursor.fetchall()
+            self._clear_results()
+            return resultados
+        except Exception as e:
+            print(f"Error obteniendo impactos del proyecto: {e}")
+            return []
+        finally:
+            self.cerrar_conexion()
+
+    def asociar_impactos(self, id_proyecto: str, impactos: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Reemplaza los impactos del proyecto. El tipo se compara contra el catálogo
+        TIPOS_IMPACTO normalizando tildes/mayúsculas/espacios (y aceptando contención:
+        "impacto social" ⊂ "impacto social en la ejecución del proyecto"); si no está
+        registrado se crea, para no perder el impacto que trae el PDF."""
+        try:
+            if not self.conectar_bd():
+                return {'success': False, 'error': 'No se pudo conectar a la base de datos'}
+
+            proyecto = self._obtener_por_id_interno(id_proyecto)
+            if not proyecto:
+                return {'success': False, 'error': f'No existe un proyecto de investigacion con ID: {id_proyecto}'}
+
+            self.cursor.execute("SELECT id_tipo_impacto, nombre_tipo_impacto FROM TIPOS_IMPACTO")
+            catalogo = self.cursor.fetchall()
+            self._clear_results()
+            indice: Dict[str, str] = {}
+            claves_catalogo: List[str] = []
+            for tipo in catalogo:
+                clave = _clave_coincidencia(tipo['nombre_tipo_impacto'])
+                if clave:
+                    indice.setdefault(clave, tipo['id_tipo_impacto'])
+                    if clave not in claves_catalogo:
+                        claves_catalogo.append(clave)
+
+            filas: List[tuple] = []
+            vistos: set = set()
+            nuevos: List[str] = []
+            for imp in impactos:
+                nombre = str(
+                    imp.get('tipo_impacto') or imp.get('nombre_tipo_impacto') or ''
+                ).replace("\xa0", " ").strip()
+                if not nombre:
+                    continue
+                clave = _clave_coincidencia(nombre)
+                tipo_id = indice.get(clave) if clave else None
+                if not tipo_id and clave and len(clave) >= 6:
+                    # contención en un solo sentido, solo si el candidato es único
+                    candidatos = [
+                        c for c in claves_catalogo
+                        if c.startswith(clave) or clave.startswith(c)
+                    ]
+                    if len(candidatos) == 1:
+                        tipo_id = indice[candidatos[0]]
+                if not tipo_id:
+                    self.cursor.execute(
+                        "INSERT INTO TIPOS_IMPACTO (nombre_tipo_impacto) VALUES (%s)", (nombre,)
+                    )
+                    self.cursor.execute(
+                        "SELECT id_tipo_impacto FROM TIPOS_IMPACTO WHERE nombre_tipo_impacto = %s LIMIT 1",
+                        (nombre,)
+                    )
+                    fila = self.cursor.fetchone()
+                    self._clear_results()
+                    if not fila:
+                        return {'success': False, 'error': f'No se pudo registrar el tipo de impacto: {nombre}'}
+                    tipo_id = fila['id_tipo_impacto']
+                    if clave:
+                        indice[clave] = tipo_id
+                        claves_catalogo.append(clave)
+                    nuevos.append(nombre)
+
+                # el PK (proyecto, tipo) no admite filas repetidas
+                if tipo_id in vistos:
+                    continue
+                vistos.add(tipo_id)
+                filas.append((
+                    id_proyecto,
+                    tipo_id,
+                    imp.get('tipo_plazo') or None,  # "" violaría el CHECK de la BD
+                    imp.get('justificacion') or None,
+                ))
+
+            self.cursor.execute(
+                "DELETE FROM IMPACTOS_PROYECTO_INVESTIGACION WHERE proyecto_investigacion_id = %s",
+                (id_proyecto,)
+            )
+            self._clear_results()
+
+            if filas:
+                self.cursor.executemany(
+                    """
+                    INSERT INTO IMPACTOS_PROYECTO_INVESTIGACION
+                        (proyecto_investigacion_id, tipo_impacto_id, tipo_plazo, justificacion)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    filas,
+                )
+            self.connection.commit()
+            self._clear_results()
+
+            return {
+                'success': True,
+                'message': 'Impactos asociados correctamente',
+                'total': len(filas),
+                'tipos_nuevos': nuevos,
+            }
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            print(f"Error asociando impactos: {e}")
+            return {'success': False, 'error': str(e)}
+        finally:
+            self.cerrar_conexion()
+
     # ASOCIACIONES: PROYECTOS CURRICULARES
 
     def obtener_proyectos_curriculares(self, id_proyecto: str) -> List[Dict[str, Any]]:
@@ -1360,6 +1505,21 @@ def obtener_financiadores(id_proyecto: str):
 def asociar_financiadores(id_proyecto: str, financiadores: List[Dict[str, Any]]):
     pi = GuardarProyectoInvestigacion()
     return pi.asociar_financiadores(id_proyecto, financiadores)
+
+
+def listar_catalogo_impactos():
+    pi = GuardarProyectoInvestigacion()
+    return pi.listar_catalogo_impactos()
+
+
+def obtener_impactos(id_proyecto: str):
+    pi = GuardarProyectoInvestigacion()
+    return pi.obtener_impactos(id_proyecto)
+
+
+def asociar_impactos(id_proyecto: str, impactos: List[Dict[str, Any]]):
+    pi = GuardarProyectoInvestigacion()
+    return pi.asociar_impactos(id_proyecto, impactos)
 
 
 def obtener_proyectos_curriculares(id_proyecto: str):

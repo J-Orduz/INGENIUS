@@ -273,6 +273,31 @@ const ProyectoInvestigacionDetalle: React.FC<ProyectoInvestigacionDetalleProps> 
             )}
           </div>
 
+          {/* 4.5 Impactos del proyecto (sección 13) */}
+          <div className="detalle-seccion">
+            <h3>Impactos del Proyecto ({proyecto.impactos?.length || 0})</h3>
+            {proyecto.impactos && proyecto.impactos.length > 0 ? (
+              <div className="impactos-tabla">
+                <div className="impacto-cabecera">
+                  <span>Tipo de impacto</span>
+                  <span>Tipo de plazo</span>
+                  <span>Justificación</span>
+                  <span aria-hidden="true"></span>
+                </div>
+                {proyecto.impactos.map((im, i) => (
+                  <div className="impacto-fila solo-lectura" key={im.id_tipo_impacto || i}>
+                    <span>{im.nombre_tipo_impacto}</span>
+                    <span>{im.tipo_plazo || '—'}</span>
+                    <span>{im.justificacion || '—'}</span>
+                    <span aria-hidden="true"></span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="sin-datos">No hay impactos registrados</p>
+            )}
+          </div>
+
           <div className="detalle-seccion">
             <h3>Coinvestigadores ({proyecto.coinvestigadores?.length || 0})</h3>
             {proyecto.coinvestigadores && proyecto.coinvestigadores.length > 0 ? (

@@ -205,6 +205,56 @@ def validar_financiadores(financiadores: Any) -> List[Dict[str, Any]]:
     return limpios
 
 
+# Valores permitidos por el CHECK de IMPACTOS_PROYECTO_INVESTIGACION.tipo_plazo
+PLAZOS_IMPACTO = ("Corto Plazo", "Mediano Plazo", "Largo Plazo")
+
+
+def _normalizar_plazo(valor: Any) -> str:
+    """'MEDIANO plazo' / 'Mediano  Plazo' -> 'Mediano Plazo'; '' si no coincide."""
+    t = _texto(valor).lower()
+    t = t.translate(str.maketrans("áéíóúüñ", "aeiouun"))
+    k = re.sub(r"[^a-z0-9]+", "", t)
+    for plazo in PLAZOS_IMPACTO:
+        if re.sub(r"[^a-z0-9]+", "", plazo.lower()) == k:
+            return plazo
+    return ""
+
+
+def validar_impactos(impactos: Any) -> List[Dict[str, Any]]:
+    """Filas de la sección 13: {tipo_impacto, tipo_plazo, justificacion}.
+
+    El tipo de plazo debe ser uno de los valores del CHECK de la BD
+    (vacío = sin plazo definido, se guarda como NULL).
+    """
+    if not isinstance(impactos, list):
+        raise ValidationError("La lista de impactos debe ser una lista")
+    limpios: List[Dict[str, Any]] = []
+    for i, imp in enumerate(impactos):
+        if not isinstance(imp, dict):
+            raise ValidationError(f"El impacto en la posición {i + 1} no es válido")
+        tipo = imp.get("tipo_impacto") or imp.get("nombre_tipo_impacto")
+        if not tipo or not _texto(tipo):
+            raise ValidationError(f"El impacto en la posición {i + 1} no tiene tipo de impacto")
+        if len(_texto(tipo)) > 300:
+            raise ValidationError(f"El tipo de impacto en la posición {i + 1} supera 300 caracteres")
+        plazo_raw = _texto(imp.get("tipo_plazo") or "")
+        if plazo_raw:
+            plazo = _normalizar_plazo(plazo_raw)
+            if not plazo:
+                opciones = ", ".join(PLAZOS_IMPACTO)
+                raise ValidationError(
+                    f"El tipo_plazo del impacto en la posición {i + 1} no es válido (use: {opciones})"
+                )
+        else:
+            plazo = ""
+        limpios.append({
+            "tipo_impacto": _texto(tipo),
+            "tipo_plazo": plazo,
+            "justificacion": _texto(imp.get("justificacion") or ""),
+        })
+    return limpios
+
+
 def validar_proyectos_curriculares(ids: Any) -> List[int]:
     if not isinstance(ids, list):
         raise ValidationError("La lista de proyectos curriculares debe ser una lista")

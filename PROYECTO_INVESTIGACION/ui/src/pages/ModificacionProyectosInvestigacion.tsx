@@ -5,11 +5,11 @@ import {
   obtenerEstudiantes, crearEstudiante, obtenerTodosLosGrupos, obtenerSemilleros, crearSemillero, obtenerTiposProductosInv, crearTipoProductoInv,
   guardarProductosEsperados, guardarProductosEntregados, obtenerTiposNovedad, crearNovedad, actualizarInformeParcial,
   extraerProyectoDesdePdf, obtenerCatalogoOds, obtenerCatalogoLineasInvestigacion, obtenerTodosLosProyectos,
-  asociarOds, asociarLineasInvestigacion, asociarFinanciadores, asociarProyectosCurriculares,
-  obtenerCatalogoFinanciadores, crearFinanciador
+  asociarOds, asociarLineasInvestigacion, asociarFinanciadores, asociarProyectosCurriculares, asociarImpactos,
+  obtenerCatalogoFinanciadores, crearFinanciador, obtenerCatalogoTiposImpacto
 } from '../services/api';
 import type { ProyectoInvestigacion, Investigador, Estudiante, GrupoCompleto, Semillero, TipoProductoInv, TipoNovedad,
-  OdsItem, LineaInvestigacionItem, ProyectoCurricular, FinanciadorCatalogo } from '../services/api';
+  OdsItem, LineaInvestigacionItem, ProyectoCurricular, FinanciadorCatalogo, TipoImpactoCatalogo } from '../services/api';
 import AutocompleteInv from '../components/AutocompleteInv';
 import type { AutocompleteItem } from '../components/AutocompleteInv';
 import FechaInput from '../components/FechaInput';
@@ -48,6 +48,18 @@ interface FinancFila {
   especie: string;
   montoTotal: string;
 }
+
+// Fila editable de la tabla de impactos (sección 13 de la ficha):
+// tipo de impacto (del catálogo TIPOS_IMPACTO o texto libre que el back crea
+// al guardar), tipo de plazo (viene del check del PDF) y justificación
+interface ImpactoFila {
+  nombre: string;
+  plazo: string;
+  justificacion: string;
+}
+
+// Valores del CHECK de IMPACTOS_PROYECTO_INVESTIGACION.tipo_plazo
+const PLAZOS_IMPACTO = ['Corto Plazo', 'Mediano Plazo', 'Largo Plazo'];
 
 // Opciones fijas de TIPOS_PROYECTOS_INVESTIGACION y SUBTIPOS_PROYECTOS_INVESTIGACION
 const OPCIONES_TIPO_PROYECTO = ['Proyectos Internos', 'Proyectos Externos'];
@@ -290,6 +302,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
   const [odsSel, setOdsSel] = useState<OdsItem[]>([]);
   const [lineasSel, setLineasSel] = useState<LineaInvestigacionItem[]>([]);
   const [financiadoresFilas, setFinanciadoresFilas] = useState<FinancFila[]>([]);
+  const [impactosFilas, setImpactosFilas] = useState<ImpactoFila[]>([]);
   const [proysCurricSel, setProysCurricSel] = useState<ProyectoCurricular[]>([]);
 
   // Catálogos
@@ -303,6 +316,8 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
   const [catLineas, setCatLineas] = useState<LineaInvestigacionItem[]>([]);
   // Catálogo maestro de financiadores: permite seleccionar el existente en vez de duplicarlo
   const [catFinanc, setCatFinanc] = useState<FinanciadorCatalogo[]>([]);
+  // Catálogo maestro de tipos de impacto (TIPOS_IMPACTO)
+  const [catImpactos, setCatImpactos] = useState<TipoImpactoCatalogo[]>([]);
   const [proysCurric, setProysCurric] = useState<ProyectoCurricular[]>([]);
 
   // Modal crear investigador (desde desplegable, sin perder el formulario)
@@ -382,7 +397,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
   }, [searchTerm, proyectos]);
 
   const cargarCatalogos = async () => {
-    const [inv, est, gru, sem, tip, tnov, ods, lin, pcur, fin] = await Promise.all([
+    const [inv, est, gru, sem, tip, tnov, ods, lin, pcur, fin, imp] = await Promise.all([
       obtenerInvestigadores().catch(() => ({ data: [] as Investigador[] })),
       obtenerEstudiantes().catch(() => ({ data: [] as Estudiante[] })),
       obtenerTodosLosGrupos().catch(() => ({ data: [] as GrupoCompleto[] })),
@@ -392,7 +407,8 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
       obtenerCatalogoOds().catch(() => ({ data: [] as OdsItem[] })),
       obtenerCatalogoLineasInvestigacion().catch(() => ({ data: [] as LineaInvestigacionItem[] })),
       obtenerTodosLosProyectos().catch(() => ({ data: [] as ProyectoCurricular[] })),
-      obtenerCatalogoFinanciadores().catch(() => ({ data: [] as FinanciadorCatalogo[] }))
+      obtenerCatalogoFinanciadores().catch(() => ({ data: [] as FinanciadorCatalogo[] })),
+      obtenerCatalogoTiposImpacto().catch(() => ({ data: [] as TipoImpactoCatalogo[] }))
     ]);
     if (inv.data) setInvestigadores(inv.data);
     if (est.data) setEstudiantes(est.data);
@@ -404,6 +420,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     if (lin.data) setCatLineas(lin.data);
     if (pcur.data) setProysCurric(pcur.data);
     if (fin.data) setCatFinanc(fin.data);
+    if (imp.data) setCatImpactos(imp.data);
   };
 
   const cargarDetalle = async (id: string) => {
@@ -443,6 +460,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     setOdsSel([]);
     setLineasSel([]);
     setFinanciadoresFilas([]);
+    setImpactosFilas([]);
     setProysCurricSel([]);
     setSaveMessage(null);
     setVista('crear');
@@ -669,7 +687,32 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     return true;
   };
 
-  // Vinculaciones nuevas (ODS, líneas, financiadores y proyectos curriculares).
+  // Filas de impactos -> payload de la API (tipo, plazo del check y justificación).
+  // El plazo vacío se envía como null (el back lo guarda como NULL en el CHECK).
+  const impactosPayload = (): Array<{ tipo_impacto: string; tipo_plazo: string | null; justificacion: string | null }> =>
+    impactosFilas
+      .filter((f) => f.nombre.trim() !== '' || f.justificacion.trim() !== '')
+      .map((f) => ({
+        tipo_impacto: f.nombre.trim(),
+        tipo_plazo: f.plazo.trim() === '' ? null : f.plazo.trim(),
+        justificacion: f.justificacion.trim() === '' ? null : f.justificacion.trim()
+      }));
+
+  const validarImpactosFilas = (): boolean => {
+    for (let i = 0; i < impactosFilas.length; i++) {
+      const f = impactosFilas[i];
+      const vacia = !f.nombre.trim() && !f.justificacion.trim();
+      if (vacia) continue;
+      if (!f.nombre.trim()) { fallar(`El impacto de la fila ${i + 1} no tiene tipo de impacto`); return false; }
+      if (f.plazo.trim() !== '' && !PLAZOS_IMPACTO.includes(f.plazo.trim())) {
+        fallar(`El tipo de plazo del impacto de la fila ${i + 1} no es válido (use: ${PLAZOS_IMPACTO.join(', ')})`);
+        return false;
+      }
+    }
+    return true;
+  };
+
+  // Vinculaciones nuevas (ODS, líneas, financiadores, proyectos curriculares e impactos).
   // En creación solo se envían las que tienen datos (el PUT del back borra y
   // reinserta, y estos campos solo se definen hasta antes de guardar el proyecto).
   const guardarAsociacionesNuevas = async (id: string) => {
@@ -677,10 +720,12 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
     const nombresLineas = lineasSel.map((l) => l.nombre_linea_investigacion);
     const fins = financiadoresPayload();
     const idsCurric = proysCurricSel.map((p) => Number(p.id_proyecto));
+    const imps = impactosPayload();
     if (nombresOds.length > 0) await asociarOds(id, nombresOds);
     if (nombresLineas.length > 0) await asociarLineasInvestigacion(id, nombresLineas);
     if (fins.length > 0) await asociarFinanciadores(id, fins);
     if (idsCurric.length > 0) await asociarProyectosCurriculares(id, idsCurric);
+    if (imps.length > 0) await asociarImpactos(id, imps);
   };
 
   const validarCrear = (): boolean => {
@@ -703,6 +748,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
       }
     }
     if (!validarFinanciadoresFilas()) return false;
+    if (!validarImpactosFilas()) return false;
     for (const p of productosSel) {
       if (!Number.isInteger(p.cantidad) || p.cantidad < 0) { fallar(`Cantidad inválida para el producto «${p.nombre}»`); return false; }
     }
@@ -1176,7 +1222,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                     // Para resolver nombres a IDs se necesitan los catálogos
                     if (investigadores.length === 0 || grupos.length === 0 || tiposProd.length === 0 ||
                         catOds.length === 0 || catLineas.length === 0 || proysCurric.length === 0 ||
-                        catFinanc.length === 0) {
+                        catFinanc.length === 0 || catImpactos.length === 0) {
                       await cargarCatalogos();
                     }
                     // Releer catálogos por si se cargaron ahora (evita cierre sobre valores viejos)
@@ -1188,6 +1234,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                     let odsLista = catOds.length > 0 ? catOds : (await obtenerCatalogoOds().catch(() => ({ data: [] as OdsItem[] }))).data || [];
                     let linLista = catLineas.length > 0 ? catLineas : (await obtenerCatalogoLineasInvestigacion().catch(() => ({ data: [] as LineaInvestigacionItem[] }))).data || [];
                     let finLista = catFinanc.length > 0 ? catFinanc : (await obtenerCatalogoFinanciadores().catch(() => ({ data: [] as FinanciadorCatalogo[] }))).data || [];
+                    let impLista = catImpactos.length > 0 ? catImpactos : (await obtenerCatalogoTiposImpacto().catch(() => ({ data: [] as TipoImpactoCatalogo[] }))).data || [];
                     // Si se cargaron recién, sincronizar estado para próximos usos
                     if (investigadores.length === 0 && invLista.length > 0) setInvestigadores(invLista);
                     if (grupos.length === 0 && gruLista.length > 0) setGrupos(gruLista);
@@ -1197,6 +1244,7 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                     if (catOds.length === 0 && odsLista.length > 0) setCatOds(odsLista);
                     if (catLineas.length === 0 && linLista.length > 0) setCatLineas(linLista);
                     if (catFinanc.length === 0 && finLista.length > 0) setCatFinanc(finLista);
+                    if (catImpactos.length === 0 && impLista.length > 0) setCatImpactos(impLista);
 
                     const resp = await extraerProyectoDesdePdf(file);
                     const d = resp.data;
@@ -1223,6 +1271,21 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                           dinero: f.dinero !== null && f.dinero !== undefined ? formatearMiles(String(f.dinero)) : '',
                           especie: f.especie !== null && f.especie !== undefined ? formatearMiles(String(f.especie)) : '',
                           montoTotal: f.monto_total !== null && f.monto_total !== undefined ? formatearMiles(String(f.monto_total)) : ''
+                        };
+                      }));
+                    }
+                    if (d.impactos && d.impactos.length > 0) {
+                      // Comparación normalizada contra el catálogo TIPOS_IMPACTO (igual
+                      // que hace el back): si ya existe (otras mayúsculas/sin tildes),
+                      // se usa el nombre de la BD; si no, queda como texto libre y al
+                      // guardar el back crea el tipo nuevo. El plazo viene del check.
+                      setImpactosFilas(d.impactos.map((im) => {
+                        const existente = impLista.find((c) => normAsociado(c.nombre_tipo_impacto) === normAsociado(im.tipo_impacto));
+                        const plazo = PLAZOS_IMPACTO.find((p) => normAsociado(p) === normAsociado(im.tipo_plazo)) || '';
+                        return {
+                          nombre: existente ? existente.nombre_tipo_impacto : im.tipo_impacto,
+                          plazo,
+                          justificacion: im.justificacion || ''
                         };
                       }));
                     }
@@ -1867,6 +1930,62 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                 </div>
 
                 <div className="form-group full-width">
+                  <label>Impactos del proyecto (Tipo / Plazo / Justificación)</label>
+                  <AutocompleteInv
+                    label="Agregar tipo de impacto"
+                    placeholder="Escriba para agregar un impacto..."
+                    items={catImpactos
+                      .filter((c) => !impactosFilas.some((f) => normAsociado(f.nombre) === normAsociado(c.nombre_tipo_impacto)))
+                      .map((c) => ({ id: c.id_tipo_impacto, nombre: c.nombre_tipo_impacto }))}
+                    yaSeleccionados={impactosFilas.map((f) => f.nombre)}
+                    onSelect={(item) => {
+                      // Coincide con un tipo existente del catálogo: se usa el de la BD
+                      const c = catImpactos.find((x) => String(x.id_tipo_impacto) === String(item.id));
+                      if (c) setImpactosFilas((prev) => [...prev, { nombre: c.nombre_tipo_impacto, plazo: '', justificacion: '' }]);
+                    }}
+                    sinCoincidenciasTexto="Si no existe en el catálogo, escriba el tipo completo en la fila: al guardar se creará como nuevo tipo de impacto"
+                  />
+                  <div className="impactos-tabla">
+                    <div className="impacto-cabecera">
+                      <span>Tipo de impacto</span>
+                      <span>Tipo de plazo</span>
+                      <span>Justificación</span>
+                      <span aria-hidden="true"></span>
+                    </div>
+                    {impactosFilas.map((im, idx) => (
+                      <div className="impacto-fila" key={idx}>
+                        <input
+                          type="text"
+                          value={im.nombre}
+                          onChange={(e) => setImpactosFilas((prev) => prev.map((x, i) => (i === idx ? { ...x, nombre: e.target.value } : x)))}
+                          placeholder="Tipo de impacto"
+                        />
+                        <select
+                          value={im.plazo}
+                          onChange={(e) => setImpactosFilas((prev) => prev.map((x, i) => (i === idx ? { ...x, plazo: e.target.value } : x)))}
+                        >
+                          <option value="">— Sin plazo —</option>
+                          {PLAZOS_IMPACTO.map((p) => (
+                            <option key={p} value={p}>{p}</option>
+                          ))}
+                        </select>
+                        <textarea
+                          rows={3}
+                          value={im.justificacion}
+                          onChange={(e) => setImpactosFilas((prev) => prev.map((x, i) => (i === idx ? { ...x, justificacion: e.target.value } : x)))}
+                          placeholder="Justificación del impacto"
+                        />
+                        <button
+                          type="button"
+                          className="btn-quitar"
+                          onClick={() => setImpactosFilas((prev) => prev.filter((_, i) => i !== idx))}
+                        >✕</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="form-group full-width">
                   <label>Resumen ejecutivo</label>
                   <textarea
                     rows={4}
@@ -2068,6 +2187,28 @@ const ModificacionProyectosInvestigacion: React.FC<ModificacionProyectosInvestig
                       ))}
                     </div>
                   ) : (<p className="sin-datos">No hay financiadores registrados</p>)}
+                </div>
+
+                <div className="detalle-seccion">
+                  <h3>Impactos del Proyecto ({proyecto.impactos?.length || 0})</h3>
+                  {proyecto.impactos && proyecto.impactos.length > 0 ? (
+                    <div className="impactos-tabla">
+                      <div className="impacto-cabecera">
+                        <span>Tipo de impacto</span>
+                        <span>Tipo de plazo</span>
+                        <span>Justificación</span>
+                        <span aria-hidden="true"></span>
+                      </div>
+                      {proyecto.impactos.map((im, i) => (
+                        <div className="impacto-fila solo-lectura" key={im.id_tipo_impacto || i}>
+                          <span>{im.nombre_tipo_impacto}</span>
+                          <span>{im.tipo_plazo || '—'}</span>
+                          <span>{im.justificacion || '—'}</span>
+                          <span aria-hidden="true"></span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (<p className="sin-datos">No hay impactos registrados</p>)}
                 </div>
 
 {(proyecto.resumen || proyecto.problema_investigacion || proyecto.pregunta_problema || proyecto.objetivo_general) && (

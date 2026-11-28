@@ -76,6 +76,13 @@ RUTAS_PROTEGIDAS: List[Tuple[str, str, Tuple[str, ...]]] = [
     ("POST", "/api/usuarios/{id_usuario}/foto", SOLO_SUPER_ADMIN),
     # NOTA: GET /api/usuarios/{id}/foto es PÚBLICO a propósito: las <img>
     # del navegador no envían Authorization. Solo sirve la foto en disco.
+    # Configuración visual
+    # GET /api/config/paleta y GET /api/config/imagenes son PÚBLICOS:
+    # el front los llama al montar para aplicar la paleta y mostrar el
+    # catálogo. Solo las mutaciones (guardar/restablecer/reemplazar) ADMIN.
+    ("PUT", "/api/config/paleta", ADMIN),
+    ("POST", "/api/config/paleta/restablecer", ADMIN),
+    ("PUT", "/api/config/imagenes/{nombre}", ADMIN),
 ]
 
 _REGEX_CACHE: Dict[str, re.Pattern] = {}
