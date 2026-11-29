@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useAuth } from '../auth/AuthContext';
 import '../styles/Ayuda.css';
 
 // Definir tipos manualmente
@@ -10,6 +11,15 @@ interface Step {
   waitForAction?: boolean;
   actionSelector?: string;
   expectedValue?: string;
+  roles?: Array<'INVITADO' | 'ADMIN' | 'SUPERADMIN'>;
+}
+
+type RolAyuda = 'INVITADO' | 'ADMIN' | 'SUPERADMIN';
+
+interface TourDef {
+  name: string;
+  roles?: RolAyuda[];
+  steps: Step[];
 }
 
 interface AyudaProps {
@@ -19,9 +29,10 @@ interface AyudaProps {
 }
 
 // Definición de los tours disponibles
-const tours: { [key: string]: { name: string; steps: Step[] } } = {
+const tours: { [key: string]: TourDef } = {
   'consultar-productos': {
     name: 'Consultar productos de grupos de investigación',
+    roles: ['INVITADO', 'ADMIN', 'SUPERADMIN'],
     steps: [
       {
         target: '[data-tour="filtros-header"]',
@@ -79,6 +90,7 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
   },
   'observar-cuadros-maestros': {
     name: 'Observar Cuadros Maestros de proyectos curriculares',
+    roles: ['INVITADO', 'ADMIN', 'SUPERADMIN'],
     steps: [
       {
         target: '[data-tour="project-card"]',
@@ -137,6 +149,7 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
   },
   'consultar-revista-issn': {
     name: 'Consultar revista por ISSN',
+    roles: ['INVITADO', 'ADMIN', 'SUPERADMIN'],
     steps: [
       {
         target: '[data-tour="issn-input"]',
@@ -166,6 +179,7 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
   },
   'buscar-grupos-investigacion': {
     name: 'Buscar grupos de investigación',
+    roles: ['INVITADO', 'ADMIN', 'SUPERADMIN'],
     steps: [
       {
         target: '[data-tour="search-input-wrapper"]',
@@ -200,6 +214,7 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
   },
   'modificar-datos-grupo': {
     name: 'Modificar datos básicos de grupos de investigación',
+    roles: ['ADMIN', 'SUPERADMIN'],
     steps: [
       {
         target: '[data-tour="update-card-manual"]',
@@ -256,6 +271,7 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
   },
   'actualizar-productos-grupos': {
     name: 'Actualizar o agregar productos y/o grupos',
+    roles: ['ADMIN', 'SUPERADMIN'],
     steps: [
       {
         target: '[data-tour="update-card-productos"]',
@@ -312,6 +328,895 @@ const tours: { [key: string]: { name: string; steps: Step[] } } = {
         title: 'Resultados de la actualización',
         content: 'Al finalizar, verás los resultados de cada grupo procesado. Los grupos nuevos requerirán que ingreses manualmente: Sigla, código MinCiencias y proyectos curriculares, ya que esta información no se extrae del GrupLAC.',
         placement: 'center',
+        waitForAction: false,
+      },
+    ],
+  },
+  'consultar-proyectos-investigacion': {
+    name: 'Consultar los Proyectos de Investigación',
+    roles: ['INVITADO', 'ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="proyectos-investigacion-navbar"]',
+        title: 'Abrir menú de Proyectos de Investigación',
+        content: 'En la barra de navegación superior, selecciona "Proyectos Investigación ▾" para desplegar el menú.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="detalle-proyectos-menuitem"]',
+        title: 'Detalle Proyectos',
+        content: 'Selecciona la opción "Detalle Proyectos" del menú desplegado.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.search-input',
+        title: 'Buscar proyecto',
+        content: 'Puedes buscar un proyecto por nombre, estado, código, convocatoria o nombre del investigador principal usando la barra de búsqueda.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="ver-detalles-btn"]',
+        title: 'Ver Detalles',
+        content: 'Haz clic en el botón "Ver Detalles →" de la tarjeta del proyecto que deseas consultar.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '.detalle-card',
+      },
+      {
+        target: '.detalle-card',
+        title: 'Información del proyecto',
+        content: 'Aquí encontrarás toda la información del Proyecto de Investigación: datos generales, impactos, coinvestigadores, estudiantes, grupos, productos esperados, informes parciales y novedades.',
+        placement: 'top',
+        waitForAction: false,
+      },
+    ],
+  },
+  'consultar-estadisticas-proyectos-investigacion': {
+    name: 'Consultar estadísticas de los Proyectos de Investigación',
+    roles: ['INVITADO', 'ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="proyectos-investigacion-navbar"]',
+        title: 'Abrir menú de Proyectos de Investigación',
+        content: 'En la barra de navegación superior, selecciona "Proyectos Investigación ▾".',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="estadisticas-menuitem"]',
+        title: 'Estadísticas',
+        content: 'Selecciona la opción "Estadísticas" del menú desplegado.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.estadisticas-container',
+        title: 'Estadísticas generales',
+        content: 'Aquí puedes ver las estadísticas generales de los proyectos de investigación.',
+        placement: 'top',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="filtros-header"]',
+        title: 'Filtro de búsqueda',
+        content: 'Despliega el filtro de búsqueda para filtrar los resultados.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="filtros-header"]',
+      },
+      {
+        target: '.filtros-contenido .filtro-grupo:nth-child(4) input',
+        title: 'Seleccionar proyecto curricular',
+        content: 'Selecciona un proyecto curricular para filtrar.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '.filtros-contenido .filtro-grupo:nth-child(4) input',
+        expectedValue: '.+',
+      },
+      {
+        target: '[data-tour="filtros-contenido"]',
+        title: 'Filtros adicionales',
+        content: 'Puedes seleccionar otros filtros adicionales según tus necesidades.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="consultar-btn"]',
+        title: 'Consultar',
+        content: 'Haz clic en "Consultar" para ejecutar la búsqueda con los filtros seleccionados.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="resultados-estadisticas"]',
+      },
+      {
+        target: '[data-tour="resultados-estadisticas"]',
+        title: 'Resultados del filtro',
+        content: 'Aquí aparecerán los resultados del filtro aplicado.',
+        placement: 'top',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="exportar-excel-btn"]',
+        title: 'Exportar a Excel',
+        content: 'Puedes exportar los resultados a Excel haciendo clic en este botón.',
+        placement: 'bottom',
+        waitForAction: false,
+        roles: ['ADMIN', 'SUPERADMIN'],
+      },
+    ],
+  },
+  'modificacion-proyectos-curriculares': {
+    name: 'Modificación de Proyectos Curriculares',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="actualizar-link"]',
+        title: 'Ir a Actualizar',
+        content: 'Selecciona "Actualizar" en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-proyectos"]',
+        title: 'Modificación de Proyectos Curriculares',
+        content: 'Selecciona la tarjeta "Modificación de Proyectos Curriculares".',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-proyectos"]',
+        title: 'Crear Proyecto Curricular',
+        content: 'Haz clic en el botón "Modificar Proyecto Curricular".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-proyectos"]',
+      },
+      {
+        target: '.search-input',
+        title: 'Buscar proyecto curricular',
+        content: 'Puedes buscar el proyecto curricular por su nombre en la barra de búsqueda.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.project-card-simple',
+        title: 'Seleccionar proyecto',
+        content: 'Haz clic en la primera tarjeta (o la del proyecto que deseas modificar).',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.btn-ver-detalles',
+        title: 'Modificar',
+        content: 'Haz clic en el botón "Modificar Proyecto Curricular →" de la tarjeta seleccionada.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.formulario-card',
+        title: 'Formulario de edición',
+        content: 'Aquí puedes modificar cualquier campo del proyecto curricular: nombre y cargar la imagen.',
+        placement: 'top',
+        waitForAction: false,
+      },
+    ],
+  },
+  'crear-proyecto-curricular': {
+    name: 'Crear Proyecto Curricular',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="actualizar-link"]',
+        title: 'Ir a Actualizar',
+        content: 'Selecciona "Actualizar" en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-proyectos"]',
+        title: 'Crear Proyecto Curricular',
+        content: 'Selecciona la tarjeta "Modificación de Proyectos Curriculares".',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-proyectos"]',
+        title: 'Crear Proyecto Curricular',
+        content: 'Haz clic en el botón "Modificar Proyecto Curricular".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-proyectos"]',
+      },
+      {
+        target: '[data-tour="btn-crear-nuevo-proyecto"]',
+        title: 'Crear nuevo proyecto',
+        content: 'Haz clic en el botón "+ Crear Nuevo Proyecto".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="btn-crear-nuevo-proyecto"]',
+      },
+      {
+        target: '[data-tour="nombre-proyecto-input"]',
+        title: 'Nombre del proyecto',
+        content: 'Ingresa el nombre del nuevo proyecto curricular en este campo.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="nombre-proyecto-input"]',
+        expectedValue: '.+',
+      },
+    ],
+  },
+  'modificacion-semilleros': {
+    name: 'Modificación de Semilleros',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="actualizar-link"]',
+        title: 'Ir a Actualizar',
+        content: 'Selecciona "Actualizar" en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-semilleros"]',
+        title: 'Modificación de Semilleros',
+        content: 'Selecciona la tarjeta "Modificación de Semilleros".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-semilleros"]',
+      },
+      {
+        target: '[data-tour="update-card-semilleros"] .update-card-button',
+        title: 'Modificar Semillero',
+        content: 'Haz clic en el botón "Modificar Semillero".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '.semilleros-grid',
+      },
+      {
+        target: '.search-input',
+        title: 'Buscar semillero',
+        content: 'Puedes buscar el semillero por su nombre en la barra de búsqueda.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.semillero-card',
+        title: 'Seleccionar semillero',
+        content: 'Haz clic en la primera tarjeta (o la del semillero que deseas modificar).',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.btn-ver-detalles',
+        title: 'Modificar',
+        content: 'Haz clic en el botón "Modificar Semillero →" de la tarjeta seleccionada.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.formulario-card',
+        title: 'Formulario de edición',
+        content: 'Aquí puedes cambiar el nombre del semillero o el grupo de investigación asociado en el desplegable.',
+        placement: 'top',
+        waitForAction: false,
+      },
+    ],
+  },
+  'creacion-semilleros': {
+    name: 'Creación de Semilleros',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="actualizar-link"]',
+        title: 'Ir a Actualizar',
+        content: 'Selecciona "Actualizar" en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-semilleros"]',
+        title: 'Modificación de Semilleros',
+        content: 'Selecciona la tarjeta "Modificación de Semilleros".',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-semilleros"]',
+        title: 'Modificar Semillero',
+        content: 'Haz clic en el botón "Modificar Semillero".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-semilleros"]',
+      },
+      {
+        target: '[data-tour="btn-crear-nuevo-semillero"]',
+        title: 'Crear nuevo semillero',
+        content: 'Haz clic en el botón "+ Crear Nuevo Semillero".',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="nombre-semillero-input"]',
+        title: 'Nombre del semillero',
+        content: 'Escribe el nombre del nuevo semillero en este campo.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="nombre-semillero-input"]',
+        expectedValue: '.+',
+      },
+      {
+        target: '[data-tour="proyecto-semillero-select"]',
+        title: 'Proyecto de investigación',
+        content: 'Selecciona el proyecto de investigación asociado.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="btn-crear-semillero"]',
+        title: 'Crear Semillero',
+        content: 'Haz clic en el botón "Crear Semillero" para guardar los cambios.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+    ],
+  },
+  'modificacion-investigadores': {
+    name: 'Modificación de Investigadores',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="actualizar-link"]',
+        title: 'Ir a Actualizar',
+        content: 'Selecciona "Actualizar" en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-investigadores"]',
+        title: 'Modificación de Investigadores',
+        content: 'Selecciona la tarjeta "Modificación de Investigadores".',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-investigadores"]',
+        title: 'Modificar Investigadores',
+        content: 'Haz clic en el botón "Modificar Investigadores".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-investigadores"]',
+      },
+      {
+        target: '.search-input',
+        title: 'Buscar investigador',
+        content: 'Puedes buscar el investigador por su nombre en la barra de búsqueda.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.investigador-card',
+        title: 'Seleccionar investigador',
+        content: 'Haz clic en la primera tarjeta (o la del investigador que deseas modificar).',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.btn-ver-detalles',
+        title: 'Modificar',
+        content: 'Haz clic en el botón "Modificar Investigador" de la tarjeta seleccionada.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="nombre-investigador-input"]',
+        title: 'Nombre',
+        content: 'Puedes modificar el nombre del investigador.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="cvlac-input"]',
+        title: 'Link CvLAC',
+        content: 'Puedes modificar el link del CvLAC.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="scholar-input"]',
+        title: 'Google Scholar',
+        content: 'Puedes modificar el link de Google Scholar.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="orcid-input"]',
+        title: 'ORCID',
+        content: 'Puedes modificar el link de ORCID.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="btn-guardar-cambios"]',
+        title: 'Guardar Cambios',
+        content: 'Haz clic en "Guardar Cambios" para actualizar al investigador.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+    ],
+  },
+  'creacion-investigadores': {
+    name: 'Creación de Investigadores',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="actualizar-link"]',
+        title: 'Ir a Actualizar',
+        content: 'Selecciona "Actualizar" en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-investigadores"]',
+        title: 'Modificación de Investigadores',
+        content: 'Selecciona la tarjeta "Modificación de Investigadores".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-investigadores"]',
+      },
+      {
+        target: '[data-tour="update-card-investigadores"]',
+        title: 'Modificar Investigadores',
+        content: 'Haz clic en el botón "Modificar Investigadores".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-investigadores"]',
+      },
+      {
+        target: '[data-tour="btn-crear-nuevo-investigador"]',
+        title: 'Crear nuevo investigador',
+        content: 'Haz clic en el botón "+ Crear Nuevo Investigador".',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="nombre-investigador-input"]',
+        title: 'Nombre',
+        content: 'Guarda el nombre del investigador (obligatorio).',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="nombre-investigador-input"]',
+        expectedValue: '.+',
+      },
+      {
+        target: '[data-tour="cvlac-input"]',
+        title: 'CvLAC (opcional)',
+        content: 'Opcionalmente puedes agregar el link del CvLAC.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="scholar-input"]',
+        title: 'Google Scholar (opcional)',
+        content: 'Opcionalmente puedes agregar el link de Google Scholar.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="orcid-input"]',
+        title: 'ORCID (opcional)',
+        content: 'Opcionalmente puedes agregar el link de ORCID.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="btn-guardar-cambios"]',
+        title: 'Crear Investigador',
+        content: 'Haz clic en el botón "Crear Investigador" para guardar los cambios.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+    ],
+  },
+  'modificacion-proyectos-investigacion': {
+    name: 'Modificación de Proyectos de Investigación',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="actualizar-link"]',
+        title: 'Ir a Actualizar',
+        content: 'Selecciona "Actualizar" en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-proyectos-inv"]',
+        title: 'Modificación Proyectos de Investigación',
+        content: 'Selecciona la tarjeta "Modificación Proyectos de Investigación".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-proyectos-inv"]',
+      },
+      {
+        target: '[data-tour="update-card-proyectos-inv"]',
+        title: 'Modificar Proyecto de Investigación',
+        content: 'Haz clic en el botón "Modificar Proyecto de Investigación".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-proyectos-inv"]',
+      },
+      {
+        target: '.search-input',
+        title: 'Buscar proyecto',
+        content: 'Puedes buscar el proyecto por nombre, estado, etc.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.proyecto-card',
+        title: 'Seleccionar proyecto',
+        content: 'Haz clic en la primera tarjeta (o la del proyecto que deseas modificar).',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.btn-ver-detalles',
+        title: 'Modificar',
+        content: 'Haz clic en el botón "Modificar Proyecto de Investigación →" de la tarjeta seleccionada.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '.btn-ver-detalles',
+      },
+      {
+        target: '.detalle-card',
+        title: 'Información del proyecto',
+        content: 'Aquí está toda la información del proyecto de investigación.',
+        placement: 'top',
+        waitForAction: false,
+      },
+    ],
+  },
+  'crear-novedad-proyecto-investigacion': {
+    name: 'Crear Novedad de Proyecto de Investigación',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="actualizar-link"]',
+        title: 'Ir a Actualizar',
+        content: 'Selecciona "Actualizar" en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-proyectos-inv"]',
+        title: 'Modificación Proyectos de Investigación',
+        content: 'Selecciona la tarjeta "Modificación Proyectos de Investigación".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-proyectos-inv"]',
+      },
+      {
+        target: '[data-tour="update-card-proyectos-inv"]',
+        title: 'Modificar Proyecto de Investigación',
+        content: 'Haz clic en el botón "Modificar Proyecto de Investigación".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-proyectos-inv"]',
+      },
+      {
+        target: '.search-input',
+        title: 'Buscar proyecto',
+        content: 'Puedes buscar el proyecto por nombre, estado, etc.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.proyecto-card',
+        title: 'Seleccionar proyecto',
+        content: 'Haz clic en la primera tarjeta (o la del proyecto que deseas modificar).',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.btn-ver-detalles',
+        title: 'Modificar',
+        content: 'Haz clic en el botón "Modificar Proyecto de Investigación →" de la tarjeta seleccionada.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '.btn-ver-detalles',
+      },
+      {
+        target: '.btn-novedad',
+        waitForAction: true,
+        actionSelector: '.btn-novedad',
+        title: 'Crear Novedad',
+        content: 'Haz clic en el botón "+ Crear Novedad".',
+        placement: 'bottom',
+      },
+      {
+        target: '.tipos-novedad-grid',
+        title: 'Crear Novedad',
+        content: 'Aquí puedes escoger cualquier tipo de las novedades que aparecen (prórrogas, suspensiones, cambio de productos, vinculaciones, cierre, etc.).',
+        placement: 'top',
+        waitForAction: false,
+      },
+    ],
+  },
+  'crear-proyecto-investigacion': {
+    name: 'Crear Proyecto de Investigación',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="actualizar-link"]',
+        title: 'Ir a Actualizar',
+        content: 'Selecciona "Actualizar" en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-proyectos-inv"]',
+        title: 'Modificación Proyectos de Investigación',
+        content: 'Selecciona la tarjeta "Modificación Proyectos de Investigación".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-proyectos-inv"]',
+      },
+      {
+        target: '[data-tour="update-card-proyectos-inv"]',
+        title: 'Modificar Proyecto de Investigación',
+        content: 'Haz clic en el botón "Modificar Proyecto de Investigación".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '[data-tour="update-card-proyectos-inv"]',
+      },
+      {
+        target: '.btn-create',
+        title: 'Crear Proyecto de Investigación',
+        content: 'Haz clic en el botón "+ Crear Proyecto de Investigación".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '.btn-precargar',
+      },
+      {
+        target: '.btn-precargar',
+        title: 'Pre Cargar Proyecto',
+        content: 'Puedes usar el botón "Pre Cargar Proyecto de Investigación" para cargar un PDF con la ficha del proyecto y extraer la mayoría de la información automáticamente.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.formulario-card',
+        title: 'Formulario',
+        content: 'También puedes ingresar manualmente los datos en el formulario o corregir los que se pre-cargaron.',
+        placement: 'top',
+        waitForAction: false,
+      },
+      {
+        target: '.form-buttons .btn-guardar',
+        title: 'Crear Proyecto',
+        content: 'Una vez ingresados los datos, haz clic en "Crear Proyecto" para guardar.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+    ],
+  },
+  'actualizar-revistas': {
+    name: 'Actualizar las Revistas',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="actualizar-link"]',
+        title: 'Ir a Actualizar',
+        content: 'Selecciona "Actualizar" en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-vigencia"]',
+        title: 'Modificación de Vigencia de Revistas',
+        content: 'Selecciona la tarjeta "Modificación de Vigencia de Revistas".',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="update-card-vigencia"] .update-card-button',
+        title: 'Modificar Revista',
+        content: 'Haz clic en el botón "Modificar Revista".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '.modvig-selector',
+      },
+      {
+        target: '#tab-nacionales',
+        title: 'Actualizar Revistas Nacionales',
+        content: 'Puedes actualizar las revistas nacionales seleccionando esta opción.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '#archivo-nacionales',
+        title: 'Subir archivo .csv',
+        content: 'Aquí puedes subir el archivo .csv para la actualización de revistas nacionales.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '#tab-homologadas',
+        title: 'Actualizar Revistas Homologadas',
+        content: 'Puedes actualizar las revistas homologadas seleccionando esta opción.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '#archivo-homologadas',
+      },
+      {
+        target: '#archivo-homologadas',
+        title: 'Subir PDF',
+        content: 'Aquí puedes subir el PDF para actualizar las revistas homologadas.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+    ],
+  },
+  'cambiar-paleta-colores': {
+    name: 'Cambiar la Paleta de Colores',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="user-icon"]',
+        title: 'Icono de usuario',
+        content: 'Haz clic en el icono de usuario en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="configuracion-link"]',
+        title: 'Configuración',
+        content: 'Selecciona "Configuración" del menú.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.cfg-cards .cfg-card:first-child',
+        title: 'Paleta de Colores',
+        content: 'Selecciona la tarjeta "Paleta de Colores Aplicación".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '.cfg-paleta',
+      },
+      {
+        target: '.cfg-paleta',
+        title: 'Cambiar colores',
+        content: 'Aquí puedes cambiar la paleta de colores de la aplicación.',
+        placement: 'top',
+        waitForAction: false,
+      },
+      {
+        target: '.cfg-acciones .btn-primary',
+        title: 'Guardar paleta',
+        content: 'Haz clic en "Guardar paleta" para guardar los cambios.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.cfg-acciones .cfg-restablecer',
+        title: 'Restablecer',
+        content: 'Haz clic en "Restablecer a la original" para restablecer los colores originales de la App.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+    ],
+  },
+  'cambiar-imagenes': {
+    name: 'Cambiar imágenes',
+    roles: ['ADMIN', 'SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="user-icon"]',
+        title: 'Icono de usuario',
+        content: 'Haz clic en el icono de usuario en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="configuracion-link"]',
+        title: 'Configuración',
+        content: 'Selecciona "Configuración" del menú.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.cfg-cards .cfg-card:nth-child(2)',
+        title: 'Imágenes generales',
+        content: 'En esta sección puedes cambiar las imágenes generales de la aplicación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.cfg-cards .cfg-card:nth-child(3)',
+        title: 'Íconos de Interfaz de Usuario',
+        content: 'En esta sección puedes cambiar los íconos de la interfaz de usuario.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.cfg-cards .cfg-card:nth-child(4)',
+        title: 'Imágenes Proyectos Curriculares',
+        content: 'En esta sección puedes cambiar las imágenes de los proyectos curriculares.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+    ],
+  },
+  'gestionar-usuarios': {
+    name: 'Gestionar usuarios',
+    roles: ['SUPERADMIN'],
+    steps: [
+      {
+        target: '[data-tour="user-icon"]',
+        title: 'Icono de usuario',
+        content: 'Haz clic en el icono de usuario en la barra de navegación.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '[data-tour="configuracion-link"]',
+        title: 'Configuración',
+        content: 'Selecciona "Configuración" del menú.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.cfg-cards .cfg-card:last-child',
+        title: 'Gestión de usuarios',
+        content: 'Selecciona la tarjeta "Gestión de usuarios".',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '.cfg-lista',
+      },
+      {
+        target: '.cfg-lista',
+        title: 'Lista de usuarios',
+        content: 'Aquí se muestra la lista de usuarios. Selecciona el primero.',
+        placement: 'bottom',
+        waitForAction: true,
+        actionSelector: '.cfg-detalle',
+      },
+      {
+        target: '.cfg-password',
+        title: 'Contraseña',
+        content: 'Puedes cambiar la contraseña si el usuario es local (no de Microsoft).',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.cfg-campos select',
+        title: 'Rol',
+        content: 'Puedes cambiar el rol del usuario en el desplegable.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.cfg-circulo',
+        title: 'Imagen del usuario',
+        content: 'Puedes cambiar la imagen del usuario haciendo clic en el icono.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.cfg-acciones .btn-primary',
+        title: 'Guardar cambios',
+        content: 'Haz clic en "Guardar cambios" para actualizar al usuario.',
+        placement: 'bottom',
+        waitForAction: false,
+      },
+      {
+        target: '.cfg-acciones .cfg-eliminar',
+        title: 'Eliminar usuario',
+        content: 'Haz clic en "Eliminar usuario" si deseas eliminarlo.',
+        placement: 'bottom',
         waitForAction: false,
       },
     ],
@@ -399,17 +1304,24 @@ const scrollToElement = (selector: string): Promise<boolean> => {
 const waitForAction = (
   selector: string,
   expectedValue?: string,
-  timeout: number = 10000
+  timeout: number = 5000
 ): Promise<boolean> => {
   return new Promise((resolve) => {
     const startTime = Date.now();
     let intervalId: ReturnType<typeof setTimeout> | null = null;
     let observer: MutationObserver | null = null;
+    let seenElement = false;
 
     const checkCondition = () => {
       const element = document.querySelector(selector) as HTMLElement | HTMLInputElement;
       
-      if (!element) return false;
+      if (!element) {
+        // Si el elemento desapareció tras haber estado presente (p. ej. por
+        // una navegación al hacer clic), se considera la acción completada.
+        if (seenElement) return true;
+        return false;
+      }
+      seenElement = true;
       
       if (expectedValue) {
         // Para inputs, verificar si tiene valor
@@ -533,6 +1445,18 @@ const showTempTooltip = (
         tooltip.style.transform = 'translateX(-50%)';
     }
     
+    // Evitar que el tooltip se salga del viewport horizontalmente
+    // (caso típico: menús desplegables a la derecha de la pantalla).
+    const tooltipWidth = tooltip.getBoundingClientRect().width;
+    if (tooltip.style.transform === 'translateX(-50%)' && tooltip.style.left) {
+      const center = parseFloat(tooltip.style.left);
+      const half = tooltipWidth / 2;
+      const minCenter = half + 12;
+      const maxCenter = window.innerWidth - half - 12;
+      const clamped = Math.max(minCenter, Math.min(maxCenter, center));
+      tooltip.style.left = `${clamped}px`;
+    }
+    
     // Manejar el botón siguiente
     const nextBtn = tooltip.querySelector('.temp-tour-tooltip-next');
     
@@ -632,11 +1556,11 @@ const SimpleTour: React.FC<{ steps: Step[]; onFinish: () => void; onSkip: () => 
     let element = document.querySelector(step.target) as HTMLElement;
 
     if (step.waitForAction && !element) {
-      element = await waitForElement(step.target, 5000) as HTMLElement;
+      element = await waitForElement(step.target, 4000) as HTMLElement;
     }
 
     if (!element && !step.waitForAction) {
-      element = await waitForElement(step.target, 5000) as HTMLElement;
+      element = await waitForElement(step.target, 4000) as HTMLElement;
     }
     
     if (element) {
@@ -794,12 +1718,16 @@ const waitForElement = (selector: string, timeout: number = 15000): Promise<Elem
 };
 
 const Ayuda: React.FC<AyudaProps> = ({ isOpen, onClose, onStartTour }) => {
+  const auth = useAuth();
+  const rol = (auth.sesion?.user?.rol || 'INVITADO') as 'INVITADO' | 'ADMIN' | 'SUPERADMIN';
   const [activeTour, setActiveTour] = useState<{ id: string; steps: Step[] } | null>(null);
 
   const handleStartTour = (tourId: string) => {
     const tour = tours[tourId];
     if (tour) {
-      setActiveTour({ id: tourId, steps: tour.steps });
+      // Filtrar pasos según el rol del usuario
+      const stepsFiltrados = tour.steps.filter((s) => !s.roles || s.roles.includes(rol));
+      setActiveTour({ id: tourId, steps: stepsFiltrados });
       onStartTour(tourId);
       onClose();
     }
@@ -851,7 +1779,9 @@ const Ayuda: React.FC<AyudaProps> = ({ isOpen, onClose, onStartTour }) => {
           <div className="ayuda-procesos">
             <h3>Procesos disponibles</h3>
             
-            {Object.entries(tours).map(([id, tour]) => (
+            {Object.entries(tours)
+              .filter(([, tour]) => !tour.roles || tour.roles.includes(rol))
+              .map(([id, tour]) => (
               <div key={id} className="ayuda-proceso-card">
                 <div className="proceso-info">
                   <h4>{tour.name}</h4>

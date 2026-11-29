@@ -191,6 +191,7 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp, o
                 onClick={alternarFijado}
                 aria-haspopup="menu"
                 aria-expanded={menuAbierto}
+                data-tour="proyectos-investigacion-navbar"
                 style={estiloBoton(proyectosActivo)}
               >
                 {item.label}
@@ -206,6 +207,7 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp, o
                   <button
                     role="menuitem"
                     className={`nav-menu-opcion ${activePage === 'proyectos-investigacion' ? 'activa' : ''}`}
+                    data-tour="detalle-proyectos-menuitem"
                     onClick={() => elegirOpcion('proyectos-investigacion')}
                   >
                     Detalle Proyectos
@@ -213,6 +215,7 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp, o
                   <button
                     role="menuitem"
                     className={`nav-menu-opcion ${activePage === 'estadisticas-proyectos' ? 'activa' : ''}`}
+                    data-tour="estadisticas-menuitem"
                     onClick={() => elegirOpcion('estadisticas-proyectos')}
                   >
                     Estadísticas
@@ -224,7 +227,7 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp, o
             <button
               key={item.id}
               onClick={() => onPageChange(item.id)}
-              data-tour={item.id === 'productividad' ? 'productividad-link' : undefined}
+              data-tour={item.id === 'productividad' ? 'productividad-link' : item.id === 'actualiza' ? 'actualizar-link' : undefined}
               style={estiloBoton(activePage === item.id)}
             >
               {item.label}
@@ -266,6 +269,7 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp, o
             onClick={() => setMenuUsuario((abierto) => !abierto)}
             aria-haspopup="menu"
             aria-expanded={menuUsuario}
+            data-tour="user-icon"
             title={sesion?.user.username}
           >
             <img
@@ -292,7 +296,7 @@ const Navbar: React.FC<NavbarProps> = ({ activePage, onPageChange, onOpenHelp, o
               </div>
 
               {puedeConfigurar && (
-                <button role="menuitem" className="menu-usuario-opcion" onClick={irAConfiguracion}>
+                <button role="menuitem" className="menu-usuario-opcion" data-tour="configuracion-link" onClick={irAConfiguracion}>
                   ⚙ Configuración
                 </button>
               )}

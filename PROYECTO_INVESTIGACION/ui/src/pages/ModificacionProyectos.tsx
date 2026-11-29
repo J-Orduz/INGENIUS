@@ -280,6 +280,7 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
                     onChange={(e) => setNombreProyecto(e.target.value)}
                     placeholder="Ej: Ingeniería de Sistemas"
                     autoFocus
+                    data-tour="nombre-proyecto-input"
                   />
                 </div>
               </div>
@@ -407,7 +408,7 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
             )}
           </div>
           <div className="create-button-container">
-            <button onClick={handleCreate} className="btn-create">
+            <button onClick={handleCreate} className="btn-create" data-tour="btn-crear-nuevo-proyecto">
               + Crear Nuevo Proyecto
             </button>
           </div>
@@ -419,7 +420,7 @@ const ModificacionProyectos: React.FC<ModificacionProyectosProps> = ({ onNavigat
             <button onClick={() => setSearchTerm('')} className="btn-clear-search">Limpiar búsqueda</button>
           </div>
         ) : (
-          <div className="proyectos-grid">
+          <div className="proyectos-grid" data-tour="proyectos-grid">
             {filteredProyectos.map((proyecto) => (
               <div key={proyecto.id_proyecto} className="project-card-simple" onClick={() => handleSelectProyecto(proyecto)}>
                 <div className="card-header-simple">

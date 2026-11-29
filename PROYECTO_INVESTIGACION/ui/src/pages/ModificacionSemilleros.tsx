@@ -270,9 +270,10 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
                     onChange={(e) => setNombreSemillero(e.target.value)}
                     placeholder="Ej: Semillero de Investigación en Software"
                     autoFocus
+                    data-tour="nombre-semillero-input"
                   />
                 </div>
-                <div className="form-group full-width">
+                <div className="form-group full-width" data-tour="proyecto-semillero-select">
                   <DatalistInput
                     label="Grupo de Investigación"
                     value={nombreGrupo}
@@ -292,7 +293,7 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
                 )}
                 <div className="form-buttons-right">
                   <button type="button" onClick={handleCancel} className="btn-cancelar" disabled={saving || deleting}>Cancelar</button>
-                  <button type="submit" className="btn-guardar" disabled={saving || deleting}>
+                  <button type="submit" className="btn-guardar" disabled={saving || deleting} data-tour="btn-crear-semillero">
                     {saving ? 'Guardando...' : isCreating ? 'Crear Semillero' : 'Guardar Cambios'}
                   </button>
                 </div>
@@ -347,7 +348,7 @@ const ModificacionSemilleros: React.FC<ModificacionSemillerosProps> = ({ onNavig
             )}
           </div>
           <div className="create-button-container">
-            <button onClick={handleCreate} className="btn-create">
+            <button onClick={handleCreate} className="btn-create" data-tour="btn-crear-nuevo-semillero">
               + Crear Nuevo Semillero
             </button>
           </div>
