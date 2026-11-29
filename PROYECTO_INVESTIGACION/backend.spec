@@ -2,10 +2,10 @@
 
 
 a = Analysis(
-    ['backend/main.py'],
+    ['backend\\main.py'],
     pathex=[],
     binaries=[],
-    datas=[],
+    datas=[('..\\.env', '.'), ('ui\\public', 'datos/imagenes'), ('backend\\shared\\infrastructure\\api\\uploads\\proyectos', 'datos/uploads/proyectos')],
     hiddenimports=['uvicorn', 'mysql.connector'],
     hookspath=[],
     hooksconfig={},

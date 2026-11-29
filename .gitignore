@@ -54,6 +54,7 @@ out/
 
 # Electron
 /PROYECTO_INVESTIGACION/ui/electron-builder-publish-context.yml
+release/
 
 # Testing
 .coverage
