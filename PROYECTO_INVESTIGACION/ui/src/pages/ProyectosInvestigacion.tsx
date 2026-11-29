@@ -170,6 +170,7 @@ const ProyectosInvestigacion: React.FC<ProyectosInvestigacionProps> = ({ onNavig
                 <div className="card-footer-simple">
                   <button
                     className="btn-ver-detalles"
+                    data-tour="ver-detalles-btn"
                     onClick={() => onNavigate('proyecto-investigacion-detalle', proyecto.id_proyecto_investigacion)}
                   >
                     Ver Detalles →

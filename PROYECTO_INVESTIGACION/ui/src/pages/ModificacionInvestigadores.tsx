@@ -257,6 +257,7 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
                     onChange={(e) => setNombre(e.target.value)}
                     placeholder="Ej: Juan Pérez"
                     autoFocus
+                    data-tour="nombre-investigador-input"
                   />
                 </div>
                 <div className="form-group full-width">
@@ -266,6 +267,7 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
                     value={linkCvlac}
                     onChange={(e) => setLinkCvlac(e.target.value)}
                     placeholder="Ej: https://scienti.minciencias.gov.co/cvlac/..."
+                    data-tour="cvlac-input"
                   />
                 </div>
                 <div className="form-group full-width">
@@ -275,6 +277,7 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
                     value={linkGoogleScholar}
                     onChange={(e) => setLinkGoogleScholar(e.target.value)}
                     placeholder="Ej: https://scholar.google.com/citations?user=..."
+                    data-tour="scholar-input"
                   />
                 </div>
                 <div className="form-group full-width">
@@ -284,6 +287,7 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
                     value={linkOrcid}
                     onChange={(e) => setLinkOrcid(e.target.value)}
                     placeholder="Ej: https://orcid.org/0000-0000-0000-0000"
+                    data-tour="orcid-input"
                   />
                 </div>
               </div>
@@ -297,7 +301,7 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
                 )}
                 <div className="form-buttons-right">
                   <button type="button" onClick={handleCancel} className="btn-cancelar" disabled={saving || deleting}>Cancelar</button>
-                  <button type="submit" className="btn-guardar" disabled={saving || deleting}>
+                  <button type="submit" className="btn-guardar" disabled={saving || deleting} data-tour="btn-guardar-cambios">
                     {saving ? 'Guardando...' : isCreating ? 'Crear Investigador' : 'Guardar Cambios'}
                   </button>
                 </div>
@@ -352,7 +356,7 @@ const ModificacionInvestigadores: React.FC<ModificacionInvestigadoresProps> = ({
             )}
           </div>
           <div className="create-button-container">
-            <button onClick={handleCreate} className="btn-create">
+            <button onClick={handleCreate} className="btn-create" data-tour="btn-crear-nuevo-investigador">
               + Crear Nuevo Investigador
             </button>
           </div>

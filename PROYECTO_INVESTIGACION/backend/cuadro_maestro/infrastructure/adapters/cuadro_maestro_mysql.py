@@ -731,6 +731,13 @@ class CuadroMaestro:
                     'nombre_proyecto': proyecto_info['nombre_proyecto'],
                     'total_grupos': 0,
                     'grupos': [],
+                    'totales': {
+                        'articulos_nacionales': 0,
+                        'articulos_internacionales': 0,
+                        'libros_capitulos': 0,
+                        'software': 0,
+                        'total_productos': 0
+                    },
                     'filtros': {
                         'anio_inicio': anio_inicio,
                         'anio_fin': anio_fin

@@ -518,7 +518,7 @@ const EstadisticasProyectos: React.FC<EstadisticasProyectosProps> = ({ onNavigat
 
         {/* Resultados */}
         {!loading && !error && datos && (
-          <>
+          <div className="estadisticas-resultados" data-tour="resultados-estadisticas">
             {/* 1 y 2. Anillos de subtipos (izquierda) y estados (derecha) */}
             <div className="graficos-layout">
               <div className="grafico-col grafico-anillo-col">
@@ -807,7 +807,7 @@ const EstadisticasProyectos: React.FC<EstadisticasProyectosProps> = ({ onNavigat
                 <div className="tabla-vacia">No se encontraron proyectos con los filtros seleccionados</div>
               )}
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

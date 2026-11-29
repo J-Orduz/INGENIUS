@@ -16,7 +16,8 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       description: 'Actualice manualmente los datos básicos de un grupo de investigación: nombre, director, clasificación, proyecto curricular, correo, áreas de conocimiento, líneas de investigación y enlaces.',
       icon: './Modificacion.png',
       buttonText: 'Modificar Grupo',
-      disabled: false
+      disabled: false,
+      'data-tour': 'update-card-manual'
     },
     {
       id: 'modificacion-productos',
@@ -33,7 +34,8 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       description: 'Cree, modifique o elimine proyectos curriculares. Mantenga actualizada la lista de programas asociados a los grupos de investigación.',
       icon: './ModificacionPR.png',
       buttonText: 'Modificar Proyecto Curricular',
-      disabled: false
+      disabled: false,
+      'data-tour': 'update-card-proyectos'
     },
     {
       id: 'modificacion-semilleros',
@@ -41,7 +43,8 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       description: 'Cree, modifique o elimine semilleros de investigación. Asocie cada semillero a un grupo de investigación.',
       icon: './ModificacionS.png',
       buttonText: 'Modificar Semillero',
-      disabled: false
+      disabled: false,
+      'data-tour': 'update-card-semilleros'
     },
     {
       id: 'modificacion-investigadores',
@@ -49,7 +52,8 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       description: 'Cree, modifique o elimine investigadores. Gestione el nombre y el link del GrupLAC de cada investigador.',
       icon: './ModificacionI.png',
       buttonText: 'Modificar Investigadores',
-      disabled: false
+      disabled: false,
+      'data-tour': 'update-card-investigadores'
     },
     {
       id: 'modificacion-proyectos-inv',
@@ -57,7 +61,8 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       description: 'Cree proyectos de investigación y registre novedades (prórrogas, suspensiones, cambio de productos, vinculaciones, cierre y más).',
       icon: './ModificacionPI.png',
       buttonText: 'Modificar Proyecto de Investigación',
-      disabled: false
+      disabled: false,
+      'data-tour': 'update-card-proyectos-inv'
     },
     {
       id: 'modificacion-vigencia',
@@ -65,7 +70,8 @@ const Actualiza: React.FC<ActualizaProps> = ({ onNavigate }) => {
       description: 'Actualice la clasificación y vigencia de revistas nacionales e internacionales desde los datos oficiales de Publindex MinCiencias.',
       icon: './ModificacionR.png',
       buttonText: 'Modificar Revista',
-      disabled: false
+      disabled: false,
+      'data-tour': 'update-card-vigencia'
     }
   ];
 

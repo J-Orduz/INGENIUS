@@ -336,7 +336,7 @@ const ConfiguracionUsuarios: React.FC<Props> = ({ onVolver }) => {
                 onClick={guardarRol}
                 disabled={guardando || rolBorrador === seleccionado.rol}
               >
-                {guardando ? 'Guardando…' : 'Guardar esos cambios'}
+                {guardando ? 'Guardando…' : 'Guardar cambios'}
               </button>
               <button
                 type="button"

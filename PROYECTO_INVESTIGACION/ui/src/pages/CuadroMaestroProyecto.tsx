@@ -263,7 +263,7 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
           </div>
           <div className="summary-item">
             <span className="summary-label">Total Productos:</span>
-            <span className="summary-value">{formatNumber(data.totales.total_productos)}</span>
+            <span className="summary-value">{formatNumber(data.totales?.total_productos ?? 0)}</span>
           </div>
           <div className="summary-item">
             <span className="summary-label">Fecha de Consulta:</span>
@@ -331,11 +331,11 @@ const CuadroMaestroProyecto: React.FC<CuadroMaestroProyectoProps> = ({ onNavigat
               <tr className="total-row">
                 <td colSpan={3}><strong>TOTALES DEL PROYECTO</strong></td>
                 <td className="number-cell"><strong>0</strong></td>
-                <td className="number-cell"><strong>{formatNumber(data.totales.articulos_nacionales)}</strong></td>
-                <td className="number-cell"><strong>{formatNumber(data.totales.articulos_internacionales)}</strong></td>
-                <td className="number-cell"><strong>{formatNumber(data.totales.libros_capitulos)}</strong></td>
-                <td className="number-cell"><strong>{formatNumber(data.totales.software)}</strong></td>
-                <td className="number-cell total-cell"><strong>{formatNumber(data.totales.total_productos)}</strong></td>
+                <td className="number-cell"><strong>{formatNumber(data.totales?.articulos_nacionales ?? 0)}</strong></td>
+                <td className="number-cell"><strong>{formatNumber(data.totales?.articulos_internacionales ?? 0)}</strong></td>
+                <td className="number-cell"><strong>{formatNumber(data.totales?.libros_capitulos ?? 0)}</strong></td>
+                <td className="number-cell"><strong>{formatNumber(data.totales?.software ?? 0)}</strong></td>
+                <td className="number-cell total-cell"><strong>{formatNumber(data.totales?.total_productos ?? 0)}</strong></td>
               </tr>
             </tfoot>
           </table>
