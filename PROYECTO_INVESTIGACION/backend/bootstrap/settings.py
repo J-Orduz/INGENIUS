@@ -2,7 +2,39 @@
 
 from dataclasses import dataclass
 import os
+import sys
 from dotenv import load_dotenv
+
+
+def cargar_env() -> None:
+    """Carga el `.env` tanto en desarrollo como en el ejecutable empaquetado.
+
+    En desarrollo `load_dotenv()` busca el archivo subiendo desde la carpeta
+    de este módulo (`backend/bootstrap`) hasta la raíz del repositorio, donde
+    vive el `.env`.
+
+    Al empaquetar con PyInstaller (`sys.frozen`) esa búsqueda parte del
+    directorio de trabajo del proceso y no encuentra nada, así que se miran
+    explícitamente las dos rutas posibles: dentro del propio `.exe` (si se
+    compiló con `--add-data ".env;."`) y junto al `.exe` (si se copió el
+    archivo a mano). Si ninguna existe se deja que `load_dotenv()` haga su
+    búsqueda normal, sin lanzar error.
+    """
+    if getattr(sys, "frozen", False):
+        raiz = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+        candidatas = [
+            os.path.join(raiz, ".env"),  # empaquetado con --add-data ".env;."
+            os.path.join(os.path.dirname(sys.executable), ".env"),  # junto al .exe
+        ]
+        for ruta in candidatas:
+            if os.path.isfile(ruta):
+                load_dotenv(ruta)
+                return
+        load_dotenv()
+        return
+
+    load_dotenv()
+
 
 @dataclass(frozen=True)
 class MySQLSettings:
@@ -13,7 +45,7 @@ class MySQLSettings:
 
 
 def mysql_settings() -> MySQLSettings:
-    load_dotenv()
+    cargar_env()
     return MySQLSettings(
         host=os.getenv("BD_HOST"),
         database=os.getenv("BD_NAME"),
@@ -38,7 +70,7 @@ def brevo_settings() -> BrevoSettings:
     BREVO_SENDER (correo remitente) y
     BREVO_DESTINATARIO (correo que recibe las alertas).
     """
-    load_dotenv()
+    cargar_env()
     return BrevoSettings(
         api_key=os.getenv("BREVO_API_KEY", ""),
         sender=os.getenv("BREVO_SENDER", ""),
@@ -61,7 +93,7 @@ class AuthSettings:
 
 
 def auth_settings() -> AuthSettings:
-    load_dotenv()
+    cargar_env()
     secreto = os.getenv("JWT_SECRET", "").strip()
     if not secreto:
         secreto = "uifi-jwt-secret-desarrollo"
@@ -75,7 +107,7 @@ def auth_settings() -> AuthSettings:
 
 def chrome_executable_path() -> str:
     """Ruta de Chrome para pyppeteer."""
-    load_dotenv()
+    cargar_env()
     return os.getenv(
         "CHROME_EXECUTABLE_PATH",
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -84,7 +116,7 @@ def chrome_executable_path() -> str:
 
 def excel_generados_dir() -> str:
     """Carpeta donde el extractor deposita los Excel."""
-    load_dotenv()
+    cargar_env()
     por_defecto = os.path.join(
         os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
         "..",
