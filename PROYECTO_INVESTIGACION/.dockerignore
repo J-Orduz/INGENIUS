@@ -1,0 +1,31 @@
+# Excluido del contexto de build de Docker (backend y frontend)
+# Sin esto, `docker build` subiría node_modules (~1 GB) en cada construcción.
+
+**/node_modules
+**/.git
+**/.vscode
+
+# Artefactos de build que no deben entrar en la imagen
+ui/dist
+ui/release
+dist
+build
+release
+
+# Python
+**/__pycache__
+**/*.pyc
+**/*.pyo
+*.egg-info
+
+# Logs y temporales
+*.log
+*.tmp
+.DS_Store
+
+# Instalador y binarios generados (se generan aparte con PyInstaller)
+*.exe
+**/*.exe
+
+# Copias del backend compilado que se empaqueta en el instalador de Electron
+**/electron/backend/backend.exe

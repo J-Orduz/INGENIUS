@@ -2,10 +2,21 @@
 
 Guía paso a paso, con los comandos exactos, para generar el ejecutable del
 backend, compilar el frontend y producir el instalador de Windows. Se asume
-**Windows** (PowerShell), Python 3.12, Node.js 20+ y acceso a MySQL.
+**Windows** (PowerShell), Python 3.12, Node.js 22+ y acceso a MySQL.
 
 > Los comandos se ejecutan desde `PROYECTO_INVESTIGACION/` salvo que se
 > indique lo contrario. Las rutas usan el separador de PowerShell (`;`).
+
+---
+
+> **¿Solo quieres usar la aplicación, no empaquetarla?**
+> Usa Docker en su lugar: `docker compose up -d` desde la raíz del
+> repositorio levanta MySQL, backend, frontend y Workbench sin compilar
+> nada (ver [docker-compose.yml](../docker-compose.yml) y el
+> [README de la raíz](../README.md)). Esta guía es para generar el
+> **instalador de Windows** que se distribuye a los equipos de la Facultad.
+> Los dos caminos son independientes: Docker no produce el `.exe` ni el
+> instalador.
 
 ---
 
@@ -51,7 +62,7 @@ python -m PyInstaller --clean backend.spec
   `mysql.connector`.
 - **Salida:** `dist\backend.exe`
 
-Alternativa sin spec (equivalente):
+Alternativa sin spec (recomendada):
 
 ```powershell
 python -m PyInstaller --onefile --name "backend" `
@@ -134,7 +145,7 @@ npm run dist       # = npm run build && electron-builder
 ## 9. Instalación en la máquina destino
 
 ```powershell
-# 1. Cerrar la aplicación si está abierta
+# 1. Cerrar la aplicación si está abierta (versiones anteriores)
 taskkill /f /im Ingenius.exe
 # 2. Terminar el backend huérfano (clave: si no se hace, la app vieja sigue
 #    sirviendo en el puerto 8001 y aparecerán errores de recursos antiguos)

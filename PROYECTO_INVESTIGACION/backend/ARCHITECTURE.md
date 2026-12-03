@@ -210,23 +210,31 @@ flowchart BT
 - Reutilización permitida solo a nivel `infrastructure/` (ej.
   `proyectos_investigacion` usa `catalogos/.../guardar_tipos.py`); jamás entre `application/`.
 
-## 5. Los 13 slices por capas
+## 5. Los 17 slices por capas
 
 | Slice | DOMAIN | APPLICATION | DRIVING | DRIVEN |
 |---|---|---|---|---|
-| proyectos_investigacion | entities + 4 ports | Service (CRUD, 4 assocs, informes, productos, PDF) | router 20 rutas, pdf adapter | guardar_proyectos/informes.py, pdf/extractor.py |
+| proyectos_investigacion | entities + 4 ports | Service (CRUD, 9 assocs, informes, productos, catálogos, PDF, alertas) | router 35 rutas, pdf adapter | mysql_repository.py, guardar_proyectos/informes.py, pdf/extractor.py |
 | proyectos_curriculares | entities + ports | Service (+imágenes) | router 8 rutas | guardar_proyecto.py, shared/files.py |
 | grupos_investigacion | entities + ports | GrupoService | router 6 rutas | grupos_mysql.py |
 | personas | entities + 2 ports | Investigador/EstudianteService | router 10 rutas | guardar_investigador/estudiante.py |
 | semilleros | entities + ports | SemilleroService | router 5 rutas | guardar_semillero.py |
-| productividad | constants + 2 ports | ProductividadService | router 7 rutas | productividad_mysql.py, excel_exporter.py |
+| productividad | constants + 2 ports | ProductividadService | router 9 rutas | productividad_mysql.py, mysql_consultas.py, excel_exporter.py |
 | cuadro_maestro | ports (query+export) | CuadroMaestroService | router 8 rutas | cuadro_maestro_mysql.py, excel_exporter.py |
 | clasificacion_issn | ISSN + Revista + ports | Service (Result) | router 4 rutas | mysql_repository.py (SQL propio) |
 | revistas | entities (registros) + ports | RevistasService (sincronizar / reclasificar / resolver) | router 4 rutas, PDF/CSV adapters | catalogo_mysql.py (5 tablas) |
 | verificaciones | entities + ports | VerificacionService (últimas versiones) | router 3 rutas | mysql_repository.py (`VERIFICACIONES`) |
 | catalogos | entities + ports | 2 servicios | router 10 rutas | mysql_repository.py, guardar_tipos.py |
-| novedades | entities + ports | NovedadService | router 4 rutas | guardar_novedad.py |
-| actualizacion_productos | 2 ports | Service + ImportadorExcelService | router URLs | grup_lac/extractor.py, excel_importer.py, 8 guardar_*.py |
+| novedades | entities + ports | NovedadService | router 4 rutas | mysql_repository.py, guardar_novedad.py |
+| actualizacion_productos | 2 ports | Service + ImportadorExcelService | router 1 ruta | grup_lac/extractor.py, excel_importer.py, 8 guardar_*.py |
+| auth | entity Usuario + errors + 4 ports | AuthService (login local, registro, Microsoft, gestión de usuarios) | router 13 rutas + guards (middleware) | mysql_usuario_repository.py, bcrypt_hasher.py, jwt_token_service.py, microsoft_verifier.py, keyring_msal_cache.py |
+| alertas | entity Alerta + 2 ports | AlertaService (sincronizar con proyectos / listar / enviar) | router 2 rutas | mysql_repository.py, guardar_alertas.py, brevo_mailer.py |
+| configuracion | entities + errors + 2 ports | ConfiguracionService (paleta / imágenes) | router 5 rutas (`/api/config`) | archivo_paleta.py, imagenes_app.py |
+| estadisticas_proyectos | constants + entities + 2 ports | Service (filtros → anillos / resumen / financiadores / lista) | router 2 rutas | estadisticas_mysql.py, exports/excel_exporter.py |
+
+Los 17 routers se montan en `main.py`; suman **129 endpoints** operativos
+(más `GET /` y `GET /health` del adaptador legacy), igual que declara el
+[README del backend](README.md).
 
 ## 6. Diagrama interactivo (generado con Archify)
 

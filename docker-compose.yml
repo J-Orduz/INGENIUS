@@ -1,0 +1,148 @@
+# =====================================================================
+# INGENIUS — stack contenerizado
+#
+#   docker compose up -d              → MySQL + backend + frontend + Workbench
+#   docker compose stop workbench     → apaga solo Workbench (ahorra RAM)
+#   docker compose down               → para todo (los datos se conservan)
+#   docker compose down -v            → para todo y BORRA los datos de la BD
+#
+# Servicios, puertos y URLs:
+#   mysql      → localhost:3307            (esquema "investigacion")
+#   backend    → http://localhost:8001     (API + /docs + /health)
+#   frontend   → http://localhost:5173     (app en el navegador)
+#   workbench  → http://localhost:3000     (GUI de Workbench, http://localhost:3101 en https)
+#
+# Nota: 5173 es la Redirect URI registrada en Microsoft Entra ID; no se
+# debe cambiar el puerto del frontend.
+# =====================================================================
+name: ingenius
+
+services:
+
+  # ------------------------------------------------------------------
+  # MySQL 8 — base de datos central (esquema "investigacion")
+  # ------------------------------------------------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: ingenius-mysql
+    restart: unless-stopped
+    environment:
+      TZ: America/Bogota
+      # Las credenciales salen del .env de la raíz (mismas que usa la app)
+      MYSQL_ROOT_PASSWORD: "${BD_PASSWORD}"
+      MYSQL_DATABASE: "${BD_NAME}"
+      # Ojo: el .env usa BD_USER=root; el entrypoint de MySQL NO admite
+      # MYSQL_USER=root (root se controla solo con MYSQL_ROOT_PASSWORD),
+      # así que no se declaran MYSQL_USER/MYSQL_PASSWORD: la app se
+      # conecta como root con la misma contraseña.
+    # Charset utf8mb3 (3 bytes/char): con utf8mb4 la PK de
+    # PRODUCTOS_ENTREGADOS (VARCHAR 36+36+700 = 772 chars = 3088 bytes)
+    # supera el límite de 3072 bytes y el SQL aborta con ERROR 1071.
+    # utf8mb3 es el comportamiento histórico de MySQL y cubre todo el
+    # texto de la app; las 5 tablas de revistas/ISSN declaran
+    # CHARSET=utf8mb4 explícito en el .sql y se quedan en utf8mb4.
+    #
+    # lower_case_table_names=1: el .sql crea USUARIOS (mayúsculas) y el
+    # backend consulta "usuarios" (minúsculas). En Windows el nativo
+    # compara sin distinguir mayúsculas; en Linux por defecto no (=0) y
+    # el login fallaba con 1146 "table doesn't exist". Con =1 todos los
+    # nombres se guardan/consultan en minúsculas, como en Windows.
+    # OJO: este valor solo puede fijarse ANTES de inicializar el datadir,
+    # así que un cambio posterior exige `docker compose down -v`.
+    command: --character-set-server=utf8mb3 --collation-server=utf8mb3_general_ci --lower-case-table-names=1
+    ports:
+      # 3306 está ocupado por un MySQL nativo en esta máquina, así que se
+      # publica en 3307 (solo lo necesita quien se conecte desde fuera de
+      # Docker; el backend habla por la red interna y no usa este puerto).
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # La base arranca VACÍA: MYSQL_DATABASE solo crea el esquema
+      # "investigacion" y el compose NO ejecuta ningún .sql automáticamente.
+      # Las tablas se importan después desde Workbench
+      # (http://localhost:3000 → Data Import → /import/…), como describe el
+      # README. La carpeta del repositorio queda montada en /sql por si se
+      # quiere cargar algo por CLI.
+      - ./Importar Datos BD:/sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+
+  # ------------------------------------------------------------------
+  # Backend — FastAPI (el .env se inyecta con env_file, no va en la imagen)
+  # ------------------------------------------------------------------
+  backend:
+    build:
+      context: ./PROYECTO_INVESTIGACION
+      dockerfile: backend/Dockerfile
+    image: ingenius-backend:2.0.0
+    container_name: ingenius-backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    env_file:
+      - ./.env
+    environment:
+      # En el contenedor el host de MySQL es el nombre del servicio, no
+      # "localhost". Compose da prioridad a `environment` sobre `env_file`,
+      # y load_dotenv() no pisa variables ya definidas: gana este valor.
+      BD_HOST: mysql
+      TZ: America/Bogota
+    ports:
+      - "8001:8001"
+    volumes:
+      # Los Excel exportados aparecen en la carpeta Excel_Generados/ del repo
+      - ./Excel_Generados:/data/excel
+
+  # ------------------------------------------------------------------
+  # Frontend — React + Vite compilado y servido por nginx en :5173
+  # ------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./PROYECTO_INVESTIGACION
+      dockerfile: ui/Dockerfile
+    image: ingenius-frontend:2.0.0
+    container_name: ingenius-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:5173"
+
+  # ------------------------------------------------------------------
+  # MySQL Workbench — GUI en el navegador para inspeccionar la BD y
+  # hacer Data Import de los .sql.
+  #
+  #   http://localhost:3000  (ó 3001 en https)
+  #   docker compose stop workbench   → libera RAM cuando no lo usas
+  #   docker compose start workbench  → vuelve a levantarlo
+  # ------------------------------------------------------------------
+  workbench:
+    image: lscr.io/linuxserver/mysql-workbench:latest
+    container_name: ingenius-workbench
+    depends_on:
+      mysql:
+        condition: service_healthy
+    cap_add:
+      - IPC_LOCK
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: America/Bogota
+      # Sin contraseña por defecto; si expones 3000/3001 fuera de tu red
+      # local, define CUSTOM_USER y PASSWORD aquí.
+    ports:
+      - "127.0.0.1:3000:3000"   # GUI por HTTP
+      - "127.0.0.1:3101:3001"   # GUI por HTTPS (3001 del host estaba ocupado)
+    volumes:
+      - workbench-config:/config   # guardado de la conexión y preferencias
+      # Los .sql quedan visibles dentro de Workbench en /import
+      - ./Importar Datos BD:/import:ro
+    shm_size: "1gb"
+
+volumes:
+  # Creados automáticamente por compose: no hay que gestionarlos a mano.
+  mysql-data:
+  workbench-config:

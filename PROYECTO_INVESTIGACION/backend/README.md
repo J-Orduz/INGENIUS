@@ -28,6 +28,28 @@ La conexión MySQL se lee del `.env` (`BD_HOST`, `BD_NAME`, `BD_USER`,
 `BD_PASSWORD`).
 Documentación interactiva: `http://127.0.0.1:8001/docs`.
 
+## Ejecutar con Docker
+
+Desde la **raíz** del repositorio (donde está el `docker-compose.yml`):
+
+```bash
+docker compose up -d backend      # solo el backend (levanta MySQL antes)
+docker compose up -d              # todo el stack
+```
+
+Detalles del contenedor (ver [`backend/Dockerfile`](Dockerfile)):
+
+- Instala **Chromium** para que `pyppeteer` pueda hacer el scraping de
+  GrupLAC (variable `CHROME_EXECUTABLE_PATH=/usr/bin/chromium`).
+- Copia `ui/public` al `/app/ui/public`, que es la carpeta que
+  `shared/infrastructure/files.py` usa en modo desarrollo para las imágenes.
+- **No lleva el `.env` dentro de la imagen**: lo inyecta el compose con
+  `env_file`, y además sobreescribe `BD_HOST=mysql` (dentro de la red de
+  compose el host se llama `mysql`, no `localhost`).
+- Los Excel exportados salen a `Excel_Generados/` del repositorio, montado
+  en `/data/excel`.
+- Endpoint de vida: `GET /health`.
+
 ## Variables de entorno (`.env` en la raíz del repositorio)
 
 | Variable | Para qué sirve |
@@ -63,11 +85,14 @@ ejecutable compilado el `.env` viaja incrustado (ver
 | `bcrypt` | 5.0.0 | Hash con sal de las contraseñas de las cuentas locales |
 | `httpx` | 0.28.1 | Consultas a Microsoft Entra ID (OpenID discovery + JWKS) para validar el `id_token` |
 | `keyring` | 25.7.0 | Almacenamiento de la caché MSAL en el Credential Manager del sistema operativo |
+| `python-dotenv` | 1.2.2 | Lectura del archivo `.env` (`bootstrap/settings.py`), en desarrollo y en el ejecutable empaquetado |
+| `Pillow` | 13.0.0 | Manipulación de imágenes de la aplicación (redimensionar y validar al reemplazarlas desde Configuración) |
+| `python-dateutil` | 2.9.0.post0 | Fechas relativas de los informes parciales (`dateutil.relativedelta`) |
 
 ## Autenticación y control de acceso (resumen)
 
 Dos modalidades de login: **Microsoft Entra ID** (OAuth 2.0 / OpenID Connect
-con MSAL) y **cuenta local** (JWT de 8 horas). Un middleware global
+con MSAL) y **cuenta local** (JWT de 8 horas dado que es una aplicación de escritorio). Un middleware global
 (`auth/infrastructure/api/guards.py`) valida el token de cualquier petición
 autenticada y aplica la tabla `RUTAS_PROTEGIDAS`: exportaciones a Excel y
 mutaciones del apartado Actualizar requieren rol **ADMIN** o **SUPERADMIN**;
