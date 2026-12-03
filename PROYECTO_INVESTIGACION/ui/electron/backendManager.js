@@ -89,7 +89,7 @@ class BackendManager {
     });
   }
 
-  start() {
+  start(dirDatos) {
     return new Promise((resolve, reject) => {
       const backendPath = this.getBackendPath();
 
@@ -101,6 +101,14 @@ class BackendManager {
       const args = this.getBackendArgs();
       const cwd = this.getBackendCwd();
       let finished = false;
+
+      // En producción el backend no puede escribir en su propia carpeta
+      // (temporal _MEIxxxx): se le indica el directorio persistente de datos
+      // (imágenes de Configuración, uploads de proyectos/usuarios, paleta).
+      const env = { ...process.env };
+      if (dirDatos) {
+        env.INGENIUS_DATOS_DIR = dirDatos;
+      }
 
       const rejectOnce = (error) => {
         if (!finished) {
@@ -117,7 +125,7 @@ class BackendManager {
         cwd: cwd,
         shell: false,
         stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env }
+        env: env
       });
 
       this.process.on('error', (error) => {

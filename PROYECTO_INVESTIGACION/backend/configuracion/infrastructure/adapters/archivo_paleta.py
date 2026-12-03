@@ -9,7 +9,15 @@ import json
 import os
 from typing import Dict, Optional
 
-PALETA_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "paleta.json")
+from backend.shared.infrastructure.files import DIR_DATOS
+
+# En desarrollo el JSON vive junto a este adaptador (repositorio); empaquetado,
+# en el directorio persistente: dentro de _MEIxxxx se perdería al cerrar el .exe.
+PALETA_JSON = (
+    os.path.join(str(DIR_DATOS), "paleta.json")
+    if DIR_DATOS is not None
+    else os.path.join(os.path.dirname(os.path.abspath(__file__)), "paleta.json")
+)
 
 
 class ArchivoPaletaRepository:
